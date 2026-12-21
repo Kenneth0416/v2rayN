@@ -1,6 +1,6 @@
 use super::{Profile, Value, json};
 pub fn xray_only(p: &Profile) -> bool {
-    p.kind == 9
+    matches!(p.kind, 9 | 14)
         || ["spx", "pqv"]
             .iter()
             .any(|k| p.extra[*k].as_str().is_some_and(|s| !s.is_empty()))
@@ -162,7 +162,7 @@ fn transport_roundtrip() {
         if xray_only(&p) {
             assert!(super::outbound(&p, false).is_err());
         }
-        if p.extra["mux"] == "1" {
+        if p.kind == 14 || p.extra["mux"] == "1" {
             assert!(super::share(&p).is_err());
             continue;
         }

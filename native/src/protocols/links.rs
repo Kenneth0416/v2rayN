@@ -143,6 +143,7 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         "pbk",
         "fp",
         "alpn",
+        "uot",
         "obfs",
         "obfs-password",
         "congestion_control",

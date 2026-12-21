@@ -1,4 +1,5 @@
 mod extended;
+pub use extended::header_json;
 mod transport;
 pub use transport::{advanced_samples, xray_only};
 pub mod database;
@@ -101,6 +102,7 @@ fn link(line: &str) -> Option<Profile> {
             continue;
         }
         match k.as_ref() {
+            "uot" if kind == 3 && v == "1" => {}
             "publickey" | "presharedkey" | "reserved" | "address" | "mtu" | "dns" if kind == 9 => {}
             "spx" | "pqv" if kind == 5 => {}
             "mport" | "hop" | "up" | "down" | "minPacketSize" | "maxPacketSize" if kind == 7 => {}
@@ -263,12 +265,15 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         || p.host.is_empty()
         || p.host.chars().any(|c| c.is_whitespace() || c.is_control())
         || !(1..=65535).contains(&p.port)
-        || p.password.is_empty()
+        || (p.kind != 14 && p.password.is_empty())
     {
         return Err("無效節點");
     }
     if matches!(p.kind, 1 | 5) && uuid::Uuid::parse_str(&p.password).is_err() {
         return Err("無效 UUID");
+    }
+    if p.kind == 14 {
+        return extended::masque(p, xray);
     }
     if p.kind == 9 {
         return extended::wg(p, xray);
@@ -347,6 +352,13 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
                 user["encryption"] = json!("none")
             }
             json!({"vnext":[{"address":p.host,"port":p.port,"users":[user]}]})
+        } else if p.kind == 3 {
+            user["address"] = json!(p.host);
+            user["port"] = json!(p.port);
+            if get("uot") == "1" {
+                user["uot"] = json!(true)
+            }
+            user
         } else {
             user["address"] = json!(p.host);
             user["port"] = json!(p.port);
@@ -357,6 +369,9 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         if matches!(p.kind, 1 | 5) {
             user.as_object_mut().unwrap().remove("id");
             user["uuid"] = json!(p.password)
+        }
+        if p.kind == 3 && get("uot") == "1" {
+            user["udp_over_tcp"] = json!(true)
         }
         user["type"] = json!(protocol);
         user["server"] = json!(p.host);

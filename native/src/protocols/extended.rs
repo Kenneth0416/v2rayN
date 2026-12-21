@@ -177,6 +177,15 @@ pub fn hy(p: &Profile, mut out: Value, xray: bool) -> Result<Value, &'static str
     )
 }
 pub fn samples() -> Vec<(Profile, bool)> {
+    let mut m = Profile::demo(14);
+    m.security = "tls".into();
+    m.user = "user".into();
+    m.password = "test".into();
+    m.extra = json!({"masquePath":"/test","masqueHeaders":r#"{"X-Test":"ok"}"#});
+    let mut ss = super::samples().remove(2);
+    ss.extra["uot"] = json!("1");
+    let mut mux = ss.clone();
+    mux.extra = json!({"method":"aes-256-gcm","mux":"1"});
     let mut reality = super::samples().remove(0);
     reality.extra["spx"] = json!("/abc");
     reality.extra["pqv"] = json!(super::URL_SAFE_NO_PAD.encode([5; 1952]));
@@ -193,6 +202,10 @@ pub fn samples() -> Vec<(Profile, bool)> {
     gecko.extra["minPacketSize"] = json!("64");
     gecko.extra["maxPacketSize"] = json!("128");
     vec![
+        (m, true),
+        (ss.clone(), true),
+        (ss, false),
+        (mux, true),
         (reality, true),
         (gecko.clone(), true),
         (gecko, false),
@@ -225,4 +238,120 @@ fn validate_parameters() {
         .unwrap();
     assert_eq!(h.extra["minPacketSize"], "512");
     assert_eq!(h.extra["maxPacketSize"], "1200");
+}
+
+pub fn masque(p: &Profile, xray: bool) -> Result<Value, &'static str> {
+    if !xray {
+        return Err("此 MASQUE 設定僅支援 Xray");
+    }
+    if !matches!(p.security.as_str(), "" | "tls")
+        || !matches!(p.network.as_str(), "" | "raw" | "tcp")
+    {
+        return Err("MASQUE 固定使用 QUIC 與 TLS");
+    }
+    let get = |k: &str| p.extra[k].as_str().unwrap_or_default();
+    let mut options = json!({});
+    let path = get("masquePath");
+    if !path.is_empty() {
+        if !path.starts_with('/') || path.chars().any(char::is_control) {
+            return Err("無效 MASQUE 路徑");
+        }
+        options["path"] = json!(path);
+    }
+    let mut headers = serde_json::Map::new();
+    if !get("masqueHeaders").is_empty() {
+        let h = serde_json::from_str::<Value>(&header_json(get("masqueHeaders"))?)
+            .map_err(|_| "請填寫 JSON 標頭")?;
+        for (name, value) in h.as_object().ok_or("標頭必須是 JSON 物件")? {
+            let val = value.as_str().ok_or("標頭值必須是字串")?;
+            if name.is_empty()
+                || !name
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&c))
+                || val.chars().any(char::is_control)
+            {
+                return Err("無效 HTTP 標頭");
+            }
+            if headers
+                .insert(name.to_ascii_lowercase(), json!(val))
+                .is_some()
+            {
+                return Err("請合併重複的標頭");
+            }
+        }
+    }
+    if !headers.contains_key("authorization") && !(p.user.is_empty() && p.password.is_empty()) {
+        let basic = STANDARD.encode(format!("{}:{}", p.user, p.password));
+        headers.insert("Authorization".into(), json!(format!("Basic {basic}")));
+    }
+    if !headers.is_empty() {
+        options["headers"] = Value::Object(headers)
+    }
+    let (private, public, addr) = (
+        get("warpPrivateKey"),
+        get("warpPublicKey"),
+        get("warpAddress"),
+    );
+    if !private.is_empty() || !public.is_empty() || !addr.is_empty() {
+        if [private, public]
+            .iter()
+            .any(|s| s.is_empty() || STANDARD.decode(s).is_err())
+        {
+            return Err("WARP 需要 Base64 私鑰和公鑰");
+        }
+        let addresses = addr.split(',').map(str::trim).collect::<Vec<_>>();
+        for entry in &addresses {
+            let (ip, prefix) = entry.split_once('/').ok_or("請填 WARP CIDR")?;
+            let ip = ip.parse::<IpAddr>().map_err(|_| "WARP 位址無效")?;
+            if prefix
+                .parse::<u8>()
+                .map_or(true, |n| n > if ip.is_ipv4() { 32 } else { 128 })
+            {
+                return Err("WARP CIDR 前綴錯誤");
+            }
+        }
+        options["warp"] = json!({"publicKey":public,"privateKey":private,"address":addresses});
+    }
+    let mut tls = json!({"serverName":if p.sni.is_empty(){&p.host}else{&p.sni}});
+    if !get("alpn").is_empty() {
+        tls["alpn"] = json!(get("alpn").split(',').collect::<Vec<_>>())
+    }
+    Ok(
+        json!({"protocol":"masque","settings":{"address":p.host,"port":p.port},"streamSettings":{"network":"masque","security":"tls","tlsSettings":tls,"masqueSettings":options}}),
+    )
+}
+
+#[test]
+fn masque_headers() {
+    let mut m = Profile::demo(14);
+    m.extra = json!({"masqueHeaders":r#"{"x-test":"demo"}"#});
+    m.user = "guest".into();
+    let out = masque(&m, true).unwrap();
+    let h = &out["streamSettings"]["masqueSettings"]["headers"];
+    assert!(h["Authorization"].is_string());
+    assert_eq!(h["x-test"], "demo");
+    for bad in [r#"{"X":"a","x":"b"}"#, r#"{"X":"a\rb"}"#, "[]"] {
+        m.extra["masqueHeaders"] = json!(bad);
+        assert!(masque(&m, true).is_err());
+    }
+}
+
+pub fn header_json(text: &str) -> Result<String, &'static str> {
+    if text.trim_start().starts_with('{') {
+        return Ok(text.to_owned());
+    }
+    let mut headers = serde_json::Map::new();
+    for line in text.lines().filter(|s| !s.trim().is_empty()) {
+        let (k, v) = line
+            .split_once(':')
+            .ok_or("標頭請使用名稱: 值或 JSON 物件")?;
+        let name = k.trim().to_ascii_lowercase();
+        let val = if let Some(prev) = headers.get(&name).and_then(Value::as_str) {
+            format!("{prev}, {}", v.trim())
+        } else {
+            v.trim().to_owned()
+        };
+        headers.insert(name, json!(val));
+    }
+    Ok(Value::Object(headers).to_string())
 }

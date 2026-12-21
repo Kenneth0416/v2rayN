@@ -12,10 +12,10 @@ pub fn upgrade(
     short_id: &str,
     fingerprint: &str,
 ) -> bool {
-    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11)
+    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11 | 14)
         || p.advanced
         || !p.extra.is_null()
-        || (p.kind != 8 && !p.user.is_empty())
+        || (!matches!(p.kind, 8 | 14) && !p.user.is_empty())
     {
         return false;
     }
@@ -55,6 +55,15 @@ pub fn upgrade(
                 (false, 5, "flow") => "flow",
                 (false, 5, "vlessencryption") if val == "none" => continue,
                 (false, 3, "uot") if val == false => continue,
+                (false, 3, "uot") if val == true => {
+                    args["uot"] = json!("1");
+                    continue;
+                }
+                (false, 14, "masquepath") => "masquePath",
+                (false, 14, "masqueheaders") => "masqueHeaders",
+                (false, 14, "warpprivatekey") => "warpPrivateKey",
+                (false, 14, "warppublickey") => "warpPublicKey",
+                (false, 14, "warpaddress") => "warpAddress",
                 (true, _, "rawheadertype") if val == "none" => continue,
                 (true, _, "grpcauthority") if p.network == "grpc" => "authority",
                 (true, _, "grpcservicename") if p.network == "grpc" => "serviceName",
@@ -101,7 +110,14 @@ pub fn upgrade(
             {
                 return false;
             }
-            args[target] = val;
+            if target == "masqueHeaders" {
+                let Ok(converted) = super::header_json(val.as_str().unwrap_or_default()) else {
+                    return false;
+                };
+                args[target] = json!(converted);
+            } else {
+                args[target] = val;
+            }
         }
     }
     if args["minPacketSize"].is_string() || args["maxPacketSize"].is_string() {

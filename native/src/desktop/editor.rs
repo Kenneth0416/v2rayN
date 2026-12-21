@@ -3,7 +3,7 @@ use crate::{Engine, Profile};
 use gpui::{Context, KeyDownEvent, div, prelude::*, px, rgb, rgba};
 use serde_json::{Value, json};
 
-const KINDS: [(i64, &str); 10] = [
+const KINDS: [(i64, &str); 11] = [
     (5, "VLESS"),
     (1, "VMess"),
     (6, "Trojan"),
@@ -14,6 +14,7 @@ const KINDS: [(i64, &str); 10] = [
     (8, "TUIC"),
     (9, "WireGuard"),
     (11, "AnyTLS"),
+    (14, "MASQUE"),
 ];
 const BLUE: u32 = 0x1464ea;
 #[derive(Copy, Clone, PartialEq, Eq)]
@@ -51,6 +52,11 @@ enum Field {
     GeckoMax,
     Spider,
     Pqv,
+    MasquePath,
+    MasqueHeaders,
+    WarpPrivate,
+    WarpPublic,
+    WarpAddress,
 }
 use Field::*;
 
@@ -130,7 +136,7 @@ impl Editor {
             return;
         }
         self.node.kind = k;
-        self.node.security = if matches!(k, 1 | 5 | 6 | 7 | 8 | 11) {
+        self.node.security = if matches!(k, 1 | 5 | 6 | 7 | 8 | 11 | 14) {
             "tls"
         } else {
             "none"
@@ -151,7 +157,7 @@ impl Editor {
             (Address, "伺服器位址", "網域或 IP"),
             (Port, "連接埠", "1 – 65535"),
         ];
-        if matches!(n.kind, 4 | 10) {
+        if matches!(n.kind, 4 | 10 | 14) {
             list.push((User, "帳號", "免驗證可留空"))
         }
         if n.kind == 8 {
@@ -169,6 +175,15 @@ impl Editor {
                 (Hop, "跳埠間隔（秒）", "例如 30 或 8-12"),
                 (Up, "上行（Mbps）", "預設自動"),
                 (Down, "下行（Mbps）", "預設自動"),
+            ])
+        }
+        if n.kind == 14 {
+            list.extend([
+                (MasquePath, "MASQUE 路徑", "例如 /test"),
+                (MasqueHeaders, "MASQUE 標頭", "JSON 或貼上多行 HTTP 標頭"),
+                (WarpPrivate, "WARP 私鑰", "PKCS#8 或 SEC1，Base64"),
+                (WarpPublic, "WARP 公鑰", "Base64"),
+                (WarpAddress, "WARP 位址", "CIDR，以逗號分隔"),
             ])
         }
         if n.kind == 9 {
@@ -193,7 +208,7 @@ impl Editor {
                 (Sni, "SNI", "伺服器名稱"),
                 (Alpn, "ALPN", "例如 h2,http/1.1"),
             ]);
-            if !matches!(n.kind, 7 | 8) {
+            if !matches!(n.kind, 7 | 8 | 14) {
                 list.push((Fp, "指紋", "例如 chrome"))
             }
             if n.security == "reality" {
@@ -345,7 +360,7 @@ impl Editor {
         if matches!(n.kind, 4 | 10) {
             n.extra = Value::Null
         } else {
-            if n.password.is_empty() {
+            if n.kind != 14 && n.password.is_empty() {
                 return Err("請填寫 UUID 或密碼");
             }
             let mut extra = json!({});
@@ -367,6 +382,12 @@ impl Editor {
                 "seed",
                 "mtu",
                 "mux",
+                "uot",
+                "masquePath",
+                "masqueHeaders",
+                "warpPrivateKey",
+                "warpPublicKey",
+                "warpAddress",
                 "publickey",
                 "presharedkey",
                 "address",
@@ -435,6 +456,11 @@ impl Field {
             GeckoMax => "maxPacketSize",
             Spider => "spx",
             Pqv => "pqv",
+            MasquePath => "masquePath",
+            MasqueHeaders => "masqueHeaders",
+            WarpPrivate => "warpPrivateKey",
+            WarpPublic => "warpPublicKey",
+            WarpAddress => "warpAddress",
             _ => unreachable!(),
         }
     }
@@ -466,6 +492,18 @@ pub fn key(panel: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
         "a" if ctrl => ed.selected = true,
         "v" if ctrl => {
             if let Some(text) = cx.read_from_clipboard().and_then(|i| i.text()) {
+                let text = if ed.focus == MasqueHeaders && text.contains(['\n', '\r']) {
+                    match crate::protocols::header_json(&text) {
+                        Ok(value) => value,
+                        Err(e) => {
+                            ed.warning = Some(e);
+                            cx.notify();
+                            return;
+                        }
+                    }
+                } else {
+                    text
+                };
                 ed.edit("", text.trim_end_matches(['\n', '\r']))
             }
         }
@@ -504,7 +542,7 @@ fn field(
 ) -> impl IntoElement + 'static {
     let active = ed.focus == f;
     let val = ed.value(f);
-    let masked = matches!(f, Secret | Obfs | Psk) && !ed.show_secret;
+    let masked = matches!(f, Secret | Obfs | Psk | MasqueHeaders | WarpPrivate) && !ed.show_secret;
     let mut display = if masked {
         "•".repeat(val.chars().count())
     } else {
@@ -655,7 +693,21 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             })),
         )
     }
-    if matches!(n.kind, 1 | 5 | 6) {
+    if n.kind == 3 {
+        options = options.child(
+            chip("UDP over TCP", n.extra["uot"] == "1").on_click(cx.listener(|s, _, _, cx| {
+                if let Some(ed) = s.editor.as_mut() {
+                    ed.node.extra["uot"] = if ed.node.extra["uot"] == "1" {
+                        Value::Null
+                    } else {
+                        json!("1")
+                    };
+                    cx.notify()
+                }
+            })),
+        )
+    }
+    if matches!(n.kind, 1 | 3 | 5 | 6) {
         options = options.child(
             chip("Mux · Xray", n.extra["mux"] == "1").on_click(cx.listener(|s, _, _, cx| {
                 if let Some(ed) = s.editor.as_mut() {
@@ -708,7 +760,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                     .child("此協定限定 sing-box，已啟用 TLS。"),
             );
         }
-        if matches!(n.kind, 1 | 5 | 6) {
+        if matches!(n.kind, 1 | 3 | 5 | 6) {
             body = body.child(options)
         }
         if !methods.is_empty() {

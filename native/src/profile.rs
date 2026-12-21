@@ -138,7 +138,7 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
                     name.clone()
                 };
             }
-            if matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11) {
+            if matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11 | 14) {
                 if !crate::protocols::database::upgrade(
                     &mut p,
                     &s(10)?,

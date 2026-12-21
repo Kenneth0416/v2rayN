@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 34 | 66 | 43 | 143 |
-| 設定與操作 | 56 | 103 | 223 | 382 |
+| 選單 | 34 | 67 | 42 | 143 |
+| 設定與操作 | 57 | 111 | 214 | 382 |
 
 ## 快捷鍵
 
@@ -166,7 +166,7 @@
 | [menuAddTrojanServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L103) | 新增 [Trojan] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddHysteria2Server](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L107) | 新增 [Hysteria2] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由節點編輯器新增 WireGuard，限 Xray |
-| [menuAddMasqueServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L115) | 新增 [MASQUE] 節點 | 待做 | — |
+| [menuAddMasqueServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L115) | 新增 [MASQUE] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由編輯器建立 MASQUE，限 Xray |
 | [menuAddSocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L119) | 新增 [SOCKS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddTuicServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L128) | 新增 [TUIC] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
@@ -361,8 +361,8 @@
 | [togmuxEnabled](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L227) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
 | [txtId3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L257) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbSecurity3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L272) | SsMethod | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
-| [togUotEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L287) | Uot | 待做 | — |
-| [togmuxEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L301) | MuxEnabled | 待做 | — |
+| [togUotEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L287) | Uot | 已接上 | [editor](src/desktop/editor.rs) · Shadowsocks 雙核心 UDP over TCP |
+| [togmuxEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L301) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Shadowsocks 多工，限 Xray |
 | [txtSecurity4](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L330) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtId4](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L345) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtHttpHeadersJson](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L362) | 自訂 HTTP 出站請求頭，請輸入值為字串或字串陣列的 JSON 物件。 | 待做 | — |
@@ -399,13 +399,13 @@
 | [cmbCongestionControl12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L948) | 擁塞控制算法 | 待做 | — |
 | [txtInsecureConcurrency12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L964) | InsecureConcurrency | 待做 | — |
 | [togUotEnabled12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L980) | Uot | 待做 | — |
-| [txtId14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1012) | SelectedSource.Username | 待做 | — |
-| [txtSecurity14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1027) | SelectedSource.Password | 待做 | — |
-| [txtPath14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1042) | MasquePath | 待做 | — |
-| [txtHeaders14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1057) | MasqueHeaders | 待做 | — |
-| [txtWarpPrivateKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1097) | WarpPrivateKey | 待做 | — |
-| [txtWarpPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1107) | WarpPublicKey | 待做 | — |
-| [txtWarpAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1117) | WarpAddress | 待做 | — |
+| [txtId14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1012) | SelectedSource.Username | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
+| [txtSecurity14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1027) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
+| [txtPath14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1042) | MasquePath | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
+| [txtHeaders14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1057) | MasqueHeaders | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
+| [txtWarpPrivateKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1097) | WarpPrivateKey | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
+| [txtWarpPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1107) | WarpPublicKey | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
+| [txtWarpAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1117) | WarpAddress | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
 | [cmbNetwork](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1159) | Network | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
 | [cmbHeaderTypeRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1192) | RawHeaderType | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
 | [txtRequestHostRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1220) | Host | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
