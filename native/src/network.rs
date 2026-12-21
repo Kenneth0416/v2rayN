@@ -6,7 +6,7 @@ use std::net::IpAddr;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub fn sample() -> Value {
-    json!({"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid","full:other.invalid"],"ip":["192.0.2.1"],"protocol":["http","tls"],"inboundTag":["socks"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
+    json!({"common_hosts":true,"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid","full:other.invalid"],"ip":["192.0.2.1"],"protocol":["http","tls"],"inboundTag":["socks"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
 }
 
 fn domains(list: Option<&Value>) -> Result<Vec<String>> {
@@ -51,6 +51,8 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 | "resolve_strategy"
                 | "dns_strategy"
                 | "dns_tcp"
+                | "system_hosts"
+                | "common_hosts"
                 | "hosts"
                 | "block_aaaa"
                 | "block_binding"
@@ -574,6 +576,88 @@ fn custom_rule_order() {
     }
 }
 
+// ServiceLib/Global.cs PredefinedHosts, applied only when explicitly selected.
+const COMMON_HOSTS: &str = "dns.google 8.8.8.8 8.8.4.4 2001:4860:4860::8888 2001:4860:4860::8844
+dns.alidns.com 223.5.5.5 223.6.6.6 2400:3200::1 2400:3200:baba::1
+one.one.one.one 1.1.1.1 1.0.0.1 2606:4700:4700::1111 2606:4700:4700::1001
+1dot1dot1dot1.cloudflare-dns.com 1.1.1.1 1.0.0.1 2606:4700:4700::1111 2606:4700:4700::1001
+cloudflare-dns.com 104.16.249.249 104.16.248.249 2606:4700::6810:f8f9 2606:4700::6810:f9f9
+dns.cloudflare.com 162.159.61.8 172.64.41.8 2a06:98c1:52::8 2803:f800:53::8
+dot.pub 1.12.12.12 120.53.53.53
+doh.pub 1.12.12.12 120.53.53.53
+dns.quad9.net 9.9.9.9 149.112.112.112 2620:fe::fe 2620:fe::9
+dns.yandex.net 77.88.8.8 77.88.8.1 2a02:6b8::feed:0ff 2a02:6b8:0:1::feed:0ff
+dns.sb 45.11.45.11 185.222.222.222 2a09:: 2a11::
+dns.umbrella.com 208.67.220.220 208.67.222.222 2620:119:35::35 2620:119:53::53
+dns.sse.cisco.com 208.67.220.220 208.67.222.222 2620:119:35::35 2620:119:53::53
+engage.cloudflareclient.com 162.159.192.1 2606:4700:d0::a29f:c001";
+
+type HostMap = serde_json::Map<String, Value>;
+fn parse_hosts(text: &str, x: bool, system: bool) -> Result<HostMap> {
+    let mut hosts = HostMap::new();
+    for line in text.trim_start_matches('\u{feff}').lines() {
+        let mut fields = line.split('#').next().unwrap_or("").split_whitespace();
+        let Some(first) = fields.next() else { continue };
+        let rest = fields.collect::<Vec<_>>();
+        if rest.is_empty() {
+            return Err("Hosts 格式為 IP 網域，或網域 IP1 IP2");
+        }
+        let (names, addresses) = if let Ok(ip) = first.parse::<IpAddr>() {
+            (rest, vec![ip])
+        } else if !system {
+            let ips = rest
+                .into_iter()
+                .map(|ip| ip.parse::<IpAddr>().map_err(|_| "Hosts 只能對應至 IP"))
+                .collect::<Result<Vec<_>>>()?;
+            (vec![first.strip_prefix("full:").unwrap_or(first)], ips)
+        } else {
+            return Err("系統 Hosts 存在非標準資料");
+        };
+        if addresses.len() > 256 {
+            return Err("每個網域最多 256 個地址");
+        }
+        for name in domains(Some(&json!(names)))? {
+            let key = if x { format!("full:{name}") } else { name };
+            let list = hosts
+                .entry(key)
+                .or_insert_with(|| json!([]))
+                .as_array_mut()
+                .unwrap();
+            for address in &addresses {
+                let addr = json!(address);
+                if !list.contains(&addr) {
+                    list.push(addr)
+                }
+                if list.len() > 256 {
+                    return Err("每個網域最多 256 個地址");
+                }
+            }
+            if hosts.len() > 32768 {
+                return Err("Hosts 超過 32768 筆網域");
+            }
+        }
+    }
+    Ok(hosts)
+}
+
+fn system_hosts() -> Result<String> {
+    use std::{io::Read, path::PathBuf};
+    #[cfg(windows)]
+    let path = PathBuf::from(std::env::var_os("SystemRoot").ok_or("找不到 Windows 目錄")?)
+        .join("System32/drivers/etc/hosts");
+    #[cfg(not(windows))]
+    let path = PathBuf::from("/etc/hosts");
+    let mut buf = vec![];
+    let max = 2 * 1024 * 1024;
+    std::fs::File::open(path)
+        .and_then(|f| f.take(max + 1).read_to_end(&mut buf))
+        .map_err(|_| "無法讀取系統 Hosts")?;
+    if buf.len() as u64 > max {
+        return Err("系統 Hosts 超過 2 MiB");
+    }
+    Ok(String::from_utf8_lossy(&buf).into_owned())
+}
+
 fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
     let flag = |key: &str| match v.get(key) {
         None => Ok(false),
@@ -587,38 +671,24 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
         Some(Some(s @ ("ipv4" | "ipv6"))) => s,
         _ => return Err("DNS 策略須為 auto、ipv4 或 ipv6"),
     };
-    let mut hosts = serde_json::Map::new();
+    let system = flag("system_hosts")?;
+    let common = flag("common_hosts")?;
+    let mut hosts = HostMap::new();
+    if system {
+        hosts = parse_hosts(&system_hosts()?, x, true)?
+    }
+    if common {
+        hosts.extend(parse_hosts(COMMON_HOSTS, x, false)?)
+    }
     if let Some(raw) = v.get("hosts") {
         let text = raw.as_str().ok_or("Hosts 必須是文字")?;
         if text.len() > 65536 {
             return Err("Hosts 過長");
         }
-        for line in text.lines() {
-            let mut fields = line.split('#').next().unwrap_or("").split_whitespace();
-            let Some(ip) = fields.next() else { continue };
-            let addr = ip
-                .parse::<IpAddr>()
-                .map_err(|_| "Hosts 每行須為 IP 加網域")?;
-            let names = fields.collect::<Vec<_>>();
-            if names.is_empty() {
-                return Err("Hosts 缺少網域");
-            }
-            for name in domains(Some(&json!(names)))? {
-                let key = if x { format!("full:{name}") } else { name };
-                let list = hosts
-                    .entry(key)
-                    .or_insert_with(|| json!([]))
-                    .as_array_mut()
-                    .unwrap();
-                let addr = json!(addr);
-                if !list.contains(&addr) {
-                    list.push(addr)
-                }
-            }
-        }
+        hosts.extend(parse_hosts(text, x, false)?);
     }
     let Some(ip) = dns else {
-        if tcp || aaaa || binding || strategy != "auto" || !hosts.is_empty() {
+        if system || common || tcp || aaaa || binding || strategy != "auto" || !hosts.is_empty() {
             return Err("啟用 DNS 選項前請設定 DNS IP");
         }
         return Ok(None);
@@ -729,4 +799,22 @@ fn matcher_types() {
         invalid[k] = json!(["*"]);
         assert!(convert(&invalid, false).is_err());
     }
+}
+
+#[test]
+fn hosts_upstream_format_and_override() {
+    let ips = Some("1.1.1.1".parse().unwrap());
+    let opts = json!({"common_hosts":true,"hosts":"full:dns.google 127.0.0.1 ::1 # local\n127.0.0.1 a.local b.local"});
+    let ray = build_dns(&opts, ips, true).unwrap().unwrap();
+    assert_eq!(ray["hosts"]["full:dns.google"], json!(["127.0.0.1", "::1"]));
+    assert_eq!(ray["hosts"]["full:b.local"][0], "127.0.0.1");
+    let sb = build_dns(&opts, ips, false).unwrap().unwrap();
+    assert_eq!(
+        sb["servers"][1]["predefined"]["dns.quad9.net"][0],
+        "9.9.9.9"
+    );
+    let system = parse_hosts("::1 localhost\n127.0.0.1 localhost LOCALHOST", false, true).unwrap();
+    assert_eq!(system["localhost"], json!(["::1", "127.0.0.1"]));
+    assert!(parse_hosts("localhost 127.0.0.1", false, true).is_err());
+    assert!(parse_hosts("domain:test.local ::1", false, false).is_err());
 }

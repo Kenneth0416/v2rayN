@@ -19,6 +19,8 @@ pub struct Rules {
     tcp: bool,
     strategy: String,
     hosts: String,
+    system_hosts: bool,
+    common_hosts: bool,
     aaaa: bool,
     binding: bool,
     advanced: bool,
@@ -30,6 +32,8 @@ pub fn open(p: &mut Panel) {
         resolve_strategy: o["resolve_strategy"].as_str().unwrap_or("auto").into(),
         strategy: o["dns_strategy"].as_str().unwrap_or("auto").into(),
         tcp: o["dns_tcp"] == true,
+        system_hosts: o["system_hosts"] == true,
+        common_hosts: o["common_hosts"] == true,
         hosts: o["hosts"].as_str().unwrap_or_default().to_owned(),
         aaaa: o["block_aaaa"] == true,
         binding: o["block_binding"] == true,
@@ -251,6 +255,8 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 .filter(|c| !c.is_empty() && c.len() <= 65536)
                 .ok_or("請複製 IP 與對應網域，每行一筆，最多 64 KiB")?
         }
+        "system-hosts" => s.system_hosts = !s.system_hosts,
+        "common-hosts" => s.common_hosts = !s.common_hosts,
         "clearhosts" => s.hosts.clear(),
         "add" => {
             s.selected.clear();
@@ -355,6 +361,8 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             v["dns_tcp"] = json!(p.rules.tcp);
             v["dns_strategy"] = json!(p.rules.strategy);
             v["hosts"] = json!(p.rules.hosts);
+            v["system_hosts"] = json!(p.rules.system_hosts);
+            v["common_hosts"] = json!(p.rules.common_hosts);
             v["block_aaaa"] = json!(p.rules.aaaa);
             v["block_binding"] = json!(p.rules.binding);
             v["final"] = json!(p.rules.final_tag);
@@ -638,10 +646,12 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             )
             .child(
                 row()
+                    .child(button(cx, "system-hosts", "讀取系統 Hosts", s.system_hosts))
+                    .child(button(cx, "common-hosts", "常用 DNS 主機", s.common_hosts))
                     .child(b("hosts", "貼上 Hosts"))
-                    .child(b("clearhosts", "清除 Hosts"))
-                    .child("格式範例：127.0.0.1 test.example.org"),
+                    .child(b("clearhosts", "清除 Hosts")),
             )
+            .child("自訂優先於常用及系統 Hosts。支援「網域 IP1 IP2」或「IP 網域1 網域2」。")
             .child(
                 div()
                     .id("host-preview")

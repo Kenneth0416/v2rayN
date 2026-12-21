@@ -13,7 +13,7 @@
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 37 | 71 | 35 | 143 |
-| 設定與操作 | 76 | 144 | 162 | 382 |
+| 設定與操作 | 78 | 144 | 160 | 382 |
 
 ## 快捷鍵
 
@@ -510,8 +510,8 @@
 | [togServeStale](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L239) | ServeStale | 待做 | — |
 | [togEnableHappyEyeballs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L253) | EnableHappyEyeballs | 待做 | — |
 | [txtAdvancedDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L291) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 待做 | — |
-| [togUseSystemHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L308) | UseSystemHosts | 待做 | — |
-| [togAddCommonHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L322) | AddCommonHosts | 待做 | — |
+| [togUseSystemHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L308) | UseSystemHosts | 已接上 | [rules](src/desktop/rules.rs) · 僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先 |
+| [togAddCommonHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L322) | AddCommonHosts | 已接上 | [rules](src/desktop/rules.rs) · 僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先 |
 | [togFakeIP](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L342) | FakeIP | 待做 | — |
 | [cmbFakeIPRange](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L347) | FakeIPRange | 待做 | — |
 | [togFakeIPv6](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L376) | FakeIPv6 | 待做 | — |

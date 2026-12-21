@@ -18,3 +18,4 @@ Mark RoutingRuleSettingWindow 'cmbdomainStrategy cmbdomainStrategy4Singbox' rule
 Mark RoutingRuleDetailsWindow 'clbProtocol' rules 'bittorrent' '協定多選，自動啟用路由嗅探' $true
 Mark RoutingRuleDetailsWindow 'clbInboundTag' rules 'in-socks' '支援 SOCKS、HTTP、TUN 入站，未啟用時拒絕套用'
 Mark RoutingRuleDetailsWindow 'txtProcess' rules '程序名稱' '支援 sing-box 精確程序名稱'
+Mark DNSSettingWindow 'togUseSystemHosts togAddCommonHosts' rules 'system-hosts' '僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先' $true
