@@ -1,6 +1,8 @@
 use super::*;
 mod fragment;
 mod lan;
+mod sources;
+pub(super) use sources::poll;
 #[cfg(windows)]
 mod startup;
 pub(super) mod usage;
@@ -24,7 +26,7 @@ const LOG_LEVEL: [&str; 4] = ["warning", "error", "info", "debug"];
 const TUN_DNS: [&str; 4] = ["預設", "disabled", "native", "hijack"];
 const CERT: [&str; 3] = ["system", "chrome", "mozilla"];
 const CORES: [&str; 3] = ["跟隨目前核心", "Xray", "sing-box"];
-const KINDS: [(usize, &str, &str); 8] = [
+const KINDS: [(usize, &str, &str); 9] = [
     (1, "core1", "VMess"),
     (2, "core2", "新增自訂設定"),
     (3, "core3", "Shadowsocks"),
@@ -32,6 +34,7 @@ const KINDS: [(usize, &str, &str); 8] = [
     (5, "core5", "VLESS"),
     (6, "core6", "Trojan"),
     (7, "core7", "Hysteria2"),
+    (9, "core9", "WireGuard（無遠端 DNS）"),
     (10, "core10", "HTTP"),
 ];
 const RATES: [u32; 10] = [0, 5, 10, 20, 50, 100, 200, 300, 500, 1000];
@@ -83,6 +86,7 @@ pub(super) struct Settings {
     autorun: bool,
     #[cfg(windows)]
     hide_startup: bool,
+    sources: sources::Sources,
     protocol: usize,
     bypass: bool,
     exceptions: String,
@@ -140,6 +144,7 @@ impl Default for Settings {
             autorun: false,
             #[cfg(windows)]
             hide_startup: false,
+            sources: Default::default(),
             protocol: 0,
             bypass: false,
             exceptions: String::new(),
@@ -204,8 +209,8 @@ impl Settings {
     pub fn preferred(&self, kind: i64, current: Engine) -> Engine {
         match kind {
             8 | 11 => Engine::Sing,
-            9 => Engine::Xray,
-            1..=7 | 10 => match self.cores[kind as usize] {
+            14 => Engine::Xray,
+            1..=7 | 9 | 10 => match self.cores[kind as usize] {
                 1 => Engine::Xray,
                 2 => Engine::Sing,
                 _ => current,
@@ -216,6 +221,7 @@ impl Settings {
 
     fn valid(&self) -> bool {
         self.port > 0
+            && self.sources.valid()
             && self.protocol < PROTOCOLS.len()
             && self.exceptions.len() <= 2048
             && self.exceptions.bytes().all(exception_char)
@@ -321,6 +327,7 @@ fn load(path: &Path) -> Option<Settings> {
         .filter(Settings::valid)
 }
 pub(super) struct Options {
+    job: sources::Job,
     pub traffic: Traffic,
     saved: Settings,
     draft: Settings,
@@ -360,6 +367,7 @@ impl Default for Options {
         }
         *active().write().unwrap() = saved.clone();
         Self {
+            job: Default::default(),
             traffic: Traffic::default(),
             entry: saved.port.to_string(),
             draft: saved.clone(),
@@ -747,6 +755,18 @@ fn change(p: &mut Panel, id: &'static str) {
                 _ => 3,
             }
         }
+        "geo-source" => d.sources.geo = (d.sources.geo + 1) % sources::GEO.len(),
+        "srs-source" => d.sources.srs = (d.sources.srs + 1) % sources::SRS.len(),
+        "rules-source" => d.sources.rules = (d.sources.rules + 1) % sources::TEMPLATE.len(),
+        "rules-via" => d.sources.via = !d.sources.via,
+        "rules-interval" => d.sources.interval = (d.sources.interval + 1) % sources::HOURS.len(),
+        "rules-update" => {
+            if d.sources != o.saved.sources {
+                p.status = "請先儲存規則來源設定".into();
+                return;
+            }
+            sources::start(p)
+        }
         "download" => d.download = (d.download + 1) % DOWNLOAD.len(),
         "udp-target" => d.udp_target = (d.udp_target + 1) % diagnostic::UDP_TARGETS.len(),
         "ip-api" => d.ip_api = (d.ip_api + 1) % diagnostic::IP_APIS.len(),
@@ -797,6 +817,9 @@ fn change(p: &mut Panel, id: &'static str) {
                     }
                     if !o.draft.history {
                         o.show_usage = false
+                    }
+                    if o.saved.sources != o.draft.sources {
+                        o.job.last = std::time::Instant::now()
                     }
                     o.saved = o.draft.clone();
                     *active().write().unwrap() = o.saved.clone();
@@ -1062,6 +1085,41 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ("udp-target", "UDP 測試目標", d.udp_target().into()),
         ("ip-api", "出口 IP 查詢服務", d.ip_api().into()),
         ("download", "下載測速網址", d.target(true).into()),
+        (
+            "geo-source",
+            "Xray Geo 資料來源",
+            sources::GEO[d.sources.geo].into(),
+        ),
+        (
+            "srs-source",
+            "sing-box SRS 來源（依目前路由區域）",
+            sources::SRS[d.sources.srs].into(),
+        ),
+        (
+            "rules-source",
+            "路由範本來源",
+            sources::TEMPLATE[d.sources.rules].into(),
+        ),
+        ("rules-via", "透過代理更新規則", on(d.sources.via)),
+        (
+            "rules-interval",
+            "自動下載間隔",
+            if d.sources.interval == 0 {
+                "停用".into()
+            } else {
+                format!("{} 小時", sources::HOURS[d.sources.interval])
+            },
+        ),
+        (
+            "rules-update",
+            "儲存到 rule-downloads，需手動選用",
+            if o.job.rx.is_some() {
+                "下載中"
+            } else {
+                "立即下載"
+            }
+            .into(),
+        ),
     ];
     fields.extend(KINDS.map(|(i, key, label)| (key, label, CORES[d.cores[i]].to_string())));
     div()
@@ -1085,6 +1143,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                         "cache" => Some("核心與傳輸"),
                         "stack" => Some("TUN 虛擬網路介面"),
                         "ua" => Some("多路複用與標頭"),
+                        "geo-source" => Some("規則來源 · 僅檢查檔案格式，未驗證簽章"),
                         "workers" => Some("連線測試"),
                         "core1" => Some("按協定選擇啟動核心"),
                         _ => None,
@@ -1551,6 +1610,7 @@ mod tests {
     #[test]
     fn core_preferences() {
         let mut o = Options {
+            job: Default::default(),
             traffic: Traffic::default(),
             saved: Settings::default(),
             draft: Settings::default(),
@@ -1564,6 +1624,8 @@ mod tests {
             replace: false,
         };
         assert!(o.keep_older());
+        o.saved.cores[9] = 2;
+        assert!(matches!(o.preferred(9, Engine::Xray), Engine::Sing));
         o.saved.cores[7] = 1;
         assert!(matches!(o.preferred(7, Engine::Sing), Engine::Xray));
         assert!(matches!(o.preferred(8, Engine::Xray), Engine::Sing));

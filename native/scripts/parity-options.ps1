@@ -32,3 +32,5 @@ Mark OptionSettingWindow 'togAutoRun' 'options/startup' 'fn transaction' 'Window
 Mark OptionSettingWindow 'togAutoHideStartup' options 'fn hide_startup' 'Windows 啟動時隱藏至系統匣，需系統匣可用'
 Mark OptionSettingWindow 'cmbCoreType2' options 'core2' '新增自訂完整設定可指定預設核心，既有設定沿用原核心'
 Mark StatusBarView 'txtSpeedProxyDisplay txtSpeedDirectDisplay' 'options/xstats' 'fn label' 'Xray 代理與直連分開顯示，sing-box 顯示混合計數；只支援預設出站標記'
+Mark OptionSettingWindow 'cmbCoreType9' options 'core9' 'WireGuard 支援 Xray 與 sing-box，指定遠端 DNS 仍需 Xray'
+Mark OptionSettingWindow 'txtautoUpdateInterval cmbGetFilesSourceUrl cmbSrsFilesSourceUrl cmbRoutingRulesSourceUrl' 'options/sources' 'fn update' '手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用'

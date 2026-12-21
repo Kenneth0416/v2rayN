@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 102 | 3 | 143 |
-| 設定與操作 | 86 | 281 | 15 | 382 |
+| 設定與操作 | 86 | 286 | 10 | 382 |
 
 ## 快捷鍵
 
@@ -629,10 +629,10 @@
 | [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 部分 | [options](src/desktop/options.rs) · 提供 Windows 字型清單，非全部系統字型 |
 | [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每個來源的 HTTPS 轉換服務 |
 | [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
-| [txtautoUpdateInterval](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L871) | AutoUpdateInterval | 待做 | — |
-| [cmbGetFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L887) | GeoFileSourceUrl | 待做 | — |
-| [cmbSrsFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L911) | SrsFileSourceUrl | 待做 | — |
-| [cmbRoutingRulesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L935) | RoutingRulesSourceUrl | 待做 | — |
+| [txtautoUpdateInterval](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L871) | AutoUpdateInterval | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
+| [cmbGetFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L887) | GeoFileSourceUrl | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
+| [cmbSrsFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L911) | SrsFileSourceUrl | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
+| [cmbRoutingRulesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L935) | RoutingRulesSourceUrl | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
 | [cmbMixedConcurrencyCount](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L980) | MixedConcurrencyCount | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [cmbSpeedTestTimeout](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L995) | SpeedTestTimeout | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [cmbSpeedTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1010) | SpeedTestUrl | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 提供原版常用 HTTPS 測試目標，未支援自訂網址 |
@@ -663,7 +663,7 @@
 | [cmbCoreType5](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1459) | CoreType5 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType6](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1474) | CoreType6 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType7](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1489) | CoreType7 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
-| [cmbCoreType9](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1504) | CoreType9 | 待做 | — |
+| [cmbCoreType9](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1504) | CoreType9 | 部分 | [options](src/desktop/options.rs) · WireGuard 支援 Xray 與 sing-box，指定遠端 DNS 仍需 Xray |
 | [cmbCoreType14](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1519) | CoreType14 | 待做 | — |
 
 ### [ProfilesSelectWindow.xaml](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml)

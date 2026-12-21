@@ -124,6 +124,9 @@ impl Panel {
     }
     fn poll(&mut self, cx: &mut Context<Self>) {
         self.service_poll(cx);
+        if options::poll(self) {
+            cx.notify()
+        }
         if updates::poll(self) {
             cx.notify()
         }
