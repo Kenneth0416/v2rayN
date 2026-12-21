@@ -620,6 +620,7 @@ impl Render for Panel {
                                 ("genregion", "生成策略組 · 按地區"),
                                 ("copy", "複製分享連結 · Ctrl+C"),
                                 ("base64", "複製 Base64"),
+                                ("inner", "複製 v2rayN 內部連結（含憑證）"),
                                 ("export", "複製核心設定（含憑證）"),
                                 ("exportfile", "另存核心設定 JSON（含憑證）"),
                                 ("failed", "選取測試失敗的節點"),

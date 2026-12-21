@@ -1,3 +1,7 @@
+#[cfg(any(feature = "desktop", test))]
+mod inner;
+#[cfg(feature = "desktop")]
+pub use inner::inner_uri;
 pub mod certificates;
 mod extended;
 mod realm;

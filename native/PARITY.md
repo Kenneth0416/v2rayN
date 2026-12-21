@@ -12,7 +12,7 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 38 | 89 | 16 | 143 |
+| 選單 | 38 | 90 | 15 | 143 |
 | 設定與操作 | 86 | 239 | 57 | 382 |
 
 ## 快捷鍵
@@ -246,7 +246,7 @@
 | [menuExport2ClientConfigClipboard](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L236) | 匯出所選完整設定至剪貼簿 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExport2ShareUrl](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L241) | 匯出分享連結至剪貼簿 (多選) · Ctrl+C | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExport2ShareUrlBase64](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L246) | 匯出分享連結至剪貼簿 (多選) Base64 編碼 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
-| [menuExport2InnerUri](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L250) | 匯出 v2rayN 內部分享連結至剪貼簿（多選） | 待做 | — |
+| [menuExport2InnerUri](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L250) | 匯出 v2rayN 內部分享連結至剪貼簿（多選） | 部分 | [actions](src/desktop/actions.rs) · v2rayn:// v4 出站、節點、代理鏈與自動測速群組；不輸出完整設定 |
 | [menuGenGroupServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L256) | 生成策略組 | 部分 | [picker](src/desktop/picker.rs) · 依上游 17 組地區過濾或整組生成 sing-box 快照 |
 | [menuGenGroupAllServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L257) | 所有配置項 | 部分 | [picker](src/desktop/picker.rs) · 依上游 17 組地區過濾或整組生成 sing-box 快照 |
 | [menuGenGroupRegionServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L261) | 按區域分組 | 部分 | [picker](src/desktop/picker.rs) · 依上游 17 組地區過濾或整組生成 sing-box 快照 |

@@ -243,6 +243,7 @@ impl Panel {
                     | "duplicate"
                     | "copy"
                     | "base64"
+                    | "inner"
                     | "exportfile"
                     | "export"
                     | "activate"
@@ -495,6 +496,17 @@ impl Panel {
                     Err(e) => self.status = e.into(),
                 }
             }
+            "inner" => match ids
+                .iter()
+                .map(|n| crate::protocols::inner_uri(&self.rows[*n]))
+                .collect::<Result<Vec<_>, _>>()
+            {
+                Ok(list) => {
+                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(list.join("\n")));
+                    self.status = format!("已複製 {} 個內部連結，內容含憑證", list.len())
+                }
+                Err(e) => self.status = e.into(),
+            },
             "copy" | "base64" | "qr" => {
                 let list = if act == "qr" { vec![i.unwrap()] } else { ids };
                 match list
