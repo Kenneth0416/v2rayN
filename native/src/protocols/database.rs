@@ -12,10 +12,10 @@ pub fn upgrade(
     short_id: &str,
     fingerprint: &str,
 ) -> bool {
-    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11 | 14)
+    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11 | 12 | 14)
         || p.advanced
         || !p.extra.is_null()
-        || (!matches!(p.kind, 8 | 14) && !p.user.is_empty())
+        || (!matches!(p.kind, 8 | 12 | 14) && !p.user.is_empty())
     {
         return false;
     }
@@ -51,14 +51,20 @@ pub fn upgrade(
                 (false, 7, "downmbps") => "down",
                 (false, 7, "geckominpacketsize") => "minPacketSize",
                 (false, 7, "geckomaxpacketsize") => "maxPacketSize",
-                (false, 8, "congestioncontrol") => "congestion_control",
+                (false, 8 | 12, "congestioncontrol") => "congestion_control",
                 (false, 5, "flow") => "flow",
                 (false, 5, "vlessencryption") if val == "none" => continue,
-                (false, 3, "uot") if val == false => continue,
-                (false, 3, "uot") if val == true => {
+                (false, 3 | 12, "uot") if val == false => continue,
+                (false, 3 | 12, "uot") if val == true => {
                     args["uot"] = json!("1");
                     continue;
                 }
+                (false, 12, "naivequic") if val == false => continue,
+                (false, 12, "naivequic") if val == true => {
+                    args["quic"] = json!("1");
+                    continue;
+                }
+                (false, 12, "insecureconcurrency") => "insecure-concurrency",
                 (false, 14, "masquepath") => "masquePath",
                 (false, 14, "masqueheaders") => "masqueHeaders",
                 (false, 14, "warpprivatekey") => "warpPrivateKey",
@@ -99,7 +105,13 @@ pub fn upgrade(
             let val = if val.is_u64()
                 && matches!(
                     target,
-                    "mtu" | "hop" | "up" | "down" | "minPacketSize" | "maxPacketSize"
+                    "insecure-concurrency"
+                        | "mtu"
+                        | "hop"
+                        | "up"
+                        | "down"
+                        | "minPacketSize"
+                        | "maxPacketSize"
                 ) {
                 json!(val.to_string())
             } else {
@@ -204,5 +216,36 @@ fn singbox_sqlite_fields() {
         assert!(upgrade(&mut p, proto, "", "", "", "", ""));
         assert!(super::outbound(&p, false).is_ok());
         assert_eq!(super::outbound(&p, true).is_ok(), kind == 7);
+    }
+}
+
+#[test]
+fn advanced_protocol_sqlite_fields() {
+    for (kind, proto, key) in [
+        (
+            12,
+            r#"{"NaiveQuic":true,"CongestionControl":"bbr","InsecureConcurrency":2,"Uot":true}"#,
+            "quic",
+        ),
+        (
+            14,
+            r#"{"MasqueHeaders":"X-Test: value\nHost: localhost","MasquePath":"/connect"}"#,
+            "masqueHeaders",
+        ),
+        (3, r#"{"SsMethod":"aes-256-gcm","Uot":true}"#, "uot"),
+        (
+            7,
+            r#"{"Ports":"5000-5500","HopInterval":10,"SalamanderPass":"test","GeckoMinPacketSize":"512","GeckoMaxPacketSize":"1200","UpMbps":1,"DownMbps":2}"#,
+            "mport",
+        ),
+    ] {
+        let mut p = Profile::demo(kind);
+        p.password = "test".into();
+        if matches!(kind, 12 | 14) {
+            p.user = "guest".into();
+            p.security = "tls".into();
+        }
+        assert!(upgrade(&mut p, proto, "", "", "", "", ""), "kind {kind}");
+        assert!(p.extra[key].is_string());
     }
 }

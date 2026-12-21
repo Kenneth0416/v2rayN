@@ -6,7 +6,7 @@ pub mod database;
 mod links;
 pub use links::{share, sing_samples};
 fn sing_only(kind: i64) -> bool {
-    matches!(kind, 8 | 11)
+    matches!(kind, 8 | 11 | 12)
 }
 fn supported(p: &Profile) -> bool {
     p.kind == 4
@@ -78,6 +78,7 @@ fn link(line: &str) -> Option<Profile> {
         "tuic" => 8,
         "wireguard" => 9,
         "anytls" => 11,
+        "naive+https" | "naive+quic" | "naive" => 12,
         _ => return None,
     };
     let mut legacy = None;
@@ -102,7 +103,7 @@ fn link(line: &str) -> Option<Profile> {
             continue;
         }
         match k.as_ref() {
-            "uot" if kind == 3 && v == "1" => {}
+            "uot" if matches!(kind, 3 | 12) && v == "1" => {}
             "publickey" | "presharedkey" | "reserved" | "address" | "mtu" | "dns" if kind == 9 => {}
             "spx" | "pqv" if kind == 5 => {}
             "mport" | "hop" | "up" | "down" | "minPacketSize" | "maxPacketSize" if kind == 7 => {}
@@ -111,7 +112,8 @@ fn link(line: &str) -> Option<Profile> {
             "authority" | "serviceName" | "mode" | "seed" | "mtu" | "headerType"
                 if matches!(kind, 5 | 6) => {}
             "encryption" | "headerType" if v == "none" => continue,
-            "congestion_control" if kind == 8 => {}
+            "insecure-concurrency" if kind == 12 => {}
+            "congestion_control" if matches!(kind, 8 | 12) => {}
             "obfs" | "obfs-password" if kind == 7 => {}
             "insecure" | "allow_insecure" | "allowInsecure" if v == "0" || v == "false" => continue,
             "spx" if v == "/" => continue,
@@ -134,7 +136,7 @@ fn link(line: &str) -> Option<Profile> {
     p.host = url.host_str()?.trim_matches(['[', ']']).to_string();
     p.port = url
         .port()
-        .or_else(|| matches!(kind, 7 | 11).then_some(443))?
+        .or_else(|| matches!(kind, 7 | 11 | 12).then_some(443))?
         .into();
     p.name = unescape(url.fragment().unwrap_or(&p.host))?;
     p.network = args["type"].as_str().unwrap_or("tcp").to_owned();
@@ -148,7 +150,17 @@ fn link(line: &str) -> Option<Profile> {
         .to_owned();
     p.sni = args["sni"].as_str().unwrap_or_default().to_owned();
     let user = unescape(url.username())?;
-    if kind == 8 {
+    if kind == 12 {
+        if scheme == "naive+quic" {
+            args["quic"] = json!("1");
+        }
+        if let Some(pass) = url.password() {
+            p.user = user;
+            p.password = unescape(pass)?;
+        } else {
+            p.password = user
+        }
+    } else if kind == 8 {
         if let Some(pass) = url.password() {
             p.user = user;
             p.password = unescape(pass)?;

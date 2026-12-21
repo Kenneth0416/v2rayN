@@ -13,3 +13,5 @@ Mark MainWindow 'menuAddMasqueServer' editor 'MASQUE' '由編輯器建立 MASQUE
 Mark AddServerWindow 'txtId14 txtSecurity14 txtPath14 txtHeaders14 txtWarpPrivateKey txtWarpPublicKey txtWarpAddress' editor 'MASQUE 路徑' 'Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR'
 Mark AddServerWindow 'togUotEnabled3' editor 'UDP over TCP' 'Shadowsocks 雙核心 UDP over TCP' $true
 Mark AddServerWindow 'togmuxEnabled3' editor 'Mux · Xray' 'Shadowsocks 多工，限 Xray'
+Mark MainWindow 'menuAddNaiveServer' editor 'NaïveProxy' '由節點編輯器新增，使用附帶 Cronet 的 sing-box'
+Mark AddServerWindow 'txtId12 txtSecurity12 togNaiveQuic12 cmbCongestionControl12 txtInsecureConcurrency12 togUotEnabled12' editor 'Naive 並行連線數' 'sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP'

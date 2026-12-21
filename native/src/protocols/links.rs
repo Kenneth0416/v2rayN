@@ -38,6 +38,33 @@ pub(super) fn outbound_sing(p: &Profile, xray: bool) -> Result<Value, &'static s
             }
         }
         11 => out["type"] = json!("anytls"),
+        12 => {
+            out["type"] = json!("naive");
+            out["username"] = json!(p.user);
+            if get("quic") == "1" {
+                out["quic"] = json!(true);
+                match get("congestion_control") {
+                    "" => {}
+                    v @ ("bbr" | "bbr2" | "cubic" | "reno") => {
+                        out["quic_congestion_control"] = json!(v)
+                    }
+                    _ => return Err("無效 Naive 擁塞控制"),
+                }
+            } else if !get("congestion_control").is_empty() {
+                return Err("Naive 擁塞控制需要 QUIC");
+            }
+            if get("uot") == "1" {
+                out["udp_over_tcp"] = json!(true)
+            }
+            if !get("insecure-concurrency").is_empty() {
+                let n = get("insecure-concurrency")
+                    .parse::<u16>()
+                    .map_err(|_| "連線數無效")?;
+                if n > 0 {
+                    out["insecure_concurrency"] = json!(n)
+                }
+            }
+        }
         _ => return Err("不支援此協定"),
     }
     Ok(out)
@@ -89,6 +116,18 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         7 => ("hysteria2", encode(&p.password)),
         8 => ("tuic", format!("{}:{}", p.user, encode(&p.password))),
         11 => ("anytls", encode(&p.password)),
+        12 => (
+            if get("quic") == "1" {
+                "naive+quic"
+            } else {
+                "naive+https"
+            },
+            if p.user.is_empty() {
+                encode(&p.password)
+            } else {
+                format!("{}:{}", encode(&p.user), encode(&p.password))
+            },
+        ),
         _ => return Err("無法匯出此節點"),
     };
     let host = if p.host.contains(':') {
@@ -147,6 +186,7 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         "obfs",
         "obfs-password",
         "congestion_control",
+        "insecure-concurrency",
         "publickey",
         "presharedkey",
         "reserved",
@@ -219,4 +259,23 @@ fn encoded_tuic_and_default_anytls_port() {
     assert_eq!(profiles.len(), 2);
     assert_eq!(profiles[0].password, "abc:123");
     assert_eq!(profiles[1].port, 443);
+}
+
+#[test]
+fn naive_credentials_and_default_port() {
+    let p=parse("naive+quic://u%3A1:p%40ss@example.invalid?insecure-concurrency=3&congestion_control=bbr2&uot=1").pop().unwrap();
+    assert_eq!(p.port, 443);
+    assert_eq!(p.user, "u:1");
+    assert_eq!(p.password, "p@ss");
+    let out = outbound(&p, false).unwrap();
+    assert_eq!(out["quic_congestion_control"], "bbr2");
+    assert_eq!(out["insecure_concurrency"], 3);
+    assert!(outbound(&p, true).is_err());
+    for invalid in [
+        "naive+https://test@example.invalid:0",
+        "naive+https://test@example.invalid?congestion_control=bbr",
+        "naive+quic://test@example.invalid?insecure-concurrency=-1",
+    ] {
+        assert!(parse(invalid).is_empty())
+    }
 }

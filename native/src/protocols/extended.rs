@@ -177,6 +177,14 @@ pub fn hy(p: &Profile, mut out: Value, xray: bool) -> Result<Value, &'static str
     )
 }
 pub fn samples() -> Vec<(Profile, bool)> {
+    let mut naive = Profile::demo(12);
+    naive.user = "demo".into();
+    naive.password = "abc".into();
+    naive.security = "tls".into();
+    naive.extra = json!({});
+    let mut quic = naive.clone();
+    quic.extra =
+        json!({"quic":"1","congestion_control":"bbr","uot":"1","insecure-concurrency":"3"});
     let mut m = Profile::demo(14);
     m.security = "tls".into();
     m.user = "user".into();
@@ -202,6 +210,8 @@ pub fn samples() -> Vec<(Profile, bool)> {
     gecko.extra["minPacketSize"] = json!("64");
     gecko.extra["maxPacketSize"] = json!("128");
     vec![
+        (naive, false),
+        (quic, false),
         (m, true),
         (ss.clone(), true),
         (ss, false),

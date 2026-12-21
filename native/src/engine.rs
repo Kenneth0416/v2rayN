@@ -159,6 +159,15 @@ impl Engine {
         Ok(session)
     }
     pub fn validate(self, cfg: &Value) -> Result<()> {
+        #[cfg(windows)]
+        if matches!(self, Self::Sing)
+            && cfg["outbounds"]
+                .as_array()
+                .is_some_and(|v| v.iter().any(|o| o["type"] == "naive"))
+            && !self.binary()?.with_file_name("libcronet.dll").is_file()
+        {
+            return Err("Naive 需要完整的 sing-box 套件，缺少 libcronet.dll");
+        }
         let mut probe = self.spawn(cfg, true)?;
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
         loop {

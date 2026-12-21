@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 34 | 67 | 42 | 143 |
-| 設定與操作 | 58 | 117 | 207 | 382 |
+| 選單 | 34 | 68 | 41 | 143 |
+| 設定與操作 | 58 | 123 | 201 | 382 |
 
 ## 快捷鍵
 
@@ -171,7 +171,7 @@
 | [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddTuicServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L128) | 新增 [TUIC] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddAnytlsServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L132) | 新增 [Anytls] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddNaiveServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L136) | 新增 [NaïveProxy] 節點 | 待做 | — |
+| [menuAddNaiveServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L136) | 新增 [NaïveProxy] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由節點編輯器新增，使用附帶 Cronet 的 sing-box |
 | [menuSubscription](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L144) | 訂閱分組 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L154) | 訂閱分組設定 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L159) | 更新全部訂閱 (不透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
@@ -393,12 +393,12 @@
 | [txtShortId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L829) | WgMtu | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
 | [txtDns](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L846) | WgDns | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
 | [txtId11](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L877) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [txtId12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L909) | SelectedSource.Username | 待做 | — |
-| [txtSecurity12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L924) | SelectedSource.Password | 待做 | — |
-| [togNaiveQuic12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L944) | NaiveQuic | 待做 | — |
-| [cmbCongestionControl12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L948) | 擁塞控制算法 | 待做 | — |
-| [txtInsecureConcurrency12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L964) | InsecureConcurrency | 待做 | — |
-| [togUotEnabled12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L980) | Uot | 待做 | — |
+| [txtId12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L909) | SelectedSource.Username | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
+| [txtSecurity12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L924) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
+| [togNaiveQuic12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L944) | NaiveQuic | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
+| [cmbCongestionControl12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L948) | 擁塞控制算法 | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
+| [txtInsecureConcurrency12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L964) | InsecureConcurrency | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
+| [togUotEnabled12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L980) | Uot | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
 | [txtId14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1012) | SelectedSource.Username | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
 | [txtSecurity14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1027) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
 | [txtPath14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1042) | MasquePath | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |

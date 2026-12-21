@@ -3,7 +3,7 @@ use crate::{Engine, Profile};
 use gpui::{Context, KeyDownEvent, div, prelude::*, px, rgb, rgba};
 use serde_json::{Value, json};
 
-const KINDS: [(i64, &str); 11] = [
+const KINDS: [(i64, &str); 12] = [
     (5, "VLESS"),
     (1, "VMess"),
     (6, "Trojan"),
@@ -14,6 +14,7 @@ const KINDS: [(i64, &str); 11] = [
     (8, "TUIC"),
     (9, "WireGuard"),
     (11, "AnyTLS"),
+    (12, "NaïveProxy"),
     (14, "MASQUE"),
 ];
 const BLUE: u32 = 0x1464ea;
@@ -57,6 +58,7 @@ enum Field {
     WarpPrivate,
     WarpPublic,
     WarpAddress,
+    Concurrency,
 }
 use Field::*;
 
@@ -136,7 +138,7 @@ impl Editor {
             return;
         }
         self.node.kind = k;
-        self.node.security = if matches!(k, 1 | 5 | 6 | 7 | 8 | 11 | 14) {
+        self.node.security = if matches!(k, 1 | 5 | 6 | 7 | 8 | 11 | 12 | 14) {
             "tls"
         } else {
             "none"
@@ -157,8 +159,14 @@ impl Editor {
             (Address, "伺服器位址", "網域或 IP"),
             (Port, "連接埠", "1 – 65535"),
         ];
-        if matches!(n.kind, 4 | 10 | 14) {
+        if matches!(n.kind, 4 | 10 | 12 | 14) {
             list.push((User, "帳號", "免驗證可留空"))
+        }
+        if n.kind == 12 {
+            list.push((Concurrency, "Naive 並行連線數", "0 表示預設值"));
+            if n.extra["quic"] == "1" {
+                list.push((Congestion, "QUIC 擁塞控制", "bbr、bbr2、cubic、reno"))
+            }
         }
         if n.kind == 8 {
             list.extend([
@@ -208,7 +216,7 @@ impl Editor {
                 (Sni, "SNI", "伺服器名稱"),
                 (Alpn, "ALPN", "例如 h2,http/1.1"),
             ]);
-            if !matches!(n.kind, 7 | 8 | 14) {
+            if !matches!(n.kind, 7 | 8 | 12 | 14) {
                 list.push((Fp, "指紋", "例如 chrome"))
             }
             if n.security == "reality" {
@@ -383,6 +391,8 @@ impl Editor {
                 "mtu",
                 "mux",
                 "uot",
+                "quic",
+                "insecure-concurrency",
                 "masquePath",
                 "masqueHeaders",
                 "warpPrivateKey",
@@ -417,7 +427,7 @@ impl Editor {
         }
         for e in [Engine::Sing, Engine::Xray] {
             if (crate::protocols::xray_only(&n) && matches!(e, Engine::Sing))
-                || (matches!(n.kind, 8 | 11) && matches!(e, Engine::Xray))
+                || (matches!(n.kind, 8 | 11 | 12) && matches!(e, Engine::Xray))
             {
                 continue;
             }
@@ -461,6 +471,7 @@ impl Field {
             WarpPrivate => "warpPrivateKey",
             WarpPublic => "warpPublicKey",
             WarpAddress => "warpAddress",
+            Concurrency => "insecure-concurrency",
             _ => unreachable!(),
         }
     }
@@ -693,7 +704,23 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             })),
         )
     }
-    if n.kind == 3 {
+    if n.kind == 12 {
+        options = options.child(chip("QUIC", n.extra["quic"] == "1").on_click(cx.listener(
+            |s, _, _, cx| {
+                if let Some(ed) = s.editor.as_mut() {
+                    ed.node.extra["quic"] = if ed.node.extra["quic"] == "1" {
+                        Value::Null
+                    } else {
+                        json!("1")
+                    };
+                    ed.node.extra["congestion_control"] = Value::Null;
+                    ed.focus_on(Address);
+                    cx.notify()
+                }
+            },
+        )))
+    }
+    if matches!(n.kind, 3 | 12) {
         options = options.child(
             chip("UDP over TCP", n.extra["uot"] == "1").on_click(cx.listener(|s, _, _, cx| {
                 if let Some(ed) = s.editor.as_mut() {
@@ -752,7 +779,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
         if crate::protocols::xray_only(n) {
             body = body.child("此設定僅支援 Xray。")
         }
-        if matches!(n.kind, 8 | 11) {
+        if matches!(n.kind, 8 | 11 | 12) {
             body = body.child(
                 div()
                     .text_xs()
@@ -760,7 +787,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                     .child("此協定限定 sing-box，已啟用 TLS。"),
             );
         }
-        if matches!(n.kind, 1 | 3 | 5 | 6) {
+        if matches!(n.kind, 1 | 3 | 5 | 6 | 12) {
             body = body.child(options)
         }
         if !methods.is_empty() {
