@@ -22,6 +22,10 @@ pub struct Rules {
     resolve_strategy: String,
     autosort: bool,
     dns: String,
+    direct_dns: String,
+    stale: bool,
+    parallel: bool,
+    expected: String,
     tcp: bool,
     strategy: String,
     hosts: String,
@@ -55,6 +59,10 @@ pub fn open(p: &mut Panel) {
         rows: o["rules"].as_array().cloned().unwrap_or_default(),
         srs_dir: o["srs_dir"].as_str().unwrap_or_default().to_owned(),
         final_tag: o["final"].as_str().unwrap_or("proxy").into(),
+        direct_dns: o["direct_dns"].as_str().unwrap_or_default().to_owned(),
+        stale: o["serve_stale"] == true,
+        parallel: o["parallel_query"] == true,
+        expected: o["expected_ips"].as_str().unwrap_or_default().to_owned(),
         dns: o["dns"].as_str().unwrap_or("").into(),
         ..Default::default()
     };
@@ -114,6 +122,9 @@ impl Rules {
         if k == "bundle-sort" {
             return self.library.sort.clone();
         }
+        if k == "direct-dns" {
+            return self.direct_dns.clone();
+        }
         if k == "dns" {
             return self.dns.clone();
         }
@@ -144,6 +155,10 @@ impl Rules {
         }
         if self.field == "bundle-sort" {
             self.library.sort = s;
+            return;
+        }
+        if self.field == "direct-dns" {
+            self.direct_dns = s;
             return;
         }
         if self.field == "dns" {
@@ -300,6 +315,26 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
         "dns-options" => {
             s.advanced = !s.advanced;
             s.field = ""
+        }
+        "stale" => s.stale = !s.stale,
+        "parallel" => s.parallel = !s.parallel,
+        "expected" => {
+            s.expected = match s.expected.as_str() {
+                "" => "geoip:cn",
+                "geoip:cn" => "geoip:ir",
+                "geoip:ir" => "geoip:ru",
+                _ => "",
+            }
+            .into()
+        }
+        "rule-kind" => {
+            if let Some(v) = s.editing.as_mut() {
+                v["ruleType"] = json!(match v["ruleType"].as_u64() {
+                    Some(1) => 2,
+                    Some(2) => 0,
+                    _ => 1,
+                })
+            }
         }
         "tcp" => s.tcp = !s.tcp,
         "strategy" => {
@@ -461,6 +496,14 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             v["domain_strategy"] = json!(p.rules.domain_strategy);
             v["resolve_strategy"] = json!(p.rules.resolve_strategy);
             v["dns_tcp"] = json!(p.rules.tcp);
+            if p.rules.direct_dns.trim().is_empty() {
+                v.as_object_mut().unwrap().remove("direct_dns");
+            } else {
+                v["direct_dns"] = json!(p.rules.direct_dns.trim())
+            }
+            v["serve_stale"] = json!(p.rules.stale);
+            v["parallel_query"] = json!(p.rules.parallel);
+            v["expected_ips"] = json!(p.rules.expected);
             v["dns_strategy"] = json!(p.rules.strategy);
             v["hosts"] = json!(p.rules.hosts);
             v["fake_ip"] = json!(p.rules.fake);
@@ -677,6 +720,16 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
         let controls = row()
             .child(button(
                 cx,
+                "rule-kind",
+                match v["ruleType"].as_u64() {
+                    Some(1) => "僅路由",
+                    Some(2) => "僅 DNS",
+                    _ => "路由及 DNS",
+                },
+                v["ruleType"] == 2,
+            ))
+            .child(button(
+                cx,
                 "enabled",
                 if v["enabled"] == false {
                     "已停用"
@@ -727,6 +780,9 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .gap_2()
             .child(field("remarks", "備註"))
             .child(controls)
+            .when(v["ruleType"] == 2, |d| {
+                d.child("僅 DNS 模式只接受網域，請在進階 DNS 設定直連與預設解析器。")
+            })
             .child(proto)
             .child(inbound)
             .child(field("domain", "網域"))
@@ -805,7 +861,8 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             )
             .child(
                 row()
-                    .child(field("dns", "解析伺服器 IP").flex_1())
+                    .child(field("dns", "預設 DNS IP").flex_1())
+                    .child(field("direct-dns", "直連 DNS IP · UDP").flex_1())
                     .child(button(
                         cx,
                         "tcp",
@@ -825,6 +882,18 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             )
             .child(
                 row()
+                    .child(button(cx, "stale", "過期快取", s.stale))
+                    .child(button(cx, "parallel", "平行查詢 · Xray", s.parallel))
+                    .child(button(
+                        cx,
+                        "expected",
+                        if s.expected.is_empty() {
+                            "直連預期區域 · Xray".to_owned()
+                        } else {
+                            s.expected.clone()
+                        },
+                        !s.expected.is_empty(),
+                    ))
                     .child(button(cx, "aaaa", "封鎖 AAAA", s.aaaa))
                     .child(button(cx, "binding", "封鎖 HTTPS / SVCB 記錄", s.binding)),
             )
@@ -922,8 +991,13 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                         0xf6f9fc
                     }))
                     .child(format!(
-                        "{:03}     {}     {}",
+                        "{:03}     {}     {}    {}",
                         i + 1,
+                        match v["ruleType"].as_u64() {
+                            Some(1) => "路由",
+                            Some(2) => "DNS",
+                            _ => "全部",
+                        },
                         if v["enabled"] == false {
                             "停用"
                         } else {

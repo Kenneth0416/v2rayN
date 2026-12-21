@@ -27,3 +27,7 @@ Mark DNSSettingWindow 'btnImportDefConfig4V2rayCompatible btnImportDefConfig4Sin
 Mark DNSSettingWindow 'cmbBootstrapDNS cmbdomainDNSAddressCompatible cmbdomainDNSAddress2Compatible' rules 'bootstrap' '共用節點解析 DNS IP，僅 UDP 53'
 Mark DNSSettingWindow 'cmbDirectDNSStrategy cmbProxyDialDNSStrategy cmbdomainStrategy4FreedomCompatible cmbdomainStrategy4OutCompatible' rules 'compat.write' '可選 auto、ipv4 或 ipv6'
 Mark RoutingRuleSettingWindow 'txtCustomRulesetPath4Singbox btnBrowseCustomRulesetPath4Singbox' rules 'srs-folder' 'sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄'
+Mark DNSSettingWindow 'cmbDirectDNS' rules 'direct-dns' '依網域區分 UDP 直連解析器及預設 DNS'
+Mark DNSSettingWindow 'togParallelQuery cmbDirectExpectedIPs' rules 'parallel' 'Xray 平行查詢與本機 geoip 直連區域檢查'
+Mark DNSSettingWindow 'togServeStale' rules 'stale' 'Xray serveStale 與 sing-box optimistic' $true
+Mark RoutingRuleDetailsWindow 'cmbRuleType' rules 'rule-kind' '路由、DNS 或兩者，僅 DNS 限網域及直連或代理解析器'

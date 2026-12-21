@@ -6,7 +6,7 @@ use std::net::IpAddr;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub fn sample() -> Value {
-    json!({"bootstrap":"9.9.9.9","direct_strategy":"ipv4","dial_strategy":"ipv4","common_hosts":true,"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid","full:other.invalid"],"ip":["192.0.2.1"],"protocol":["http","tls"],"inboundTag":["socks"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
+    json!({"serve_stale":true,"bootstrap":"9.9.9.9","direct_strategy":"ipv4","dial_strategy":"ipv4","common_hosts":true,"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid","full:other.invalid"],"ip":["192.0.2.1"],"protocol":["http","tls"],"inboundTag":["socks"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
 }
 
 fn domains(list: Option<&Value>) -> Result<Vec<String>> {
@@ -57,6 +57,10 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 | "sb_tun_dns"
                 | "x_system_hosts"
                 | "direct_strategy"
+                | "direct_dns"
+                | "serve_stale"
+                | "parallel_query"
+                | "expected_ips"
                 | "dial_strategy"
                 | "bootstrap"
                 | "fake_ip"
@@ -187,7 +191,16 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
         }
         for item in arr {
             if let Some(v) = convert(item, xray)? {
-                translated.push(v)
+                if item["ruleType"] == 2 {
+                    if configured.is_some() || !use_dns {
+                        return Err("僅 DNS 規則需啟用基本 DNS");
+                    }
+                    if item["outboundTag"] == "direct" && !obj.contains_key("direct_dns") {
+                        return Err("需設定直連 DNS IP");
+                    }
+                } else {
+                    translated.push(v)
+                }
             }
         }
     }
@@ -204,7 +217,8 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 .iter()
                 .any(|v| v["outboundTag"] == tag || v["outbound"] == tag)
     };
-    let needs_direct = uses("direct");
+    let split_dns = configured.is_none() && obj.contains_key("direct_dns");
+    let needs_direct = uses("direct") || split_dns;
     let needs_block = uses("block");
     let mut next = cfg.clone();
     let inbound = next["inbounds"].as_array_mut().ok_or("缺少入站設定")?;
@@ -273,6 +287,11 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 next["outbounds"][0]["streamSettings"]["sockopt"]["domainStrategy"] =
                     json!(dial_strategy);
             }
+            if split_dns {
+                rules.push(
+                    json!({"type":"field","inboundTag":["dns-direct"],"outboundTag":"direct"}),
+                );
+            }
             rules.extend(translated);
             for (tag, items) in [("block", block), ("direct", direct)] {
                 if items.is_empty()
@@ -308,6 +327,13 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             let mut route = json!({"final":"proxy"});
             let tags = translated
                 .iter()
+                .chain(
+                    dns_settings
+                        .as_ref()
+                        .and_then(|d| d["rules"].as_array())
+                        .into_iter()
+                        .flatten(),
+                )
                 .filter_map(|r| r["rule_set"].as_array())
                 .flatten()
                 .filter_map(Value::as_str)
@@ -493,8 +519,17 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
             return Err("不支援的規則欄位");
         }
     }
-    if !item["ruleType"].is_null() && item["ruleType"] != 1 && item["ruleType"] != 0 {
-        return Err("僅支援流量路由規則");
+    if item["ruleType"] == 2 {
+        if item["domain"].as_array().is_none_or(Vec::is_empty)
+            || item["outboundTag"] == "block"
+            || ["ip", "port", "network", "process", "protocol", "inboundTag"]
+                .iter()
+                .any(|k| !item[*k].is_null() && item[*k] != "" && item[*k] != json!([]))
+        {
+            return Err("僅 DNS 規則只接受網域及直連或代理解析器");
+        }
+    } else if !item["ruleType"].is_null() && item["ruleType"] != 1 && item["ruleType"] != 0 {
+        return Err("規則類型無效");
     }
     let tag = item["outboundTag"]
         .as_str()
@@ -817,6 +852,27 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
         None => Ok(false),
         Some(b) => b.as_bool().ok_or("DNS 選項須為布林值"),
     };
+    let stale = flag("serve_stale")?;
+    let parallel = flag("parallel_query")?;
+    if parallel && !x {
+        return Err("平行查詢目前僅支援 Xray");
+    }
+    let direct = v
+        .get("direct_dns")
+        .map(|s| {
+            s.as_str()
+                .and_then(|t| t.parse::<IpAddr>().ok())
+                .filter(|ip| !ip.is_unspecified() && !ip.is_multicast())
+                .ok_or("直連 DNS IP 無效")
+        })
+        .transpose()?;
+    let expected = match v.get("expected_ips").map(Value::as_str) {
+        None | Some(Some("")) => None,
+        Some(Some(value @ ("geoip:cn" | "geoip:ir" | "geoip:ru"))) if x && direct.is_some() => {
+            Some(value)
+        }
+        _ => return Err("預期區域需使用 Xray 及直連 DNS，可選 cn、ir 或 ru"),
+    };
     let fake = flag("fake_ip")?;
     let fake6 = flag("fake_ipv6")?;
     let range4 = match v.get("fake_range").map(Value::as_str) {
@@ -860,11 +916,55 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
         hosts.extend(parse_hosts(text, x, false)?);
     }
     let Some(ip) = dns else {
-        if system || common || tcp || aaaa || binding || strategy != "auto" || !hosts.is_empty() {
+        if stale
+            || parallel
+            || direct.is_some()
+            || system
+            || common
+            || tcp
+            || aaaa
+            || binding
+            || strategy != "auto"
+            || !hosts.is_empty()
+        {
             return Err("啟用 DNS 選項前請設定 DNS IP");
         }
         return Ok(None);
     };
+    let mut routes = vec![];
+    if direct.is_some() {
+        for item in v["rules"].as_array().into_iter().flatten() {
+            if item["enabled"] == false
+                || item["ruleType"] == 1
+                || item["outboundTag"] == "block"
+                || item["domain"].as_array().is_none_or(Vec::is_empty)
+            {
+                continue;
+            }
+            let mut match_rule = convert(
+                &json!({"outboundTag":item["outboundTag"],"domain":item["domain"]}),
+                x,
+            )?
+            .ok_or("無效的 DNS 規則")?;
+            let obj = match_rule.as_object_mut().unwrap();
+            obj.remove("type");
+            obj.remove("outboundTag");
+            obj.remove("outbound");
+            obj.remove("action");
+            routes.push((match_rule, item["outboundTag"] == "direct"));
+        }
+    }
+    if direct.is_some() {
+        let names = domains(v.get("direct"))?;
+        if !names.is_empty() {
+            let rule = if x {
+                json!({"domain":names.iter().map(|n|format!("domain:{n}")).collect::<Vec<_>>()})
+            } else {
+                json!({"domain_suffix":names})
+            };
+            routes.push((rule, true))
+        }
+    }
     if aaaa && strategy == "ipv6" {
         return Err("僅 IPv6 與封鎖 AAAA 衝突");
     }
@@ -882,9 +982,43 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
             "ipv6" => "UseIPv6",
             _ => "UseIP",
         };
-        Ok(Some(
-            json!({"servers":[address],"queryStrategy":mode,"hosts":hosts}),
-        ))
+        let mut servers = vec![];
+        if let Some(local) = direct {
+            // Xray supports ordered domain lists per resolver. Keep the first
+            // assignment when multiple imported rules repeat the same name.
+            let mut seen = std::collections::BTreeSet::new();
+            let mut classified = [Vec::new(), Vec::new()];
+            for (item, is_direct) in routes {
+                for d in item["domain"].as_array().into_iter().flatten() {
+                    if seen.insert(d.to_string()) {
+                        classified[usize::from(is_direct)].push(d.clone())
+                    }
+                }
+            }
+            for (i, domains) in classified.into_iter().enumerate() {
+                if domains.is_empty() {
+                    continue;
+                }
+                let mut server = json!({"address":address,"domains":domains,"skipFallback":true});
+                if i == 1 {
+                    server["address"] = json!(local);
+                    server["tag"] = json!("dns-direct");
+                    if let Some(region) = expected {
+                        server["expectIPs"] = json!([region])
+                    }
+                }
+                servers.push(server);
+            }
+        }
+        servers.push(json!(address));
+        let mut result = json!({"servers":servers,"queryStrategy":mode,"hosts":hosts});
+        if stale {
+            result["serveStale"] = json!(true)
+        }
+        if parallel {
+            result["enableParallelQuery"] = json!(true)
+        }
+        Ok(Some(result))
     } else {
         let mut rules = vec![];
         let mut servers = vec![json!({"type":if tcp{"tcp"}else{"udp"},"tag":"custom","server":ip})];
@@ -921,7 +1055,18 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
             filter["invert"] = json!(true);
             rules.push(json!({"type":"logical","mode":"and","rules":[{"query_type":types},filter],"action":"route","server":"synthetic","rewrite_ttl":1}));
         }
+        if let Some(local) = direct {
+            servers.push(json!({"type":"udp","server":local,"tag":"dns-direct"}));
+            for (mut rule, is_direct) in routes {
+                rule["action"] = json!("route");
+                rule["server"] = json!(if is_direct { "dns-direct" } else { "custom" });
+                rules.push(rule);
+            }
+        }
         let mut result = json!({"servers":servers,"rules":rules,"final":"custom"});
+        if stale {
+            result["optimistic"] = json!(true)
+        }
         if strategy != "auto" {
             result["strategy"] = json!(format!("{strategy}_only"))
         }
@@ -1184,4 +1329,24 @@ fn local_rulesets() {
     assert_eq!(cfg["route"]["rules"][0]["rule_set"][0], "geosite-cn");
     opts["rules"][0]["domain"] = json!(["geosite:../file"]);
     assert!(convert(&opts["rules"][0], false).is_err());
+}
+
+#[test]
+fn direct_dns_policy() {
+    let mut v = json!({"direct_dns":"9.9.9.9","dns":"8.8.8.8","serve_stale":true,"rules":[{"domain":["domain:example.org"],"outboundTag":"direct","ruleType":2},{"domain":["full:www.example.net"],"outboundTag":"proxy","ruleType":1}]});
+    let mut sb = json!({"inbounds":[],"outbounds":[{}]});
+    let mut ray = sb.clone();
+    apply(&mut sb, false, &v).unwrap();
+    assert_eq!(sb["dns"]["rules"][0]["server"], "dns-direct");
+    assert_eq!(sb["dns"]["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(sb["route"]["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(sb["dns"]["optimistic"], true);
+    v["parallel_query"] = json!(true);
+    v["expected_ips"] = json!("geoip:cn");
+    apply(&mut ray, true, &v).unwrap();
+    assert_eq!(ray["dns"]["servers"][0]["expectIPs"][0], "geoip:cn");
+    assert_eq!(ray["dns"]["enableParallelQuery"], true);
+    assert_eq!(ray["routing"]["rules"][0]["inboundTag"][0], "dns-direct");
+    v["rules"][0]["port"] = json!("443");
+    assert!(convert(&v["rules"][0], true).is_err());
 }
