@@ -1,7 +1,7 @@
 use super::*;
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
-pub(super) struct Prefs {
+pub(crate) struct Prefs {
     pub disabled: bool,
     pub title: String,
     pub memo: String,
@@ -11,6 +11,14 @@ pub(super) struct Prefs {
     pub more: String,
     pub minutes: u32,
     pub order: i32,
+    pub prev: String,
+    pub next: String,
+    pub core: String,
+    pub pre_port: u16,
+    pub resolve: bool,
+    pub target: String,
+    pub converter: String,
+    pub local: bool,
 }
 impl Prefs {
     pub fn interval(&self) -> Duration {
@@ -104,13 +112,17 @@ pub(super) fn run(
     engine: Engine,
 ) -> FeedResult {
     p.check()?;
-    if p.disabled {
+    if p.disabled || p.local {
         return Err("此來源已停用");
     }
     let filter = p.pattern()?;
-    let mut list = fetch(url.clone(), via, port, &p)?.1;
+    let mut list = if p.target.is_empty() {
+        fetch(url.clone(), via, port, &p)?.1
+    } else {
+        fetch(p.convert(&url)?, via, port, &Prefs::default())?.1
+    };
     // Never forward a source's authentication headers to additional URLs.
-    for extra in p.urls() {
+    for extra in p.urls().filter(|_| p.target.is_empty()) {
         list.extend(fetch(extra.to_owned(), via, port, &Prefs::default())?.1);
         if list.len() > 20000 {
             return Err("訂閱節點過多");
@@ -120,6 +132,7 @@ pub(super) fn run(
     if list.is_empty() {
         return Err("沒有符合的節點，保留原清單");
     }
+    p.resolve(&mut list)?;
     if flow.test {
         let test =
             diagnostic::background(list.iter().cloned().enumerate().collect(), engine, "real");
@@ -183,7 +196,7 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
         }
         "subsave" => {
             if let Some(p) = t.draft.clone() {
-                if let Err(e) = p.check() {
+                if let Err(e) = p.check().and_then(|_| p.convert(&url).map(|_| ())) {
                     s.status = e.into();
                     return;
                 }
@@ -202,6 +215,50 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
         _ => {
             if let Some(p) = &mut t.draft {
                 match act {
+                    "subtype" => p.local = !p.local,
+                    "subresolve" => p.resolve = !p.resolve,
+                    "subcore" => {
+                        p.core = match p.core.as_str() {
+                            "" => "Xray",
+                            "Xray" => "sing-box",
+                            _ => "",
+                        }
+                        .into()
+                    }
+                    "subconvert" => p.converter = clip(),
+                    "subtarget" => {
+                        p.target = match p.target.as_str() {
+                            "" => "mixed",
+                            "mixed" => "v2ray",
+                            "v2ray" => "ss",
+                            _ => "",
+                        }
+                        .into()
+                    }
+                    "subport" => {
+                        if let Ok(n) = clip().parse() {
+                            p.pre_port = n
+                        } else {
+                            s.status = "請輸入埠號，0 代表停用".into()
+                        }
+                    }
+                    "subprev" => p.prev = clip(),
+                    "subnext" => p.next = clip(),
+                    "subpickprev" | "subpicknext" => {
+                        let field = if act == "subpickprev" {
+                            &mut p.prev
+                        } else {
+                            &mut p.next
+                        };
+                        let mut names = s
+                            .rows
+                            .iter()
+                            .filter(|v| !v.advanced && v.kind < 100 && v.kind != 2)
+                            .map(|v| v.name.clone())
+                            .collect::<Vec<_>>();
+                        names.sort();
+                        *field = names.into_iter().find(|v| *v > *field).unwrap_or_default()
+                    }
                     "subenable" => p.disabled = !p.disabled,
                     "subtitle" => p.title = clip(),
                     "submemo" => p.memo = clip(),
@@ -241,14 +298,15 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .flex_col()
         .gap_2();
     if let Some(p) = &t.draft {
-        return div()
-            .flex()
-            .flex_col()
-            .gap_2()
+        return div().flex().flex_col().min_h_0().flex_1().child(div().id("feed-edit").overflow_y_scroll().flex_1().min_h_0().child(div().flex().flex_col().gap_2()
+.child(row().child(btn("subtype",if p.local{"本地組 · 停止同步"}else{"訂閱組"},p.local,cx)).child(btn("subcore",format!("核心 · {}",if p.core.is_empty(){"自動"}else{&p.core}),false,cx)).child(btn("subresolve","用系統 DNS 預解析主機",p.resolve,cx)))
+.child("啟用轉換會把私密訂閱網址交給指定服務。請只填入自己信任的服務。")
+.child(row().child(btn("subconvert",if p.converter.is_empty(){"貼上 HTTPS 轉換服務"}else{"已設定服務 · 點擊更換"},false,cx)).child(btn("subtarget",format!("轉換 · {}",if p.target.is_empty(){"關閉"}else{&p.target}),!p.target.is_empty(),cx)))
+.child(row().child(btn("subpickprev","切換前置節點",false,cx)).child(btn("subpicknext","切換後置節點",false,cx)))
             .child("點欄位以剪貼簿覆寫，空白可清除。附加網址以空白分隔，僅主網址使用自訂標頭。")
             .children(
                 [
-                    ("subtitle", "名稱", p.title.clone()),
+                    ("subprev","前置名稱",p.prev.clone()),("subnext","後置名稱",p.next.clone()),("subport","自訂前置 SOCKS 埠",p.pre_port.to_string()),("subtitle", "名稱", p.title.clone()),
                     ("submemo", "備註", p.memo.clone()),
                     ("subfilter", "節點名稱正則", p.filter.clone()),
                     ("submore", "附加網址", format!("{} 項", p.urls().count())),
@@ -276,13 +334,13 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 row()
                     .child(btn(
                         "subenable",
-                        if p.disabled { "已停用" } else { "已啟用" },
+                        if p.disabled||p.local { "已停用" } else { "已啟用" },
                         !p.disabled,
                         cx,
                     ))
                     .child(btn("subsave", "儲存", true, cx))
                     .child(btn("subcancel", "取消", false, cx)),
-            );
+            )));
     }
     let mut ids = (0..t.sources.len())
         .filter(|i| !t.sources[*i].is_empty())
@@ -340,7 +398,11 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     i + 1,
                     p.title,
                     host,
-                    if p.disabled { "停用" } else { "啟用" }
+                    if p.disabled || p.local {
+                        "停用"
+                    } else {
+                        "啟用"
+                    }
                 ))
                 .on_click(cx.listener(move |s, _, _, cx| {
                     s.tools.index = i;
@@ -379,4 +441,107 @@ fn validate_headers_and_results() {
         .collect::<Vec<_>>(),
         [5, 4]
     );
+}
+impl Prefs {
+    pub(crate) fn core(&self, default: Engine) -> Engine {
+        match self.core.as_str() {
+            "Xray" => Engine::Xray,
+            "sing-box" => Engine::Sing,
+            _ => default,
+        }
+    }
+    pub(super) fn chain(&self, p: Profile, rows: &[Profile]) -> Result<Profile, &'static str> {
+        if p.kind == 2 && self.pre_port > 0 {
+            let mut custom = p;
+            custom.extra["prePort"] = serde_json::json!(self.pre_port);
+            return Ok(custom);
+        }
+        if self.prev.is_empty() && self.next.is_empty() {
+            return Ok(p);
+        }
+        let lookup = |name: &str| {
+            let mut matches = rows.iter().filter(|v| v.name == name);
+            match (matches.next(), matches.next()) {
+                (Some(v), None) if name != p.name => Ok(v.clone()),
+                _ => Err("前後置節點名稱不存在、重複或引用自己"),
+            }
+        };
+        let mut members = vec![];
+        if !self.prev.is_empty() {
+            members.push(lookup(&self.prev)?)
+        }
+        members.push(p.clone());
+        if !self.next.is_empty() {
+            members.push(lookup(&self.next)?)
+        }
+        crate::groups::create(&p.name, 102, "chain", &members)
+    }
+    fn convert(&self, source: &str) -> Result<String, &'static str> {
+        if self.target.is_empty() {
+            return Ok(source.to_owned());
+        }
+        if !valid(&self.converter) || !matches!(self.target.as_str(), "mixed" | "v2ray" | "ss") {
+            return Err("請指定可信的 HTTPS 訂閱轉換服務");
+        }
+        let mut u = url::Url::parse(&self.converter).map_err(|_| "無效的轉換服務")?;
+        let combined = std::iter::once(source)
+            .chain(self.urls())
+            .collect::<Vec<_>>()
+            .join("|");
+        u.query_pairs_mut()
+            .append_pair("target", &self.target)
+            .append_pair("url", &combined);
+        Ok(u.to_string())
+    }
+    fn resolve(&self, list: &mut [Profile]) -> Result<(), &'static str> {
+        use std::net::ToSocketAddrs;
+        if !self.resolve {
+            return Ok(());
+        }
+        let mut cache = HashMap::new();
+        for p in list
+            .iter_mut()
+            .filter(|v| !v.advanced && v.kind < 100 && v.host.parse::<std::net::IpAddr>().is_err())
+        {
+            if p.host.is_empty() || p.host.contains(':') {
+                return Err("無效的節點名稱");
+            }
+            let ip = cache.entry(p.host.clone()).or_insert_with(|| {
+                (p.host.as_str(), 0)
+                    .to_socket_addrs()
+                    .ok()?
+                    .next()
+                    .map(|addr| addr.ip().to_string())
+            });
+            if let Some(ip) = ip {
+                if p.sni.is_empty() && matches!(p.security.as_str(), "tls" | "reality") {
+                    p.sni = p.host.clone()
+                }
+                p.host = ip.clone()
+            }
+        }
+        Ok(())
+    }
+}
+#[test]
+fn chain_and_converter() {
+    let mut p = Prefs {
+        prev: "entrance".into(),
+        target: "mixed".into(),
+        converter: "https://example.invalid/sub".into(),
+        ..Default::default()
+    };
+    let mut a = Profile::demo(4);
+    a.name = p.prev.clone();
+    let b = Profile::demo(6);
+    let url = p.convert("https://test.invalid/?key=a&path=b").unwrap();
+    assert!(!url.contains("&path="));
+    assert!(url.contains("target=mixed"));
+    assert_eq!(
+        p.chain(b.clone(), std::slice::from_ref(&a)).unwrap().kind,
+        102
+    );
+    assert!(p.chain(b, &[a.clone(), a]).is_err());
+    p.converter = "http://example.invalid".into();
+    assert!(p.convert("https://test.invalid").is_err())
 }

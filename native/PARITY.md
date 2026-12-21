@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 98 | 7 | 143 |
-| 設定與操作 | 86 | 267 | 29 | 382 |
+| 設定與操作 | 86 | 278 | 18 | 382 |
 
 ## 快捷鍵
 
@@ -627,7 +627,7 @@
 | [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 待做 | — |
 | [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 部分 | [options](src/desktop/options.rs) · sing-box 支援 system、chrome、mozilla 憑證來源 |
 | [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 部分 | [options](src/desktop/options.rs) · 提供 Windows 字型清單，非全部系統字型 |
-| [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 待做 | — |
+| [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每個來源的 HTTPS 轉換服務 |
 | [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [txtautoUpdateInterval](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L871) | AutoUpdateInterval | 待做 | — |
 | [cmbGetFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L887) | GeoFileSourceUrl | 待做 | — |
@@ -682,7 +682,7 @@
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
 | [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
-| [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 待做 | — |
+| [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 部分 | [tools](src/desktop/tools.rs) · 跳到目前訂閱組編輯 |
 | [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 剪貼簿加入 HTTPS 來源 |
 | [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L60) | 過濾器，按 Enter 執行 | 已接上 | [actions](src/desktop/actions.rs) · 文字篩選 |
 | [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 部分 | [options](src/desktop/options.rs) · 點擊位址欄標題切換自適應寬度 |
@@ -769,23 +769,23 @@
 | [btnSave](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L33) | 確定 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L39) | 取消 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L80) | SelectedSource.Remarks | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
-| [cmbSubItemType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L97) | SubItemType | 待做 | — |
+| [cmbSubItemType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L97) | SubItemType | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools](src/desktop/tools.rs) · HTTPS 來源與固定更新週期 |
 | [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
 | [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
 | [txtFilter](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L214) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
-| [cmbConvertTarget](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L231) | 不需要轉換時請留空 | 待做 | — |
+| [cmbConvertTarget](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L231) | 不需要轉換時請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 可指定信任的轉換服務，預解析限系統 DNS |
 | [txtUserAgent](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L246) | 普通分組此處請留空 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
-| [cmbPreResolve](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L263) | 普通分組此處請留空 | 待做 | — |
+| [cmbPreResolve](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L263) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 可指定信任的轉換服務，預解析限系統 DNS |
 | [txtRequestHeaders](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L281) | SelectedSource.RequestHeaders | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
 | [txtSort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L303) | SelectedSource.Sort | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
-| [cmbCustomCoreType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L336) | CustomCoreType | 待做 | — |
-| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L351) | *自訂設定的 Socks 埠值，可留空；當設定此值後，將使用 Xray/sing-box (Tun) 額外啟動一個前置 Socks 服務，提供分流和速度顯示等功能 | 待做 | — |
-| [txtPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L369) | 請確保節點別名存在並且唯一 | 待做 | — |
-| [btnSelectPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L379) | 選擇節點 | 待做 | — |
-| [txtNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L395) | 請確保節點別名存在並且唯一 | 待做 | — |
-| [btnSelectNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L405) | 選擇節點 | 待做 | — |
+| [cmbCustomCoreType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L336) | CustomCoreType | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L351) | *自訂設定的 Socks 埠值，可留空；當設定此值後，將使用 Xray/sing-box (Tun) 額外啟動一個前置 Socks 服務，提供分流和速度顯示等功能 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [txtPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L369) | 請確保節點別名存在並且唯一 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [btnSelectPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L379) | 選擇節點 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [txtNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L395) | 請確保節點別名存在並且唯一 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [btnSelectNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L405) | 選擇節點 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
 | [txtMemo](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L421) | SelectedSource.Memo | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 
 ### [SubscriptionWorkflowView.xaml](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml)

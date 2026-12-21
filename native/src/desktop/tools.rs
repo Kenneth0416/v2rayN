@@ -175,17 +175,30 @@ impl Panel {
         i: usize,
         cfg: &mut serde_json::Value,
     ) -> Result<(), &'static str> {
-        let p = &self.rows[i];
+        let p = self.effective(i)?;
         if p.kind == 2 && p.extra["prePort"].as_u64().unwrap_or_default() == 0 {
             return Ok(());
         }
         self.options.apply(cfg, self.engine)?;
         self.templates.apply(self.engine, cfg)
     }
+    pub(super) fn source_pref(&self, i: usize) -> Option<&feeds::Prefs> {
+        self.rows[i]
+            .group
+            .checked_sub(1)
+            .and_then(|id| self.tools.sources.get(id))
+            .and_then(|url| self.tools.prefs.get(url))
+    }
+    fn effective(&self, i: usize) -> Result<Profile, &'static str> {
+        let mut p = crate::groups::resolve(&self.rows[i], &self.rows)?;
+        if let Some(pref) = self.source_pref(i) {
+            p = pref.chain(p, &self.rows)?
+        }
+        Ok(p)
+    }
     pub(super) fn node_config(&self, i: usize) -> Result<serde_json::Value, &'static str> {
-        let p = crate::groups::resolve(&self.rows[i], &self.rows)?;
         self.engine
-            .configured(&p, self.options.port(), &self.policy())
+            .configured(&self.effective(i)?, self.options.port(), &self.policy())
     }
     pub(super) fn start_node(&mut self, i: usize) -> Result<Session, &'static str> {
         let mut cfg = self.node_config(i)?;
@@ -199,7 +212,7 @@ impl Panel {
             .traffic
             .configure(&mut cfg, self.engine, &self.rows[i])?;
         self.engine.validate(&cfg)?;
-        self.engine.spawn_profile(&self.rows[i], &cfg)
+        self.engine.spawn_profile(&self.effective(i)?, &cfg)
     }
     fn interval(&self) -> Duration {
         self.tools
@@ -215,7 +228,7 @@ impl Panel {
     }
     fn feed_work(&mut self, url: String, proxied: bool, flow: feeds::Flow) {
         let prefs = self.tools.prefs.get(&url).cloned().unwrap_or_default();
-        let engine = self.engine;
+        let engine = prefs.core(self.engine);
         if self.tools.feed.is_some() {
             self.status = "更新進行中".into();
             return;
@@ -264,6 +277,9 @@ impl Panel {
 
                     for p in &mut list {
                         p.group = n;
+                        if let Some(pref) = self.tools.prefs.get(&url) {
+                            p.group_name = pref.title.clone()
+                        }
                     }
                     let count = list.len();
                     let current = self.active.and_then(|i| self.rows.get(i)).cloned();
@@ -427,6 +443,21 @@ impl Panel {
                     .into(),
                 false,
             ),
+            "editgroup" => {
+                self.sources();
+                if let Some(index) = self
+                    .group
+                    .checked_sub(1)
+                    .filter(|i| self.tools.sources.get(*i).is_some_and(|u| !u.is_empty()))
+                {
+                    self.tools.index = index;
+                    self.page = "feeds";
+                    feeds::action(self, "subedit", cx)
+                } else {
+                    self.page = "feeds";
+                    self.status = "請選擇一個可編輯來源".into()
+                }
+            }
             "cycle" => {
                 self.tools.next = None;
                 if !self.tools.sources.is_empty() {

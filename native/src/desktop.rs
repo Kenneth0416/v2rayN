@@ -254,6 +254,7 @@ impl Panel {
             self.status = "請先選擇節點".into();
             return;
         };
+        self.sources();
         if !tun() {
             let p = &self.rows[i];
             self.engine = if matches!(p.kind, 2 | 13 | 101 | 102) && p.extra["engine"].is_string() {
@@ -267,7 +268,10 @@ impl Panel {
             } else if crate::protocols::xray_only(p) {
                 Engine::Xray
             } else {
-                self.options.preferred(p.kind, self.engine)
+                self.source_pref(i).map_or_else(
+                    || self.options.preferred(p.kind, self.engine),
+                    |pref| pref.core(self.options.preferred(p.kind, self.engine)),
+                )
             };
         }
         match self.start_node(i) {

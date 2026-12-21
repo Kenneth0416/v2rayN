@@ -214,7 +214,7 @@ impl Panel {
         self.page = "nodes"
     }
     pub(super) fn action(&mut self, act: &'static str, cx: &mut Context<Self>) {
-        if act == "feeds" {
+        if matches!(act, "feeds" | "exportfile" | "export") {
             self.sources()
         }
         self.typing = false;

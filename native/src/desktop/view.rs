@@ -63,6 +63,9 @@ impl Panel {
                     true,
                     cx,
                 ))
+                .when(self.group != 0, |r| {
+                    r.child(btn("editgroup", "編輯組", false, cx))
+                })
                 .child(btn("new", "＋", false, cx))
                 .justify_between()
                 .child(
