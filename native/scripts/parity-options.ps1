@@ -16,3 +16,6 @@ Mark OptionSettingWindow 'toglogEnabled cmbloglevel' options 'LOG_LEVEL' '核心
 Mark OptionSettingWindow 'cmbRootCertificateProvider' options 'CERT' 'sing-box 支援 system、chrome、mozilla 憑證來源'
 Mark OptionSettingWindow 'cmbDnsMode' options 'TUN_DNS' 'TUN DNS 模式支援預設、disabled、native 及 hijack' $true
 Mark OptionSettingWindow 'togEnableStatistics togDisplayRealTimeSpeed' options 'rate_delta' 'sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，未包含 Xray 與歷史彙總'
+Mark OptionSettingWindow 'togEnableDragDropSort' options 'fn sortable' '停止核心及測試時可拖放排序單一節點'
+Mark OptionSettingWindow 'togEnableAutoAdjustMainLvColWidth' options 'fn measure_width' '依篩選結果前 500 筆調整位址欄寬'
+Mark ProfilesView 'btnAutofitColumnWidth' options 'fn fit_header' '點擊位址欄標題切換自適應寬度'

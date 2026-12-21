@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 10 | 2 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 37 | 84 | 22 | 143 |
-| 設定與操作 | 83 | 179 | 120 | 382 |
+| 設定與操作 | 83 | 182 | 117 | 382 |
 
 ## 快捷鍵
 
@@ -620,9 +620,9 @@
 | [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 部分 | [options](src/desktop/options.rs) · sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，未包含 Xray 與歷史彙總 |
 | [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 部分 | [options](src/desktop/options.rs) · sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，未包含 Xray 與歷史彙總 |
 | [togKeepOlderDedupl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L707) | KeepOlderDedupl | 部分 | [options](src/desktop/options.rs) · 手動去重可保留首筆或末筆 |
-| [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 待做 | — |
+| [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 部分 | [options](src/desktop/options.rs) · 依篩選結果前 500 筆調整位址欄寬 |
 | [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 待做 | — |
-| [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 待做 | — |
+| [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 部分 | [options](src/desktop/options.rs) · 停止核心及測試時可拖放排序單一節點 |
 | [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 待做 | — |
 | [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 部分 | [options](src/desktop/options.rs) · sing-box 支援 system、chrome、mozilla 憑證來源 |
@@ -685,7 +685,7 @@
 | [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 待做 | — |
 | [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 剪貼簿加入 HTTPS 來源 |
 | [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L60) | 過濾器，按 Enter 執行 | 已接上 | [actions](src/desktop/actions.rs) · 文字篩選 |
-| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 待做 | — |
+| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 部分 | [options](src/desktop/options.rs) · 點擊位址欄標題切換自適應寬度 |
 | [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 待做 | — |
 | [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
 | [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |

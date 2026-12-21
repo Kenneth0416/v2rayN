@@ -45,6 +45,7 @@ pub(super) fn btn(
 }
 impl Panel {
     fn nodes(&self, cx: &mut Context<Self>) -> Div {
+        let host_width = options::width(self);
         let controls =
             row()
                 .p_3()
@@ -124,7 +125,7 @@ impl Panel {
                     .child(hint("序號").w(px(44.)))
                     .child(hint("協定").w(px(96.)))
                     .child(hint("節點名稱").flex_1())
-                    .child(hint("位址").flex_1())
+                    .child(options::fit_header(self, host_width, cx))
                     .child(hint("連接埠").w(px(60.)))
                     .child(hint("傳輸").w(px(56.)))
                     .child(hint("TLS").w(px(72.)))
@@ -161,7 +162,7 @@ impl Panel {
                     uniform_list(
                         "rows",
                         self.visible.len(),
-                        cx.processor(|s, range: std::ops::Range<usize>, _, cx| {
+                        cx.processor(move |s, range: std::ops::Range<usize>, _, cx| {
                             range
                                 .map(|ix| {
                                     let i = s.visible[ix];
@@ -177,6 +178,13 @@ impl Panel {
                                         });
                                     row()
                                         .id(i)
+                                        .when(
+                                            s.options.drag()
+                                                && s.session.is_none()
+                                                && s.batch.is_none()
+                                                && s.test.is_none(),
+                                            |v| options::sortable(v, i, cx),
+                                        )
                                         .cursor_pointer()
                                         .h(px(40.))
                                         .px_4()
@@ -211,7 +219,12 @@ impl Panel {
                                                 p.name.clone()
                                             },
                                         ))
-                                        .child(hint(p.host.clone()).flex_1().truncate())
+                                        .child(
+                                            hint(p.host.clone())
+                                                .when_some(host_width, |v, n| v.w(px(n)))
+                                                .when(host_width.is_none(), |v| v.flex_1())
+                                                .truncate(),
+                                        )
                                         .child(hint(p.port.to_string()).w(px(60.)))
                                         .child(hint(p.network.to_uppercase()).w(px(56.)).truncate())
                                         .child(

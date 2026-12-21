@@ -92,6 +92,8 @@ pub(super) struct Settings {
     sbmux: usize,
     layout: u8,
     font: usize,
+    drag: bool,
+    autofit: bool,
     activate: bool,
     pub workers: usize,
     pub timeout: u64,
@@ -133,6 +135,8 @@ impl Default for Settings {
             sbmux: 0,
             layout: 0,
             font: 0,
+            drag: false,
+            autofit: false,
             activate: false,
             workers: 2,
             timeout: 15,
@@ -240,6 +244,7 @@ pub(super) struct Options {
     draft: Settings,
     entry: String,
     editing: bool,
+    fitted: Option<f32>,
     replace: bool,
 }
 impl Default for Options {
@@ -259,6 +264,7 @@ impl Default for Options {
             draft: saved.clone(),
             saved,
             editing: false,
+            fitted: None,
             replace: false,
         }
     }
@@ -278,6 +284,9 @@ impl Options {
     }
     pub fn layout(&self) -> u8 {
         self.saved.layout
+    }
+    pub fn drag(&self) -> bool {
+        self.saved.drag
     }
     pub fn double_click(&self) -> bool {
         self.saved.activate
@@ -524,6 +533,8 @@ fn change(p: &mut Panel, id: &str) {
         "fp" => d.fp = (d.fp + 1) % FP.len(),
         "layout" => d.layout = (d.layout + 1) % 3,
         "font" => d.font = (d.font + 1) % FONTS.len(),
+        "drag" => d.drag = !d.drag,
+        "autofit" => d.autofit = !d.autofit,
         "activation" => d.activate = !d.activate,
         "workers" => d.workers = d.workers % 12 + 1,
         "timeout" => {
@@ -569,6 +580,7 @@ fn change(p: &mut Panel, id: &str) {
                 .and_then(|file| persist(&file, &o.draft))
             {
                 Ok(()) => {
+                    o.fitted = None;
                     o.saved = o.draft.clone();
                     *active().write().unwrap() = o.saved.clone();
                     p.layout = o.layout();
@@ -633,6 +645,8 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ),
         ("layout", "主視窗排列", LAYOUTS[d.layout as usize].into()),
         ("font", "顯示字型", FONTS[d.font].into()),
+        ("autofit", "自動調整節點位址欄", on(d.autofit)),
+        ("drag", "允許拖放排序（停止連線時）", on(d.drag)),
         (
             "activation",
             "雙擊節點",
@@ -783,6 +797,101 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                 .child(button("cancel", "取消", false, cx))
                 .child(button("save", "儲存設定", true, cx)),
         )
+}
+fn measure_width(p: &Panel) -> f32 {
+    let upper = if p.layout == 1 { 172. } else { 288. };
+    (p.visible
+        .iter()
+        .take(500)
+        .filter_map(|&i| p.rows.get(i))
+        .map(|r| {
+            r.host
+                .chars()
+                .take(42)
+                .map(|v| if v.is_ascii() { 7 } else { 14 })
+                .sum::<u32>()
+        })
+        .max()
+        .unwrap_or(0) as f32
+        + 10.)
+        .clamp(96., upper)
+}
+pub(super) fn width(p: &Panel) -> Option<f32> {
+    if p.options.saved.autofit {
+        Some(measure_width(p))
+    } else {
+        p.options.fitted
+    }
+}
+pub(super) fn fit_header(
+    p: &Panel,
+    w: Option<f32>,
+    cx: &Context<Panel>,
+) -> gpui::Stateful<gpui::Div> {
+    let auto = p.options.saved.autofit;
+    div()
+        .id("autofit-host")
+        .text_xs()
+        .when(!auto, |v| v.cursor_pointer())
+        .when_some(w, |v, n| v.w(px(n)))
+        .when(w.is_none(), |v| v.flex_1())
+        .text_color(rgb(if w.is_some() { 0x1464ea } else { 0x60728b }))
+        .child(if auto {
+            "位址 · 自動"
+        } else {
+            "位址 ↔"
+        })
+        .on_click(cx.listener(|p, _, _, cx| {
+            if !p.options.saved.autofit {
+                p.options.fitted = if p.options.fitted.is_some() {
+                    None
+                } else {
+                    Some(measure_width(p))
+                };
+            }
+            cx.notify()
+        }))
+}
+#[derive(Clone, Copy)]
+struct Drag(usize);
+impl Render for Drag {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px_3()
+            .py_1()
+            .rounded_md()
+            .bg(rgb(0x1464ea))
+            .text_color(rgb(0xffffff))
+            .child(format!("移動節點 #{}", self.0 + 1))
+    }
+}
+fn reorder<T>(items: &mut Vec<T>, from: usize, to: usize) -> bool {
+    if from == to || from >= items.len() || to >= items.len() {
+        return false;
+    }
+    let item = items.remove(from);
+    items.insert(to, item);
+    true
+}
+pub(super) fn sortable(
+    row: gpui::Stateful<gpui::Div>,
+    i: usize,
+    cx: &Context<Panel>,
+) -> gpui::Stateful<gpui::Div> {
+    row.on_drag(Drag(i), |v, _, _, cx| cx.new(|_| *v))
+        .drag_over::<Drag>(|v, _, _, _| v.bg(rgb(0xdceafb)))
+        .on_drop(cx.listener(move |p, src: &Drag, _, cx| {
+            if p.session.is_some() || p.batch.is_some() || p.test.is_some() || !p.options.drag() {
+                return;
+            }
+            if reorder(&mut p.rows, src.0, i) {
+                p.reset_metrics();
+                p.refresh();
+                p.select(i, false, false);
+                p.status = "節點已重新排序".into();
+                cx.notify()
+            }
+        }))
 }
 #[derive(Default)]
 pub(super) struct Traffic {
@@ -1073,6 +1182,7 @@ mod tests {
             draft: Settings::default(),
             entry: String::new(),
             editing: false,
+            fitted: None,
             replace: false,
         };
         assert!(o.keep_older());
@@ -1164,6 +1274,15 @@ mod tests {
         });
         assert_eq!(sample(addr, "example"), Some(next));
         worker.join().unwrap()
+    }
+    #[test]
+    fn node_reordering() {
+        let mut v = vec![1, 2, 3, 4];
+        assert!(reorder(&mut v, 0, 2));
+        assert_eq!(v, [2, 3, 1, 4]);
+        assert!(reorder(&mut v, 2, 0));
+        assert_eq!(v, [1, 2, 3, 4]);
+        assert!(!reorder(&mut v, 7, 2));
     }
     #[test]
     fn roundtrip() {
