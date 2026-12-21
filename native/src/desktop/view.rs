@@ -516,7 +516,16 @@ impl Render for Panel {
                 "qr" => inner
                     .items_center()
                     .child("分享節點 · 內含憑證")
-                    .child(diagnostic::code(self.qr.clone())),
+                    .child(diagnostic::code(self.qr.clone()))
+                    .child(
+                        div()
+                            .id("share-text")
+                            .h(px(60.))
+                            .overflow_y_scroll()
+                            .text_xs()
+                            .child(self.qr.clone()),
+                    )
+                    .child(btn("copyqr", "複製分享內容", false, cx)),
                 "confirm" => inner.child("確定從清單移除所選節點？").child(btn(
                     "remove",
                     "確認移除",
@@ -535,6 +544,10 @@ impl Render for Panel {
                                 ("copy", "複製分享連結 · Ctrl+C"),
                                 ("base64", "複製 Base64"),
                                 ("export", "複製核心設定（含憑證）"),
+                                ("exportfile", "另存核心設定 JSON（含憑證）"),
+                                ("failed", "選取測試失敗的節點"),
+                                ("folder", "開啟程式目錄"),
+                                ("proxycmd", "複製代理環境變數"),
                                 ("save", "另存加密清單"),
                                 ("file", "匯入訂閱檔"),
                                 ("scan", "掃描螢幕 QR · Ctrl+S"),

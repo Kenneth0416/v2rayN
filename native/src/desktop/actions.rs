@@ -21,6 +21,16 @@ pub const KEYS: [(&str, &str, &str); 19] = [
     ("b", "移到最下", "bottom"),
     ("escape", "停止測試", "cancel"),
 ];
+fn proxy_command(port: u16) -> String {
+    format!("set ALL_PROXY=socks5h://127.0.0.1:{port}")
+}
+#[test]
+fn shell_command_uses_loopback() {
+    assert_eq!(
+        proxy_command(19090),
+        "set ALL_PROXY=socks5h://127.0.0.1:19090"
+    )
+}
 fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
     let key = if ctrl {
         format!("ctrl-{key}")
@@ -192,6 +202,7 @@ impl Panel {
                     | "duplicate"
                     | "copy"
                     | "base64"
+                    | "exportfile"
                     | "export"
                     | "activate"
                     | "top"
@@ -369,16 +380,40 @@ impl Panel {
                     self.scroll.scroll_to_item(ix, gpui::ScrollStrategy::Center)
                 }
             }
-            "export" => match self
-                .engine
-                .configured(&self.rows[i.unwrap()], 17808, &self.policy())
-            {
-                Ok(cfg) => {
-                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(cfg.to_string()));
-                    self.status = "已複製核心設定，內含憑證".into()
+            "exportfile" | "export" => {
+                match self
+                    .engine
+                    .configured(&self.rows[i.unwrap()], 17808, &self.policy())
+                {
+                    Ok(cfg) => {
+                        if act == "exportfile" {
+                            if let Some(path) = rfd::FileDialog::new()
+                                .set_title("儲存含明文憑證的設定")
+                                .set_file_name("config.json")
+                                .save_file()
+                            {
+                                self.status = match std::fs::OpenOptions::new()
+                                    .create_new(true)
+                                    .write(true)
+                                    .open(path)
+                                {
+                                    Ok(file)
+                                        if serde_json::to_writer_pretty(&file, &cfg).is_ok() =>
+                                    {
+                                        "已儲存核心設定，請保護檔案".into()
+                                    }
+                                    _ => "無法寫入或同名檔案已存在".into(),
+                                }
+                            }
+                            cx.notify();
+                            return;
+                        }
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(cfg.to_string()));
+                        self.status = "已複製核心設定，內含憑證".into()
+                    }
+                    Err(e) => self.status = e.into(),
                 }
-                Err(e) => self.status = e.into(),
-            },
+            }
             "copy" | "base64" | "qr" => {
                 let list = if act == "qr" { vec![i.unwrap()] } else { ids };
                 match list
@@ -440,6 +475,39 @@ impl Panel {
                 self.status = "測試已取消".into()
             }
             "more" => self.popup = "more",
+            "copyqr" => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(std::mem::take(
+                    &mut self.qr,
+                )));
+                self.status = "已複製含憑證的分享內容".into()
+            }
+            "failed" => {
+                self.marked = self
+                    .visible
+                    .iter()
+                    .copied()
+                    .filter(|i| {
+                        self.latency.get(i) == Some(&None)
+                            || self.results.get(i).is_some_and(|v| v == "失敗")
+                    })
+                    .collect();
+                self.selected = self.marked.first().copied();
+                self.status = format!(
+                    "已選 {} 筆失敗節點，按 Delete 可確認移除",
+                    self.marked.len()
+                )
+            }
+            "folder" => {
+                if let Ok(exe) = std::env::current_exe()
+                    && let Some(dir) = exe.parent()
+                {
+                    cx.open_url(url::Url::from_directory_path(dir).unwrap().as_str())
+                }
+            }
+            "proxycmd" => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(proxy_command(17808)));
+                self.status = "已複製 Windows CMD 代理設定".into()
+            }
             "close" => self.qr.clear(),
             _ => self.service_action(act, cx),
         }

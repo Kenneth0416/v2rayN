@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 11 | 9 | 24 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 12 | 50 | 81 | 143 |
-| 設定與操作 | 27 | 27 | 328 | 382 |
+| 選單 | 14 | 58 | 71 | 143 |
+| 設定與操作 | 27 | 30 | 325 | 382 |
 
 ## 快捷鍵
 
@@ -193,7 +193,7 @@
 | [menuRegionalPresetsRussia](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L233) | 俄羅斯 | 待做 | — |
 | [menuRegionalPresetsIran](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L237) | 伊朗 | 待做 | — |
 | [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 部分 | [actions](src/desktop/actions.rs) · 只含 Windows 加密節點清單 |
-| [menuOpenTheFileLocation](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L246) | 打開儲存所在的位置 | 待做 | — |
+| [menuOpenTheFileLocation](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L246) | 打開儲存所在的位置 | 已接上 | [actions](src/desktop/actions.rs) · 開啟程式目錄 |
 | [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 部分 | [actions](src/desktop/actions.rs) · 快捷鍵說明 |
 | [menuCheckUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L267) | 檢查更新 | 部分 | [更新腳本](scripts/update-core.ps1) · 可檢查核心版本，未接入 GUI |
 | [menuReload](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L273) | 重啟服務 | 已接上 | [actions](src/desktop/actions.rs) · 重新啟動核心 |
@@ -226,7 +226,7 @@
 | [menuRemoveServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L138) | 移除所選 (多選) · Back | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuRemoveDuplicateServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L143) | 移除重複 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuRemoveInsecureServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L147) | 移除不安全的配置 | 待做 | — |
-| [menuRemoveInvalidServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L151) | 按測試結果移除無效 | 待做 | — |
+| [menuRemoveInvalidServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L151) | 按測試結果移除無效 | 部分 | [actions](src/desktop/actions.rs) · 選取失敗結果後 Delete 確認 |
 | [menuTcpingServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L156) | 測試延遲 Tcping (多選) · Ctrl+O | 已接上 | [batch](src/desktop/batch.rs) · TCP 測試 |
 | [menuRealPingServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L161) | 測試真連線延遲 (多選) · Ctrl+R | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
 | [menuUdpTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L166) | 測試 UDP 延遲（多選） | 待做 | — |
@@ -242,7 +242,7 @@
 | [menuSelectAll](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L220) | 全選 · Ctrl+A | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuShareServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L226) | 分享 · Ctrl+F | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExportConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L231) | 匯出 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
-| [menuExport2ClientConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L232) | 匯出所選完整設定 | 待做 | — |
+| [menuExport2ClientConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L232) | 匯出所選完整設定 | 已接上 | [actions](src/desktop/actions.rs) · 另存所選核心 JSON，以新檔寫入 |
 | [menuExport2ClientConfigClipboard](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L236) | 匯出所選完整設定至剪貼簿 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExport2ShareUrl](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L241) | 匯出分享連結至剪貼簿 (多選) · Ctrl+C | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExport2ShareUrlBase64](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L246) | 匯出分享連結至剪貼簿 (多選) Base64 編碼 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
@@ -284,19 +284,19 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuSystemProxyClear](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L113) | 清除系統代理 | 待做 | — |
-| [menuSystemProxyClear2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L119) | BlSystemProxyClear | 待做 | — |
+| [menuSystemProxyClear](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L113) | 清除系統代理 | 部分 | [tray](src/desktop/tray.rs) · 還原原有設定，並非無條件清除 |
+| [menuSystemProxyClear2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L119) | BlSystemProxyClear | 部分 | [tray](src/desktop/tray.rs) · 還原原有設定，並非無條件清除 |
 | [menuSystemProxySet](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L128) | 自動設定系統代理 | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
 | [menuSystemProxySet2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L134) | BlSystemProxySet | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
 | [menuSystemProxyNothing](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L143) | 不改變系統代理 | 待做 | — |
 | [menuSystemProxyNothing2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L149) | BlSystemProxyNothing | 待做 | — |
 | [menuSystemProxyPac](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L158) | PAC 模式 | 待做 | — |
 | [menuSystemProxyPac2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L164) | BlSystemProxyPac | 待做 | — |
-| [menuAddServerViaClipboard2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L174) | 從剪貼簿匯入分享連結 | 待做 | — |
-| [menuAddServerViaScan2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L178) | 掃描螢幕上的二維碼 | 待做 | — |
-| [menuSubUpdate2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L182) | 更新全部訂閱 (不透過代理) | 待做 | — |
-| [menuSubUpdateViaProxy2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L186) | 更新全部訂閱 (透過代理) | 待做 | — |
-| [menuCopyProxyCmdToClipboard](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L191) | 複製終端代理指令至剪貼簿 | 待做 | — |
+| [menuAddServerViaClipboard2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L174) | 從剪貼簿匯入分享連結 | 部分 | [tray](src/desktop/tray.rs) · 托盤貼上與螢幕 QR 掃描 |
+| [menuAddServerViaScan2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L178) | 掃描螢幕上的二維碼 | 部分 | [tray](src/desktop/tray.rs) · 托盤貼上與螢幕 QR 掃描 |
+| [menuSubUpdate2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L182) | 更新全部訂閱 (不透過代理) | 部分 | [tray](src/desktop/tray.rs) · 更新選取的訂閱 |
+| [menuSubUpdateViaProxy2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L186) | 更新全部訂閱 (透過代理) | 部分 | [tray](src/desktop/tray.rs) · 更新選取的訂閱 |
+| [menuCopyProxyCmdToClipboard](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L191) | 複製終端代理指令至剪貼簿 | 部分 | [actions](src/desktop/actions.rs) · Windows CMD ALL_PROXY |
 | [menuExit](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L196) | 退出 | 已接上 | [tray](src/desktop/tray.rs) · 托盤結束 |
 
 ### [SubSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml)
@@ -681,13 +681,13 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 待做 | — |
+| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
 | [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 待做 | — |
 | [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 剪貼簿加入 HTTPS 來源 |
 | [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L60) | 過濾器，按 Enter 執行 | 已接上 | [actions](src/desktop/actions.rs) · 文字篩選 |
 | [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 待做 | — |
 | [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 待做 | — |
-| [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 待做 | — |
+| [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
 | [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 待做 | — |
 | [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 待做 | — |
 | [colIpInfo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L355) | IP 資訊 | 待做 | — |
@@ -700,7 +700,7 @@
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
 | [imgQrcode](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml#L25) | Image | 已接上 | [diagnostic](src/desktop/diagnostic.rs) · 分享 QR 碼 |
-| [txtContent](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml#L32) | TextBox | 待做 | — |
+| [txtContent](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml#L32) | TextBox | 部分 | [view](src/desktop/view.rs) · QR 原文與剪貼簿 |
 
 ### [RoutingRuleDetailsWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml)
 

@@ -22,6 +22,14 @@ pub fn build() -> Option<TrayIcon> {
     for (id, label) in [
         ("show", "顯示主視窗"),
         ("toggle", "啟動或停止核心"),
+        ("paste", "從剪貼簿加入節點"),
+        ("scan", "掃描螢幕 QR 碼"),
+        ("update", "直接更新選取的訂閱"),
+        ("via", "透過代理更新選取的訂閱"),
+        ("enable", "設定系統代理"),
+        ("restore", "還原系統代理"),
+        ("proxycmd", "複製代理環境變數"),
+        ("folder", "開啟程式目錄"),
         ("exit", "結束 v2rayN Rust"),
     ] {
         menu.append(&MenuItem::with_id(id, label, true, None))
@@ -51,7 +59,21 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
                 cx.quit();
                 break;
             }
-            _ => {}
+            id => {
+                if panel.editor.is_none()
+                    && panel.popup.is_empty()
+                    && let Some(act) = [
+                        "paste", "scan", "update", "via", "enable", "restore", "proxycmd", "folder",
+                    ]
+                    .into_iter()
+                    .find(|k| *k == id)
+                {
+                    if matches!(act, "update" | "via") {
+                        panel.sources()
+                    }
+                    panel.action(act, cx)
+                }
+            }
         }
     }
 }

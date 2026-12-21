@@ -64,6 +64,7 @@ Mark ProfilesView 'menuSortServerResult' actions '"sort"' '按 TCP 延遲排序'
 Mark MsgView 'menuMsgViewCopyAll menuMsgViewClear' actions '"copylog"' '應用事件紀錄複製與清空'
 Mark SubSettingWindow 'menuSubDelete menuSubDelete2 menuSubEdit menuSubEdit2' tools '"forget"' '更換網址及移除訂閱來源'
 Mark MainWindow 'gridMain gridMain1 gridMain2' view 'self.layout' '三種佈局切換'
+foreach($extension in Get-ChildItem "$PSScriptRoot/parity-*.ps1" | Sort-Object Name){. $extension.FullName}
 function AddRow($section,$file,$line,$id,$title,$state){
     if(!$state){$state=@('待做','—')}
     $rows.Add([pscustomobject]@{section=$section;file=$file;line=$line;id=$id;title=$title;status=$state[0];evidence=$state[1]})
@@ -138,7 +139,7 @@ foreach($file in Get-ChildItem "$views/*.xaml.cs" | Sort-Object Name){
                 $state=@($level,"[actions](src/desktop/actions.rs) · $($keys[$key])")
             }
         }
-        AddRow '快捷鍵' "v2rayN.Windows/Views/$($file.Name)" ($i+1) "$key (Key.$name)" $title $state
+        if($map["$($file.Name.Split('.')[0])/$key"]){$state=$map["$($file.Name.Split('.')[0])/$key"]}; AddRow '快捷鍵' "v2rayN.Windows/Views/$($file.Name)" ($i+1) "$key (Key.$name)" $title $state
     }
 }
 $ln=0
