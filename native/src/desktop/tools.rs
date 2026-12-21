@@ -52,6 +52,9 @@ fn apply_proxy(action: &str, port: u64, pac: Option<&pac::Pac>) -> bool {
     cmd.args(["-NoProfile", "-NonInteractive", "-File"])
         .arg(script)
         .args(["-Action", action, "-Port", &port.to_string()]);
+    if action == "Enable" {
+        options::current().proxy_args(&mut cmd);
+    }
     if let Some(p) = pac {
         cmd.args(["-PacPort", &p.port.to_string(), "-Token", &p.token]);
     }

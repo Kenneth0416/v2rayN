@@ -27,3 +27,4 @@ Mark StatusBarView 'txtInboundLanDisplay' options 'lan_label' '本次啟用後�
 Mark OptionSettingWindow 'togenableFragment togenableFinalFragment' 'options/fragment' 'final_enabled' 'Xray 與 sing-box 支援出站及最終分片，略過部分非 TCP 或既有設定'
 Mark OptionSettingWindow 'cmbFragmentPackets txtFragmentLengths txtFragmentDelays txtFragmentMaxSplit' 'options/fragment' 'max_split' 'Xray 依原版提供封包選項、長度與延遲區間、最大分割次數並驗證輸入'
 Mark OptionSettingWindow 'cmbUdpTestTarget cmbIPAPIUrl' options 'fn udp_target' '提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務'
+Mark OptionSettingWindow 'tognotProxyLocalAddress cmbsystemProxyAdvancedProtocol txtsystemProxyExceptions' options 'fn proxy_args' 'Windows 系統代理支援四種協定組合、略過本機名稱及自訂例外，空白保留原例外，僅模擬驗證'

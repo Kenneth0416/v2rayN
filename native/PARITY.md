@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 92 | 13 | 143 |
-| 設定與操作 | 86 | 254 | 42 | 382 |
+| 設定與操作 | 86 | 257 | 39 | 382 |
 
 ## 快捷鍵
 
@@ -639,11 +639,11 @@
 | [cmbSpeedPingTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1026) | SpeedPingTestUrl | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 提供原版常用 HTTPS 測試目標，未支援自訂網址 |
 | [cmbUdpTestTarget](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1042) | UdpTestTarget | 部分 | [options](src/desktop/options.rs) · 提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務 |
 | [cmbIPAPIUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1058) | IPAPIUrl | 部分 | [options](src/desktop/options.rs) · 提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務 |
-| [tognotProxyLocalAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1079) | NotProxyLocalAddress | 待做 | — |
-| [cmbsystemProxyAdvancedProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1091) | SystemProxyAdvancedProtocol | 待做 | — |
+| [tognotProxyLocalAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1079) | NotProxyLocalAddress | 部分 | [options](src/desktop/options.rs) · Windows 系統代理支援四種協定組合、略過本機名稱及自訂例外，空白保留原例外，僅模擬驗證 |
+| [cmbsystemProxyAdvancedProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1091) | SystemProxyAdvancedProtocol | 部分 | [options](src/desktop/options.rs) · Windows 系統代理支援四種協定組合、略過本機名稱及自訂例外，空白保留原例外，僅模擬驗證 |
 | [txtCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1106) | CustomSystemProxyPacPath | 部分 | [tools](src/desktop/tools.rs) · 選取自訂 PAC 檔案，限本次執行 |
 | [btnBrowseCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1114) | 瀏覽 | 部分 | [tools](src/desktop/tools.rs) · 選取自訂 PAC 檔案，限本次執行 |
-| [txtsystemProxyExceptions](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1129) | SystemProxyExceptions | 待做 | — |
+| [txtsystemProxyExceptions](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1129) | SystemProxyExceptions | 部分 | [options](src/desktop/options.rs) · Windows 系統代理支援四種協定組合、略過本機名稱及自訂例外，空白保留原例外，僅模擬驗證 |
 | [togXrayRouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1174) | XrayRouteOnly | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
 | [togAutoRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1188) | TunAutoRoute | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
 | [togStrictRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1202) | TunStrictRoute | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |

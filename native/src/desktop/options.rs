@@ -8,6 +8,15 @@ use std::{
     sync::{OnceLock, RwLock},
 };
 
+const PROTOCOLS: [(&str, &str); 4] = [
+    ("Default", "預設"),
+    ("Socks", "SOCKS"),
+    ("Split", "HTTP / HTTPS / FTP / SOCKS"),
+    ("Http", "HTTP / HTTPS"),
+];
+fn exception_char(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b".*_:[];-".contains(&b)
+}
 const LOG_LEVEL: [&str; 4] = ["warning", "error", "info", "debug"];
 const TUN_DNS: [&str; 4] = ["預設", "disabled", "native", "hijack"];
 const CERT: [&str; 3] = ["system", "chrome", "mozilla"];
@@ -65,6 +74,9 @@ const PING: [&str; 4] = [
 pub(super) struct Settings {
     modes: bool,
     fragment: fragment::Fragment,
+    protocol: usize,
+    bypass: bool,
+    exceptions: String,
     interface: String,
     send: String,
     history: bool,
@@ -114,6 +126,9 @@ impl Default for Settings {
         Self {
             modes: false,
             fragment: Default::default(),
+            protocol: 0,
+            bypass: false,
+            exceptions: String::new(),
             interface: String::new(),
             send: String::new(),
             history: false,
@@ -186,6 +201,9 @@ impl Settings {
 
     fn valid(&self) -> bool {
         self.port > 0
+            && self.protocol < PROTOCOLS.len()
+            && self.exceptions.len() <= 2048
+            && self.exceptions.bytes().all(exception_char)
             && self.fragment.valid()
             && self.interface.len() <= 128
             && !self.interface.chars().any(char::is_control)
@@ -218,6 +236,21 @@ impl Settings {
             && self.udp_target < diagnostic::UDP_TARGETS.len()
             && self.ip_api < diagnostic::IP_APIS.len()
             && self.download < DOWNLOAD.len()
+    }
+    pub fn proxy_args(&self, cmd: &mut std::process::Command) {
+        cmd.args([
+            "-Protocol",
+            PROTOCOLS[self.protocol].0,
+            "-SocksPort",
+            &self.port.to_string(),
+        ]);
+        if self.bypass {
+            cmd.arg("-BypassLocal");
+        }
+        if !self.exceptions.is_empty() {
+            cmd.arg("-ReadExceptions")
+                .env("V2RAYN_RS_EXCEPTIONS", &self.exceptions);
+        }
     }
     pub fn udp_target(&self) -> &'static str {
         diagnostic::UDP_TARGETS[self.udp_target]
@@ -365,6 +398,7 @@ impl Options {
             "lan-pass" => (&mut self.lan_draft.password, 128),
             "interface" => (&mut self.draft.interface, 128),
             "send" => (&mut self.draft.send, 15),
+            "exceptions" => (&mut self.draft.exceptions, 2048),
             "lengths" => (&mut self.draft.fragment.lengths, 128),
             "delays" => (&mut self.draft.fragment.delays, 128),
             "max-split" => (&mut self.draft.fragment.max_split, 5),
@@ -379,6 +413,7 @@ impl Options {
                 .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b',')),
             "port" | "lan-port" | "max-split" => text.bytes().all(|b| b.is_ascii_digit()),
             "lan-ip" | "send" => text.bytes().all(|b| b.is_ascii_digit() || b == b'.'),
+            "exceptions" => text.bytes().all(exception_char),
             "interface" => !text.chars().any(char::is_control),
             _ => text.bytes().all(|b| b.is_ascii_graphic()),
         };
@@ -629,8 +664,10 @@ fn change(p: &mut Panel, id: &'static str) {
         "fragment" => d.fragment.enabled = !d.fragment.enabled,
         "final-fragment" => d.fragment.final_enabled = !d.fragment.final_enabled,
         "packets" => d.fragment.packets = (d.fragment.packets + 1) % fragment::PACKETS.len(),
-        "lengths" | "delays" | "max-split" | "port" | "lan-ip" | "lan-port" | "lan-user"
-        | "lan-pass" | "interface" | "send" => {
+        "protocol" => d.protocol = (d.protocol + 1) % PROTOCOLS.len(),
+        "bypass" => d.bypass = !d.bypass,
+        "exceptions" | "lengths" | "delays" | "max-split" | "port" | "lan-ip" | "lan-port"
+        | "lan-user" | "lan-pass" | "interface" | "send" => {
             o.editing = id;
             o.replace = true
         }
@@ -832,6 +869,17 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             val("interface", &d.interface),
         ),
         ("send", "代理出站來源 IPv4", val("send", &d.send)),
+        (
+            "protocol",
+            "WinINet 代理協定",
+            PROTOCOLS[d.protocol].1.into(),
+        ),
+        ("bypass", "略過本機名稱（<local>）", on(d.bypass)),
+        (
+            "exceptions",
+            "代理例外（分號分隔，空白沿用原設定）",
+            val("exceptions", &d.exceptions),
+        ),
         ("fragment", "出站 TLS 分片", on(d.fragment.enabled)),
         (
             "packets",
@@ -1524,6 +1572,38 @@ mod tests {
         assert!(reorder(&mut v, 2, 0));
         assert_eq!(v, [1, 2, 3, 4]);
         assert!(!reorder(&mut v, 7, 2));
+    }
+    #[test]
+    fn wininet_arguments() {
+        let mut cmd = std::process::Command::new("pwsh");
+        let mut s = Settings {
+            protocol: 2,
+            bypass: true,
+            exceptions: "localhost;*.example.test".into(),
+            ..Default::default()
+        };
+        assert!(s.valid());
+        s.proxy_args(&mut cmd);
+        let args = cmd.get_args().collect::<Vec<_>>();
+        assert_eq!(
+            args,
+            [
+                "-Protocol",
+                "Split",
+                "-SocksPort",
+                "17808",
+                "-BypassLocal",
+                "-ReadExceptions"
+            ]
+        );
+        assert_eq!(cmd.get_envs().count(), 1);
+        for invalid in ["bad space", "a\nb", "*|cmd"] {
+            s.exceptions = invalid.into();
+            assert!(!s.valid());
+        }
+        s.protocol = PROTOCOLS.len();
+        s.exceptions.clear();
+        assert!(!s.valid());
     }
     #[test]
     fn roundtrip() {

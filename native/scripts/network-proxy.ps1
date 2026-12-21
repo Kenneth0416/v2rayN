@@ -19,7 +19,11 @@ param(
     [ValidateSet('Status','Enable','Restore','Test','Pac')][string]$Action='Status',
     [ValidateRange(1,65535)][int]$Port=17809,
     [ValidateRange(0,65535)][int]$PacPort=0,
-    [string]$Token=''
+    [string]$Token='',
+    [ValidateSet('Default','Socks','Split','Http')][string]$Protocol='Default',
+    [ValidateRange(0,65535)][int]$SocksPort=0,
+    [switch]$BypassLocal,
+    [switch]$ReadExceptions
 )
 $ErrorActionPreference='Stop'
 $path='Software\Microsoft\Windows\CurrentVersion\Internet Settings'
@@ -38,9 +42,25 @@ function Read-Settings($Key){
     }
     return $state
 }
-function New-ProxyState($Before,[int]$Listener){
+function New-ProxyState($Before,[int]$Listener,[string]$Mode='Default',[int]$Socks=0,[bool]$Local=$false,[string]$Exceptions=''){
     if($Before.AutoConfigURL){throw 'PAC configured. Refusing to override it.'}
-    return [ordered]@{ProxyEnable=1;ProxyServer="127.0.0.1:$Listener";ProxyOverride=$Before.ProxyOverride;AutoConfigURL=$Before.AutoConfigURL}
+    if($Mode -in 'Socks','Split' -and ($Socks -lt 1 -or $Socks -gt 65535)){throw 'Invalid SOCKS listener'}
+    $server=switch($Mode){
+        'Default' {"127.0.0.1:$Listener"}
+        'Socks' {"socks=127.0.0.1:$Socks"}
+        'Split' {"http=127.0.0.1:$Listener;https=127.0.0.1:$Listener;ftp=127.0.0.1:$Listener;socks=127.0.0.1:$Socks"}
+        'Http' {"http=http://127.0.0.1:$Listener;https=http://127.0.0.1:$Listener"}
+        default {throw 'Unsupported proxy mode'}
+    }
+    $override=$Before.ProxyOverride
+    if($Exceptions){
+        if($Exceptions.Length -gt 2048 -or $Exceptions -match '[^a-zA-Z0-9.*_:\[\];-]'){throw 'Invalid exceptions'}
+        $override=$Exceptions
+    }
+    if($Local -and ($override -split ';') -notcontains '<local>'){
+        $override=if($override){"<local>;$override"}else{'<local>'}
+    }
+    return [ordered]@{ProxyEnable=1;ProxyServer=$server;ProxyOverride=$override;AutoConfigURL=$Before.AutoConfigURL}
 }
 function New-PacState($Before,[int]$Listener,[string]$Secret){
     if($Before.AutoConfigURL -or $Listener -lt 1 -or $Secret -cnotmatch '^[a-f0-9]{32}$'){throw 'Invalid PAC or existing configuration'}
@@ -56,6 +76,9 @@ function Assert-State($Actual,$Expected){
 }
 function Set-State($Key,$From,$To){
     $order=if($To.ProxyEnable -eq 1){'ProxyServer','ProxyEnable'}else{'ProxyEnable','ProxyServer'}
+    if($From.ProxyOverride -cne $To.ProxyOverride -or ($null -eq $From.ProxyOverride) -ne ($null -eq $To.ProxyOverride)){
+        $order=if($To.ProxyEnable -eq 1){@('ProxyOverride')+$order}else{$order+@('ProxyOverride')}
+    }
     if($From.AutoConfigURL -cne $To.AutoConfigURL){$order=@('AutoConfigURL')+$order}
     $expected=([ordered]@{} + $From)
     foreach($name in $order){
@@ -66,6 +89,7 @@ function Set-State($Key,$From,$To){
         $expected[$name]=$To[$name]
     }
     Assert-State (Read-Settings $Key) $To
+    if($Action -eq 'Test'){return}
     foreach($option in 39,37){
         if(![NativeProxyNotify]::InternetSetOptionW([IntPtr]::Zero,$option,[IntPtr]::Zero,0)){
             throw "WinINet refresh failed. Inspect backup at $backup"
@@ -86,7 +110,24 @@ if($Action -eq 'Test'){
         try{Assert-State $modified $wanted}catch{$blocked=$true}
         if(!$blocked){throw "Guard failed for $name"}
     }
-    Write-Output 'Mock proxy snapshot and conflict checks passed'
+    $mock=[pscustomobject]@{Values=([ordered]@{}+$before)}
+    $mock|Add-Member ScriptMethod GetValueNames { @($this.Values.Keys|Where-Object{$null -ne $this.Values[$_]}) }
+    $mock|Add-Member ScriptMethod GetValueKind {param($name) if($name -eq 'ProxyEnable'){'DWord'}else{'String'}}
+    $mock|Add-Member ScriptMethod GetValue {param($name) $this.Values[$name]}
+    $mock|Add-Member ScriptMethod SetValue {param($name,$value,$kind) $this.Values[$name]=$value}
+    $mock|Add-Member ScriptMethod DeleteValue {param($name,$ignore) $this.Values[$name]=$null}
+    foreach($mode in 'Socks','Split','Http','Default'){
+        $next=New-ProxyState $before 17809 $mode 17808 $true 'localhost;*.example.test'
+        if($next.ProxyOverride -ne '<local>;localhost;*.example.test'){throw 'Invalid bypass list'}
+        if($mode -in 'Socks','Split' -and $next.ProxyServer -notlike '*socks=127.0.0.1:17808'){throw 'Invalid SOCKS mode'}
+        Set-State $mock $before $next
+        Set-State $mock $next $before
+        Assert-State (Read-Settings $mock) $before
+    }
+    $failed=$false
+    try{$null=New-ProxyState $before 17809 'Split' 0}catch{$failed=$true}
+    if(!$failed){throw 'Missing listener not rejected'}
+    Write-Output 'Mock proxy snapshot, split modes, overrides, restore and conflict checks passed'
     return
 }
 if(!$IsWindows){throw 'Windows required'}
@@ -113,7 +154,8 @@ public static class NativeProxyNotify {
     }
     if($Action -in 'Enable','Pac'){
         if(Test-Path $backup){throw "Backup already exists. Restore first. $backup"}
-        $wanted=New-ProxyState $current $Port
+        $exceptions=if($ReadExceptions){$env:V2RAYN_RS_EXCEPTIONS}else{''}
+        $wanted=New-ProxyState $current $Port $Protocol $SocksPort $BypassLocal.IsPresent $exceptions
         if($Action -eq 'Pac'){
             $wanted=New-PacState $current $PacPort $Token
             $pacListener=@(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $PacPort)
@@ -122,6 +164,10 @@ public static class NativeProxyNotify {
         $listener=@(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $Port)
         if($listener.Count -ne 1 -or (Get-Process -Id $listener[0].OwningProcess).ProcessName -notin 'xray','sing-box'){
             throw 'Expected one loopback listener belonging to Xray or sing-box'
+        }
+        if($Action -eq 'Enable' -and $Protocol -in 'Socks','Split'){
+            $socks=@(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $SocksPort)
+            if($socks.Count -ne 1 -or $socks[0].OwningProcess -ne $listener[0].OwningProcess){throw 'Expected SOCKS and HTTP listeners on same core'}
         }
         [IO.Directory]::CreateDirectory($folder) | Out-Null
         $payload=@{before=$current;applied=$wanted} | ConvertTo-Json -Depth 4
