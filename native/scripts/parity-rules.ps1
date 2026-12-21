@@ -5,3 +5,6 @@ Mark RoutingRuleSettingWindow 'menuImportRulesFromFile menuImportRulesFromClipbo
 Mark RoutingRuleSettingWindow 'btnSave btnCancel cmbFinalOutboundTag' rules 'final_tag' '本次套用或重設草稿，支援 proxy / direct / block'
 Mark RoutingRuleDetailsWindow 'txtRemarks togEnabled txtPort cmbNetwork btnSave btnCancel' rules 'fn commit' '編輯草稿並檢查條件' $true
 Mark RoutingRuleDetailsWindow 'txtDomain txtIP cmbOutboundTag' rules 'fn validate' 'domain、full、keyword、IP 或 CIDR，僅限三種基本出口'
+Mark DNSSettingWindow 'btnSave btnCancel cmbRemoteDNS cmbRemoteDNSStrategy' rules 'dns-options' '本次 DNS IP 及 IPv4 / IPv6 解析策略'
+Mark DNSSettingWindow 'txtHosts' rules 'clearhosts' '貼上 Hosts 精確網域對應，無萬用字元'
+Mark DNSSettingWindow 'togBlockBindingQuery togBlockAAAAQuery' rules 'block_binding' 'sing-box 核心查詢類型封鎖'

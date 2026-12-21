@@ -13,7 +13,7 @@
 | 快捷鍵 | 19 | 9 | 16 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 23 | 60 | 60 | 143 |
-| 設定與操作 | 45 | 66 | 271 | 382 |
+| 設定與操作 | 45 | 72 | 265 | 382 |
 
 ## 快捷鍵
 
@@ -497,14 +497,14 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L26) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L32) | 取消 | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L26) | 確定 | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L32) | 取消 | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
 | [txtBasicDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L64) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 待做 | — |
 | [cmbDirectDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L81) | DirectDNS | 待做 | — |
-| [cmbRemoteDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L105) | RemoteDNS | 部分 | [tools](src/desktop/tools.rs) · 網路政策單一 DNS |
+| [cmbRemoteDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L105) | RemoteDNS | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
 | [cmbBootstrapDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L129) | BootstrapDNS | 待做 | — |
 | [cmbDirectDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L153) | Strategy4Freedom | 待做 | — |
-| [cmbRemoteDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L177) | Strategy4Proxy | 待做 | — |
+| [cmbRemoteDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L177) | Strategy4Proxy | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
 | [cmbProxyDialDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L201) | Strategy4ProxyDial | 待做 | — |
 | [togParallelQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L225) | ParallelQuery | 待做 | — |
 | [togServeStale](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L239) | ServeStale | 待做 | — |
@@ -516,10 +516,10 @@
 | [cmbFakeIPRange](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L347) | FakeIPRange | 待做 | — |
 | [togFakeIPv6](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L376) | FakeIPv6 | 待做 | — |
 | [cmbFakeIPv6Range](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L382) | FakeIPv6Range | 待做 | — |
-| [togBlockBindingQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L407) | BlockBindingQuery | 待做 | — |
-| [togBlockAAAAQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L429) | BlockAAAAQuery | 待做 | — |
+| [togBlockBindingQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L407) | BlockBindingQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
+| [togBlockAAAAQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L429) | BlockAAAAQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
 | [cmbDirectExpectedIPs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L451) | DirectExpectedIPs | 待做 | — |
-| [txtHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L476) | DNS 主機對應：（每行一組「網域名稱1 ip1 ip2」） | 待做 | — |
+| [txtHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L476) | DNS 主機對應：（每行一組「網域名稱1 ip1 ip2」） | 部分 | [rules](src/desktop/rules.rs) · 貼上 Hosts 精確網域對應，無萬用字元 |
 | [togRayCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L507) | RayCustomDNSEnableCompatible | 待做 | — |
 | [btnImportDefConfig4V2rayCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L523) | 點擊匯入預設 DNS 設定 | 待做 | — |
 | [togUseSystemHostsCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L538) | UseSystemHostsCompatible | 待做 | — |

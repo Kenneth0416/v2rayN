@@ -11,10 +11,21 @@ pub struct Rules {
     field: &'static str,
     final_tag: String,
     dns: String,
+    tcp: bool,
+    strategy: String,
+    hosts: String,
+    aaaa: bool,
+    binding: bool,
+    advanced: bool,
 }
 pub fn open(p: &mut Panel) {
     let o = p.policy();
     p.rules = Rules {
+        strategy: o["dns_strategy"].as_str().unwrap_or("auto").into(),
+        tcp: o["dns_tcp"] == true,
+        hosts: o["hosts"].as_str().unwrap_or_default().to_owned(),
+        aaaa: o["block_aaaa"] == true,
+        binding: o["block_binding"] == true,
         rows: o["rules"].as_array().cloned().unwrap_or_default(),
         final_tag: o["final"].as_str().unwrap_or("proxy").into(),
         dns: o["dns"].as_str().unwrap_or("").into(),
@@ -142,6 +153,29 @@ impl Rules {
 fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
     let s = &mut p.rules;
     match k {
+        "dns-options" => {
+            s.advanced = !s.advanced;
+            s.field = ""
+        }
+        "tcp" => s.tcp = !s.tcp,
+        "strategy" => {
+            s.strategy = match s.strategy.as_str() {
+                "ipv4" => "ipv6",
+                "ipv6" => "auto",
+                _ => "ipv4",
+            }
+            .into()
+        }
+        "aaaa" => s.aaaa = !s.aaaa,
+        "binding" => s.binding = !s.binding,
+        "hosts" => {
+            s.hosts = cx
+                .read_from_clipboard()
+                .and_then(|c| c.text())
+                .filter(|c| !c.is_empty() && c.len() <= 65536)
+                .ok_or("請複製 IP 與對應網域，每行一筆，最多 64 KiB")?
+        }
+        "clearhosts" => s.hosts.clear(),
         "add" => {
             s.selected.clear();
             s.editing = Some(json!({"enabled":true,"outboundTag":"proxy","ruleType":1}));
@@ -240,6 +274,11 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             }
             let mut v = p.policy();
             v["rules"] = json!(p.rules.rows);
+            v["dns_tcp"] = json!(p.rules.tcp);
+            v["dns_strategy"] = json!(p.rules.strategy);
+            v["hosts"] = json!(p.rules.hosts);
+            v["block_aaaa"] = json!(p.rules.aaaa);
+            v["block_binding"] = json!(p.rules.binding);
             v["final"] = json!(p.rules.final_tag);
             if p.rules.dns.trim().is_empty() {
                 v.as_object_mut().unwrap().remove("dns");
@@ -306,6 +345,9 @@ pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     if p.rules.editing.is_some() {
         return;
     }
+    if p.rules.advanced {
+        return;
+    }
     let action = match (k.modifiers.control, name) {
         (true, "a") => "all",
         (true, "c") => "copy",
@@ -369,6 +411,57 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
  .child("連接埠：80,443,8000-8010。Delete 清空欄位，Ctrl+V 貼上。")
  .child(row().child(button(cx,"commit","儲存至草稿",true)).child(b("close","取消")));
     }
+    if s.advanced {
+        return view
+            .child("核心 DNS 設定 · 不變更系統 DNS")
+            .child(
+                row()
+                    .child(field("dns", "解析伺服器 IP").flex_1())
+                    .child(button(
+                        cx,
+                        "tcp",
+                        if s.tcp { "TCP 53" } else { "UDP 53" },
+                        s.tcp,
+                    ))
+                    .child(button(
+                        cx,
+                        "strategy",
+                        match s.strategy.as_str() {
+                            "ipv4" => "僅 IPv4",
+                            "ipv6" => "僅 IPv6",
+                            _ => "自動",
+                        },
+                        false,
+                    )),
+            )
+            .child(
+                row()
+                    .child(button(cx, "aaaa", "封鎖 AAAA", s.aaaa))
+                    .child(button(cx, "binding", "封鎖 HTTPS / SVCB 記錄", s.binding)),
+            )
+            .child(
+                "查詢類型封鎖僅支援 sing-box，僅作用於由核心處理的 DNS 查詢。TCP 和 UDP 都是明文。",
+            )
+            .child(
+                row()
+                    .child(b("hosts", "貼上 Hosts"))
+                    .child(b("clearhosts", "清除 Hosts"))
+                    .child("格式範例：127.0.0.1 test.example.org"),
+            )
+            .child(
+                div()
+                    .id("host-preview")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .child(s.hosts.clone()),
+            )
+            .child(
+                row()
+                    .child(b("dns-options", "返回路由"))
+                    .child(button(cx, "save", "套用本次設定", true))
+                    .child(b("cancel", "重設草稿")),
+            );
+    }
     view.child(
         row()
             .child(button(cx, "add", "新增", true))
@@ -391,7 +484,8 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                 format!("預設出口  {}", s.final_tag),
                 false,
             ))
-            .child(field("dns", "DNS IP").flex_1()),
+            .child(field("dns", "DNS IP").flex_1())
+            .child(b("dns-options", "進階 DNS")),
     )
     .child("優先順序由上至下，先於簡易網域規則。Ctrl 點選多筆，雙擊編輯。")
     .child(

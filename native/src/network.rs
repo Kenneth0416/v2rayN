@@ -6,7 +6,7 @@ use std::net::IpAddr;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub fn sample() -> Value {
-    json!({"dns":"1.1.1.1","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
+    json!({"dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
 }
 
 fn domains(list: Option<&Value>) -> Result<Vec<String>> {
@@ -47,7 +47,18 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
     if obj.keys().any(|k| {
         !matches!(
             k.as_str(),
-            "rules" | "final" | "dns" | "direct" | "block" | "tun" | "http_port"
+            "dns_strategy"
+                | "dns_tcp"
+                | "hosts"
+                | "block_aaaa"
+                | "block_binding"
+                | "rules"
+                | "final"
+                | "dns"
+                | "direct"
+                | "block"
+                | "tun"
+                | "http_port"
         )
     }) {
         return Err("無法辨識的網路設定欄位");
@@ -61,6 +72,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 .ok_or("DNS 必須為有效 IP")
         })
         .transpose()?;
+    let dns_settings = build_dns(options, dns, xray)?;
     let tun = match obj.get("tun") {
         Some(Value::Bool(b)) => *b,
         None => false,
@@ -138,8 +150,8 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
         next["outbounds"][0]["tag"] = json!("proxy");
         let mut rules = Vec::new();
         if xray {
-            if let Some(ip) = dns {
-                next["dns"] = json!({"servers":[ip]});
+            if let Some(settings) = dns_settings {
+                next["dns"] = settings;
                 next["outbounds"][0]["streamSettings"]["sockopt"]["domainStrategy"] =
                     json!("UseIP");
             }
@@ -176,8 +188,8 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             }
         } else {
             let mut route = json!({"final":"proxy"});
-            if let Some(ip) = dns {
-                next["dns"] = json!({"servers":[{"type":"udp","tag":"custom","server":ip}]});
+            if let Some(settings) = dns_settings {
+                next["dns"] = settings;
                 route["default_domain_resolver"] = json!("custom");
             }
             if tun {
@@ -424,4 +436,122 @@ fn custom_rule_order() {
         assert!(apply(&mut empty, x, &options).is_err());
         assert_eq!(empty, before);
     }
+}
+
+fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
+    let flag = |key: &str| match v.get(key) {
+        None => Ok(false),
+        Some(b) => b.as_bool().ok_or("DNS 選項須為布林值"),
+    };
+    let tcp = flag("dns_tcp")?;
+    let aaaa = flag("block_aaaa")?;
+    let binding = flag("block_binding")?;
+    let strategy = match v.get("dns_strategy").map(Value::as_str) {
+        None | Some(Some("auto")) => "auto",
+        Some(Some(s @ ("ipv4" | "ipv6"))) => s,
+        _ => return Err("DNS 策略須為 auto、ipv4 或 ipv6"),
+    };
+    let mut hosts = serde_json::Map::new();
+    if let Some(raw) = v.get("hosts") {
+        let text = raw.as_str().ok_or("Hosts 必須是文字")?;
+        if text.len() > 65536 {
+            return Err("Hosts 過長");
+        }
+        for line in text.lines() {
+            let mut fields = line.split('#').next().unwrap_or("").split_whitespace();
+            let Some(ip) = fields.next() else { continue };
+            let addr = ip
+                .parse::<IpAddr>()
+                .map_err(|_| "Hosts 每行須為 IP 加網域")?;
+            let names = fields.collect::<Vec<_>>();
+            if names.is_empty() {
+                return Err("Hosts 缺少網域");
+            }
+            for name in domains(Some(&json!(names)))? {
+                let key = if x { format!("full:{name}") } else { name };
+                let list = hosts
+                    .entry(key)
+                    .or_insert_with(|| json!([]))
+                    .as_array_mut()
+                    .unwrap();
+                let addr = json!(addr);
+                if !list.contains(&addr) {
+                    list.push(addr)
+                }
+            }
+        }
+    }
+    let Some(ip) = dns else {
+        if tcp || aaaa || binding || strategy != "auto" || !hosts.is_empty() {
+            return Err("啟用 DNS 選項前請設定 DNS IP");
+        }
+        return Ok(None);
+    };
+    if aaaa && strategy == "ipv6" {
+        return Err("僅 IPv6 與封鎖 AAAA 衝突");
+    }
+    if x {
+        if aaaa || binding {
+            return Err("封鎖 AAAA 或 HTTPS/SVCB 需使用 sing-box");
+        }
+        let address = if tcp {
+            format!("tcp://{}", std::net::SocketAddr::new(ip, 53))
+        } else {
+            ip.to_string()
+        };
+        let mode = match strategy {
+            "ipv4" => "UseIPv4",
+            "ipv6" => "UseIPv6",
+            _ => "UseIP",
+        };
+        Ok(Some(
+            json!({"servers":[address],"queryStrategy":mode,"hosts":hosts}),
+        ))
+    } else {
+        let mut rules = vec![];
+        let mut servers = vec![json!({"type":if tcp{"tcp"}else{"udp"},"tag":"custom","server":ip})];
+        let mut reject = vec![];
+        if aaaa {
+            reject.push("AAAA")
+        }
+        if binding {
+            reject.extend(["HTTPS", "SVCB"])
+        }
+        if !reject.is_empty() {
+            rules.push(json!({"query_type":reject,"action":"reject"}))
+        }
+        if !hosts.is_empty() {
+            rules.push(json!({"domain":hosts.keys().collect::<Vec<_>>(),"action":"route","server":"local-hosts"}));
+            servers.push(json!({"type":"hosts","tag":"local-hosts","predefined":hosts}));
+        }
+        let mut result = json!({"servers":servers,"rules":rules,"final":"custom"});
+        if strategy != "auto" {
+            result["strategy"] = json!(format!("{strategy}_only"))
+        }
+        Ok(Some(result))
+    }
+}
+#[test]
+fn dns_policy() {
+    let ip = Some("1.1.1.1".parse().unwrap());
+    let mut opts = sample();
+    let ray = build_dns(&opts, ip, true).unwrap().unwrap();
+    assert_eq!(ray["queryStrategy"], "UseIPv4");
+    assert_eq!(ray["hosts"]["full:localhost.test"][0], "127.0.0.1");
+    opts["block_aaaa"] = json!(true);
+    opts["block_binding"] = json!(true);
+    assert!(build_dns(&opts, ip, true).is_err());
+    let sb = build_dns(&opts, ip, false).unwrap().unwrap();
+    assert_eq!(
+        sb["rules"][0]["query_type"],
+        json!(["AAAA", "HTTPS", "SVCB"])
+    );
+    assert_eq!(
+        sb["servers"][1]["predefined"]["localhost.test"][0],
+        "127.0.0.1"
+    );
+    opts["dns_strategy"] = json!("ipv6");
+    assert!(build_dns(&opts, ip, false).is_err());
+    opts["hosts"] = json!("notanip example.org");
+    assert!(build_dns(&opts, ip, false).is_err())
 }
