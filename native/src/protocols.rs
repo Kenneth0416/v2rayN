@@ -1,4 +1,3 @@
-#[cfg(any(feature = "desktop", test))]
 mod inner;
 #[cfg(feature = "desktop")]
 pub use inner::inner_uri;
@@ -60,6 +59,13 @@ pub fn parse(text: &str) -> Vec<Profile> {
         decoded = raw;
         &decoded
     };
+    if links.lines().any(|line| {
+        line.trim()
+            .get(..9)
+            .is_some_and(|s| s.eq_ignore_ascii_case("v2rayn://"))
+    }) {
+        return inner::parse(links);
+    }
     links
         .lines()
         .map(str::trim)
