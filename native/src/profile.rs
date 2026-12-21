@@ -3,6 +3,10 @@ use std::path::Path;
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Profile {
+    #[serde(default)]
+    pub group: usize,
+    #[serde(default)]
+    pub group_name: String,
     pub extra: serde_json::Value,
     pub name: String,
     pub kind: i64,
@@ -40,6 +44,8 @@ impl Profile {
     }
     pub fn demo(kind: i64) -> Self {
         Self {
+            group: 0,
+            group_name: String::new(),
             extra: serde_json::Value::Null,
             name: "相容性測試".into(),
             kind,
@@ -67,13 +73,32 @@ impl Profile {
 pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
     let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     db.execute_batch("PRAGMA trusted_schema=OFF;PRAGMA query_only=ON;")?;
-    let mut query=db.prepare("SELECT Remarks, ConfigType, Address, Port, Username, Password, Network, StreamSecurity, Sni,
- coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none') OR coalesce(Alpn,'')<>'' OR coalesce(Cert,'')<>'' OR coalesce(CertSha,'')<>'' OR coalesce(EchConfigList,'')<>'' OR coalesce(VerifyPeerCertByName,'')<>'' OR coalesce(Finalmask,'')<>'', ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint
- FROM ProfileItem ORDER BY rowid")?;
+    let has_group = db.prepare("SELECT Subid FROM ProfileItem LIMIT 0").is_ok();
+    let mut groups = std::collections::HashMap::new();
+    if has_group && let Ok(mut q) = db.prepare("SELECT Id,Remarks FROM SubItem ORDER BY rowid") {
+        for pair in q.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+            ))
+        })? {
+            let (id, label) = pair?;
+            if !id.is_empty() {
+                groups.insert(id, (100001 + groups.len(), label));
+            }
+        }
+    }
+    let sub = if has_group { "Subid" } else { "''" };
+    let sql=format!("SELECT Remarks, ConfigType, Address, Port, Username, Password, Network, StreamSecurity, Sni,
+ coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none') OR coalesce(Cert,'')<>'' OR coalesce(CertSha,'')<>'' OR coalesce(EchConfigList,'')<>'' OR coalesce(VerifyPeerCertByName,'')<>'' OR coalesce(Finalmask,'')<>'', ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub}
+ FROM ProfileItem ORDER BY rowid");
+    let mut query = db.prepare(&sql)?;
     query
         .query_map([], |r| {
             let s = |i: usize| r.get::<_, Option<String>>(i).map(Option::unwrap_or_default);
             let mut p = Profile {
+                group: 0,
+                group_name: String::new(),
                 extra: serde_json::Value::Null,
                 name: s(0)?,
                 kind: r.get(1)?,
@@ -86,7 +111,18 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
                 sni: s(8)?,
                 advanced: r.get(9)?,
             };
-            if matches!(p.kind, 1 | 3 | 5 | 6) {
+            let id = s(17)?;
+            if !id.is_empty() {
+                let n = groups.len() + 100001;
+                let (i, name) = groups.entry(id).or_insert((n, String::new()));
+                p.group = *i;
+                p.group_name = if name.is_empty() {
+                    format!("群組 {}", *i - 100000)
+                } else {
+                    name.clone()
+                };
+            }
+            if matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 11) {
                 if !crate::protocols::database::upgrade(
                     &mut p,
                     &s(10)?,
@@ -104,6 +140,13 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
             {
                 p.advanced = true;
             }
+            if !s(16)?.is_empty() {
+                if p.extra.is_object() {
+                    p.extra["alpn"] = serde_json::json!(s(16)?)
+                } else {
+                    p.advanced = true
+                }
+            }
             Ok(p)
         })?
         .collect()
@@ -114,11 +157,12 @@ fn readonly() {
     let p = dir.path().join("test.db");
     assert!(load(&p).is_err());
     assert!(!p.exists());
-    Connection::open(&p).unwrap().execute_batch(r#"CREATE TABLE ProfileItem(Remarks,ConfigType,Address,Port,Username,Password,Network,StreamSecurity,Sni,PreSocksPort,HeaderType,Alpn,Fingerprint,Cert,CertSha,EchConfigList,VerifyPeerCertByName,Finalmask,TransportExtra,Flow,ProtoExtra,PublicKey,ShortId);
- INSERT INTO ProfileItem(Remarks,ConfigType) VALUES ('測試',999),('第二',4); INSERT INTO ProfileItem(Remarks,ConfigType,Address,Port,Network,Password,ProtoExtra) VALUES ('SS',3,'example.invalid',443,'tcp','test','{"SsMethod":"aes-256-gcm"}')"#).unwrap();
+    Connection::open(&p).unwrap().execute_batch(r#"CREATE TABLE ProfileItem(Remarks,ConfigType,Address,Port,Username,Password,Network,StreamSecurity,Sni,PreSocksPort,HeaderType,Alpn,Fingerprint,Cert,CertSha,EchConfigList,VerifyPeerCertByName,Finalmask,TransportExtra,Flow,ProtoExtra,PublicKey,ShortId,Subid);CREATE TABLE SubItem(Id,Remarks);INSERT INTO SubItem VALUES ('abc','測試群組');
+ INSERT INTO ProfileItem(Remarks,ConfigType) VALUES ('測試',999),('第二',4); UPDATE ProfileItem SET Subid='abc' WHERE ConfigType=4;INSERT INTO ProfileItem(Remarks,ConfigType,Address,Port,Network,Password,ProtoExtra) VALUES ('SS',3,'example.invalid',443,'tcp','test','{"SsMethod":"aes-256-gcm"}')"#).unwrap();
     let before = std::fs::read(&p).unwrap();
     let rows = load(&p).unwrap();
     assert_eq!(rows.len(), 3);
+    assert_eq!(rows[1].group_name, "測試群組");
     assert_eq!(rows[2].extra["method"], "aes-256-gcm");
     assert_eq!(rows[0].protocol(), "未知 (999)");
     assert_eq!(before, std::fs::read(&p).unwrap());

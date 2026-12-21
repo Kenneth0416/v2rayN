@@ -1,0 +1,104 @@
+use super::*;
+use std::path::{Path, PathBuf};
+fn path() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("v2rayN-rs/workspace.v2vault"))
+}
+fn write(path: &Path, rows: &[Profile], layout: u8, engine: Engine) -> Result<(), &'static str> {
+    let dir = path.parent().ok_or("無法定位工作區")?;
+    std::fs::create_dir_all(dir).map_err(|_| "工作區無法建立")?;
+    let temp = tempfile::tempdir_in(dir).map_err(|_| "工作區無法寫入")?;
+    let mut info = Profile::demo(-1);
+    info.name = "workspace-1".into();
+    info.port = layout.into();
+    info.host = engine.name().into();
+    let mut data = vec![info];
+    data.extend_from_slice(rows);
+    let stage = temp.path().join("new");
+    crate::vault::save(&stage, &data)?;
+    if path.exists() {
+        let previous = temp.path().join("previous");
+        std::fs::copy(path, &previous)
+            .and_then(|_| std::fs::rename(previous, path.with_extension("previous.v2vault")))
+            .map_err(|_| "備份工作區失敗")?;
+    }
+    std::fs::rename(stage, path).map_err(|_| "無法保存工作區")
+}
+fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine), &'static str> {
+    let mut data = crate::vault::load(path)?;
+    if data
+        .first()
+        .is_none_or(|p| p.kind != -1 || p.name != "workspace-1" || !(0..=2).contains(&p.port))
+    {
+        return Err("工作區版本不符");
+    }
+    let info = data.remove(0);
+    Ok((
+        data,
+        info.port as u8,
+        if info.host == "sing-box" {
+            Engine::Sing
+        } else {
+            Engine::Xray
+        },
+    ))
+}
+impl Panel {
+    pub(super) fn remember(&mut self) {
+        self.status = match path()
+            .ok_or("需要 Windows")
+            .and_then(|p| write(&p, &self.rows, self.layout, self.engine))
+        {
+            Ok(()) => "已加密保存清單、核心及佈局，下次啟動會開啟此快照".into(),
+            Err(e) => e.into(),
+        }
+    }
+    pub(super) fn resume(&mut self, previous: bool) {
+        if matches!(
+            std::env::args().nth(1).as_deref(),
+            Some("--ui-smoke" | "--demo")
+        ) {
+            return;
+        }
+        if let Some(mut p) = path() {
+            if previous {
+                p = p.with_extension("previous.v2vault")
+            }
+            if !p.exists() {
+                if previous {
+                    self.status = "尚無上一份快照".into()
+                }
+                return;
+            }
+            match read(&p) {
+                Ok((rows, layout, engine)) => {
+                    if !previous {
+                        self.layout = layout;
+                        if layout == 2 {
+                            self.tab = 3
+                        }
+                        if !tun() {
+                            self.engine = engine
+                        }
+                    }
+                    self.append(rows);
+                    self.status = "已開啟工作區快照，尚未啟動核心".into()
+                }
+                Err(e) => self.status = e.into(),
+            }
+        }
+    }
+}
+#[cfg(windows)]
+#[test]
+fn snapshot_versions() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("x.v2vault");
+    write(&path, &[Profile::demo(5)], 1, Engine::Sing).unwrap();
+    write(&path, &[Profile::demo(6)], 2, Engine::Xray).unwrap();
+    let (a, b, _) = read(&path).unwrap();
+    assert_eq!((a[0].kind, b), (6, 2));
+    assert_eq!(
+        read(&path.with_extension("previous.v2vault")).unwrap().0[0].kind,
+        5
+    );
+}

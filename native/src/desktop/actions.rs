@@ -1,0 +1,456 @@
+use super::*;
+use base64::Engine as _;
+pub const KEYS: [(&str, &str, &str); 19] = [
+    ("ctrl-v", "貼上節點", "paste"),
+    ("ctrl-s", "掃描螢幕 QR 碼", "scan"),
+    ("f5", "重新載入核心", "reload"),
+    ("ctrl-a", "全選", "all"),
+    ("ctrl-c", "複製分享連結", "copy"),
+    ("ctrl-d", "編輯節點", "edit"),
+    ("ctrl-f", "分享 QR 碼", "qr"),
+    ("ctrl-o", "TCP 延遲", "tcp"),
+    ("ctrl-r", "真實延遲", "real"),
+    ("ctrl-t", "下載測速", "speed"),
+    ("ctrl-e", "綜合測試", "mixed"),
+    ("enter", "設為使用中", "activate"),
+    ("delete", "刪除", "delete"),
+    ("backspace", "刪除", "delete"),
+    ("t", "移到最上", "top"),
+    ("u", "向上移動", "up"),
+    ("d", "向下移動", "down"),
+    ("b", "移到最下", "bottom"),
+    ("escape", "停止測試", "cancel"),
+];
+fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
+    let key = if ctrl {
+        format!("ctrl-{key}")
+    } else {
+        key.into()
+    };
+    KEYS.iter().find(|x| x.0 == key).map(|x| x.2)
+}
+impl Panel {
+    pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let k = &ev.keystroke;
+        let key = k.key.as_str();
+        if self.editor.is_some() {
+            editor::key(self, ev, cx);
+            cx.notify();
+            return;
+        }
+        if !self.popup.is_empty() {
+            if key == "escape" {
+                self.popup = "";
+            } else if key == "enter" && self.popup == "confirm" {
+                self.action("remove", cx)
+            }
+            cx.notify();
+            return;
+        }
+        if self.typing {
+            match key {
+                "escape" | "enter" => self.typing = false,
+                "backspace" => {
+                    self.query.pop();
+                }
+                "v" if k.modifiers.control => self.query.push_str(
+                    &cx.read_from_clipboard()
+                        .and_then(|c| c.text())
+                        .unwrap_or_default(),
+                ),
+                _ => {
+                    if !k.modifiers.control && !k.modifiers.alt {
+                        if let Some(text) = &k.key_char {
+                            self.query.push_str(text)
+                        } else if key.chars().count() == 1 {
+                            self.query.push_str(key)
+                        }
+                    }
+                }
+            }
+            self.refresh();
+            cx.notify();
+            return;
+        }
+        if self.page != "nodes" && !matches!(key, "f5" | "escape") {
+            return;
+        }
+        if k.modifiers.alt || k.modifiers.shift {
+            return;
+        }
+        if matches!(key, "up" | "down") && !self.visible.is_empty() {
+            let ix = self
+                .selected
+                .and_then(|i| self.visible.iter().position(|a| *a == i))
+                .map(|i| {
+                    if key == "up" {
+                        i.saturating_sub(1)
+                    } else {
+                        (i + 1).min(self.visible.len() - 1)
+                    }
+                })
+                .unwrap_or(0);
+            self.scroll.scroll_to_item(ix, gpui::ScrollStrategy::Center);
+            self.select(self.visible[ix], false, false);
+        } else if !ev.is_held
+            && let Some(act) = lookup(key, k.modifiers.control)
+        {
+            self.action(act, cx)
+        }
+        cx.notify()
+    }
+    pub(super) fn select(&mut self, i: usize, ctrl: bool, shift: bool) {
+        self.typing = false;
+        if shift
+            && let Some(a) = self
+                .selected
+                .and_then(|v| self.visible.iter().position(|n| *n == v))
+            && let Some(b) = self.visible.iter().position(|n| *n == i)
+        {
+            self.marked = self.visible[a.min(b)..=a.max(b)].iter().copied().collect();
+        } else if ctrl {
+            if !self.marked.insert(i) {
+                self.marked.remove(&i);
+                self.selected = self.marked.last().copied();
+                return;
+            }
+        } else {
+            self.marked.clear();
+            self.marked.insert(i);
+        }
+        self.selected = Some(i)
+    }
+    fn indices(&self) -> Vec<usize> {
+        self.visible
+            .iter()
+            .copied()
+            .filter(|i| self.marked.contains(i) || Some(*i) == self.selected)
+            .collect()
+    }
+    pub(super) fn reset_metrics(&mut self) {
+        self.batch = None;
+        self.test = None;
+        self.latency.clear();
+        self.results.clear();
+        self.marked.clear();
+    }
+    pub(super) fn finish_edit(&mut self, p: Profile) {
+        self.editor = None;
+        self.reset_metrics();
+        let i = if let Some(i) = self.editing.take() {
+            self.rows[i] = p;
+            i
+        } else {
+            self.rows.push(p);
+            self.rows.len() - 1
+        };
+        self.group = 0;
+        self.filter = None;
+        self.query.clear();
+        self.refresh();
+        self.select(i, false, false);
+        self.status = "已更新，按「記住工作區」可保存變更".into();
+        if self.layout == 2 {
+            self.tab = 3
+        }
+        self.page = "nodes"
+    }
+    pub(super) fn action(&mut self, act: &'static str, cx: &mut Context<Self>) {
+        if act == "feeds" {
+            self.sources()
+        }
+        self.typing = false;
+        self.popup = "";
+        let ids = self.indices();
+        let i = self.selected;
+        if self.session.is_some()
+            && matches!(
+                act,
+                "remove"
+                    | "delete"
+                    | "edit"
+                    | "new"
+                    | "top"
+                    | "up"
+                    | "down"
+                    | "bottom"
+                    | "dedup"
+                    | "sort"
+                    | "engine"
+            )
+        {
+            self.status = "請先停止目前的核心再修改節點或切換核心".into();
+            cx.notify();
+            return;
+        }
+        if i.is_none()
+            && matches!(
+                act,
+                "edit"
+                    | "delete"
+                    | "qr"
+                    | "duplicate"
+                    | "copy"
+                    | "base64"
+                    | "export"
+                    | "activate"
+                    | "top"
+                    | "up"
+                    | "down"
+                    | "bottom"
+            )
+        {
+            self.status = "請先選取節點".into();
+            cx.notify();
+            return;
+        }
+        match act {
+            "nodes" if self.page == "nodes" => self.popup = "servers",
+            "nodes" | "feeds" | "network" | "help" | "logs" => {
+                if self.layout == 2 {
+                    self.tab = 3
+                }
+                self.page = act
+            }
+            "remember" => self.remember(),
+            "previous" => self.resume(true),
+            "open" => self.open(),
+            "sort" => {
+                let mut order: Vec<_> = (0..self.rows.len()).collect();
+                order.sort_by_key(|i| self.latency.get(i).copied().flatten().unwrap_or(u64::MAX));
+                self.selected = self
+                    .selected
+                    .and_then(|i| order.iter().position(|v| *v == i));
+                let old = std::mem::take(&mut self.rows);
+                let latency = std::mem::take(&mut self.latency);
+                let results = std::mem::take(&mut self.results);
+                self.reset_metrics();
+                for (idx, i) in order.into_iter().enumerate() {
+                    self.rows.push(old[i].clone());
+                    if let Some(ms) = latency.get(&i) {
+                        self.latency.insert(idx, *ms);
+                    }
+                    if let Some(v) = results.get(&i) {
+                        self.results.insert(idx, v.clone());
+                    }
+                }
+                self.refresh();
+                self.status = "已按 TCP 延遲排序".into()
+            }
+            "file" => self.file(),
+            #[cfg(windows)]
+            "save" => self.save(),
+            "paste" => self.import(
+                &cx.read_from_clipboard()
+                    .and_then(|c| c.text())
+                    .unwrap_or_default(),
+            ),
+            "scan" => {
+                let text = diagnostic::screen();
+                self.import(&text)
+            }
+            "image" => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("PNG", &["png"])
+                    .pick_file()
+                {
+                    self.import(&diagnostic::decode(
+                        &std::fs::read(path).unwrap_or_default(),
+                    ))
+                }
+            }
+            "find" => self.typing = true,
+            "clear" => {
+                self.query.clear();
+                self.group = 0;
+                self.filter = None;
+                self.refresh()
+            }
+            "filter" => self.filter_next(),
+            "sysproxy" | "policy" => self.page = "network",
+            "toggle" => self.toggle(),
+            "layout" => {
+                self.layout = (self.layout + 1) % 3;
+                if self.layout == 2 {
+                    self.tab = 3
+                }
+                self.page = "nodes";
+                self.tab = if self.layout == 2 { 3 } else { 0 }
+            }
+            "messages" => self.tab = 0,
+            "proxies" => self.tab = 1,
+            "connections" => self.tab = 2,
+            "tabprofiles" => self.tab = 3,
+            "copylog" => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(self.history.join("\n")))
+            }
+            "clearlog" => {
+                self.history.clear();
+                self.status = "日誌已清空".into()
+            }
+            "groups" => {
+                let mut ids: Vec<_> = self.rows.iter().map(|p| p.group).collect();
+                ids.sort_unstable();
+                self.group = ids.into_iter().find(|n| *n > self.group).unwrap_or(0);
+                self.refresh()
+            }
+            "engine" => {
+                self.engine = if tun() || matches!(self.engine, Engine::Xray) {
+                    Engine::Sing
+                } else {
+                    Engine::Xray
+                }
+            }
+            "reload" | "activate" => {
+                if act == "reload" && self.active.is_some() {
+                    self.selected = self.active
+                }
+                if self.selected.is_some() && self.restore_proxy() {
+                    self.session.take();
+                    self.active = None;
+                    self.toggle()
+                }
+            }
+            "new" | "edit" => {
+                self.editing = if act == "edit" { i } else { None };
+                self.editor = Some(editor::Editor::new(self.editing.map(|n| &self.rows[n])))
+            }
+            "duplicate" => {
+                let mut p = self.rows[i.unwrap()].clone();
+                p.group = 0;
+                p.group_name.clear();
+                p.name.push_str(" 副本");
+                self.append(vec![p]);
+            }
+            "all" => {
+                self.marked = self.visible.iter().copied().collect();
+                self.selected = self.visible.first().copied()
+            }
+            "delete" => self.popup = "confirm",
+            "remove" => {
+                let count = ids.len();
+                for n in ids.into_iter().rev() {
+                    self.rows.remove(n);
+                }
+                self.selected = None;
+                self.reset_metrics();
+                self.refresh();
+                self.status = format!("已從清單移除 {count} 筆，來源檔未變動")
+            }
+            "dedup" => {
+                let mut set = std::collections::HashSet::new();
+                let old = self.rows.len();
+                self.rows.retain(|p| {
+                    let mut r = p.clone();
+                    r.name.clear();
+                    p.advanced
+                        || !matches!(r.kind, 1 | 3 | 4 | 5 | 6 | 7 | 8 | 10 | 11)
+                        || set.insert(serde_json::to_vec(&r).unwrap())
+                });
+                self.selected = None;
+                self.reset_metrics();
+                self.refresh();
+                self.status = format!("已合併 {} 個相同節點", old - self.rows.len())
+            }
+            "top" | "up" | "down" | "bottom" => {
+                let n = i.unwrap();
+                let j = match act {
+                    "top" => 0,
+                    "up" => n.saturating_sub(1),
+                    "down" => (n + 1).min(self.rows.len() - 1),
+                    _ => self.rows.len() - 1,
+                };
+                let p = self.rows.remove(n);
+                self.rows.insert(j, p);
+                self.reset_metrics();
+                self.refresh();
+                self.select(j, false, false);
+                if let Some(ix) = self.visible.iter().position(|v| *v == j) {
+                    self.scroll.scroll_to_item(ix, gpui::ScrollStrategy::Center)
+                }
+            }
+            "export" => match self
+                .engine
+                .configured(&self.rows[i.unwrap()], 17808, &self.policy())
+            {
+                Ok(cfg) => {
+                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(cfg.to_string()));
+                    self.status = "已複製核心設定，內含憑證".into()
+                }
+                Err(e) => self.status = e.into(),
+            },
+            "copy" | "base64" | "qr" => {
+                let list = if act == "qr" { vec![i.unwrap()] } else { ids };
+                match list
+                    .iter()
+                    .map(|i| crate::protocols::share(&self.rows[*i]))
+                    .collect::<Result<Vec<_>, _>>()
+                {
+                    Ok(v) => {
+                        let mut text = v.join("\n");
+                        if act == "qr" {
+                            if qrcode::QrCode::new(&text).is_ok() {
+                                self.qr = text;
+                                self.popup = "qr"
+                            } else {
+                                self.status = "分享內容過長".into()
+                            }
+                        } else {
+                            if act == "base64" {
+                                text = base64::engine::general_purpose::STANDARD.encode(text)
+                            }
+                            cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                            self.status = format!("已複製 {} 個節點，含憑證", v.len())
+                        }
+                    }
+                    Err(e) => self.status = e.into(),
+                }
+            }
+            "tcp" => {
+                self.test = None;
+                self.batch = None;
+                let list = if ids.is_empty() {
+                    self.visible.clone()
+                } else {
+                    ids
+                };
+                self.batch = Some(batch::Batch::start(&self.rows, &list));
+                self.status = "TCP 測試中".into()
+            }
+            "real" | "speed" | "mixed" => {
+                self.batch = None;
+                let list = if ids.is_empty() {
+                    self.visible.clone()
+                } else {
+                    ids
+                };
+                self.results.clear();
+                self.test = Some(diagnostic::background(
+                    list.into_iter()
+                        .map(|n| (n, self.rows[n].clone()))
+                        .collect(),
+                    self.engine,
+                    act,
+                ));
+                self.status = "經代理測試中 · Esc 停止".into()
+            }
+            "cancel" => {
+                self.batch = None;
+                self.test = None;
+                self.status = "測試已取消".into()
+            }
+            "more" => self.popup = "more",
+            "close" => self.qr.clear(),
+            _ => self.service_action(act, cx),
+        }
+        cx.notify()
+    }
+}
+#[test]
+fn original_keys() {
+    assert_eq!(lookup("d", true), Some("edit"));
+    assert_eq!(lookup("d", false), Some("down"));
+    assert_eq!(lookup("s", true), Some("scan"));
+    assert_eq!(lookup("f", true), Some("qr"));
+    assert_eq!(KEYS.len(), 19);
+}

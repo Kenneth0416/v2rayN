@@ -2,10 +2,10 @@ name: Rust native compatibility
 on:
   push:
     branches: [rust-native]
-    paths: ['native/**', '.github/workflows/rust-native.yml']
+    paths: ['native/**', 'v2rayN/v2rayN.Windows/Views/**', 'v2rayN/ServiceLib/Enums/EGlobalHotkey.cs', '.github/workflows/rust-native.yml']
   pull_request:
     branches: [rust-native]
-    paths: ['native/**', '.github/workflows/rust-native.yml']
+    paths: ['native/**', 'v2rayN/v2rayN.Windows/Views/**', 'v2rayN/ServiceLib/Enums/EGlobalHotkey.cs', '.github/workflows/rust-native.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
           persist-credentials: false
       - run: rustup update stable --no-self-update
       - run: cargo fmt --check
+      - run: ./scripts/parity.ps1 -Check
       - run: ./build.ps1
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: ./scripts/network-proxy.ps1 -Action Test

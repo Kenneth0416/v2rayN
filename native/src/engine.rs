@@ -121,7 +121,7 @@ impl Engine {
         };
         Ok(json!({"inbounds":[inbound],"outbounds":[out]}))
     }
-    fn spawn(self, cfg: &Value, check: bool) -> Result<Session> {
+    pub(crate) fn spawn(self, cfg: &Value, check: bool) -> Result<Session> {
         let mut cmd = Command::new(self.binary()?);
         #[cfg(windows)]
         {
@@ -192,6 +192,31 @@ pub struct Session {
     job: Option<std::os::windows::io::OwnedHandle>,
 }
 impl Session {
+    #[cfg(feature = "desktop")]
+    pub fn connections(&self) -> Vec<String> {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            if let Ok(o) = Command::new("netstat.exe")
+                .args(["-ano", "-p", "tcp"])
+                .creation_flags(0x08000000)
+                .output()
+            {
+                let id = self.child.id().to_string();
+                return String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .filter(|l| l.split_whitespace().last() == Some(id.as_str()))
+                    .map(|l| {
+                        l.split_whitespace()
+                            .take(4)
+                            .collect::<Vec<_>>()
+                            .join("    ")
+                    })
+                    .collect();
+            }
+        }
+        vec![]
+    }
     pub fn alive(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))
     }

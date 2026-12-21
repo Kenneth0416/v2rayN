@@ -1,4 +1,4 @@
-use super::{Profile, Value, json, outbound};
+use super::{Profile, Value, json};
 
 /// Only migrate fields whose semantics are known on both pinned cores.
 /// Nonempty, unknown keys fail closed so new upstream options remain visible
@@ -12,7 +12,11 @@ pub fn upgrade(
     short_id: &str,
     fingerprint: &str,
 ) -> bool {
-    if !matches!(p.kind, 1 | 3 | 5 | 6) || p.advanced || !p.extra.is_null() || !p.user.is_empty() {
+    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 11)
+        || p.advanced
+        || !p.extra.is_null()
+        || (p.kind != 8 && !p.user.is_empty())
+    {
         return false;
     }
     let mut args = json!({"flow":flow,"pbk":public_key,"sid":short_id,"fp":fingerprint});
@@ -30,6 +34,11 @@ pub fn upgrade(
             let target = match (is_transport, p.kind, k.to_ascii_lowercase().as_str()) {
                 (false, 1, "alterid") if val == "0" || val == 0 => continue,
                 (false, 1, "vmesssecurity") | (false, 3, "ssmethod") => "method",
+                (false, 7, "salamanderpass") => {
+                    args["obfs"] = json!("salamander");
+                    "obfs-password"
+                }
+                (false, 8, "congestioncontrol") => "congestion_control",
                 (false, 5, "flow") => "flow",
                 (false, 5, "vlessencryption") if val == "none" => continue,
                 (false, 3, "uot") if val == false => continue,
@@ -48,7 +57,7 @@ pub fn upgrade(
     }
     let mut candidate = p.clone();
     candidate.extra = args;
-    if outbound(&candidate, true).is_err() || outbound(&candidate, false).is_err() {
+    if !super::supported(&candidate) {
         return false;
     }
     p.extra = candidate.extra;
@@ -109,5 +118,23 @@ mod tests {
             ""
         ));
         assert_eq!(p.extra["flow"], "xtls-rprx-vision");
+    }
+}
+
+#[test]
+fn singbox_sqlite_fields() {
+    for (kind, proto) in [
+        (7, r#"{"SalamanderPass":"test"}"#),
+        (8, r#"{"CongestionControl":"bbr"}"#),
+        (11, "{}"),
+    ] {
+        let mut p = Profile::demo(kind);
+        p.password = "test".to_string();
+        if kind == 8 {
+            p.user = Profile::demo(5).password;
+        }
+        assert!(upgrade(&mut p, proto, "", "", "", "", ""));
+        assert!(super::outbound(&p, false).is_ok());
+        assert!(super::outbound(&p, true).is_err());
     }
 }

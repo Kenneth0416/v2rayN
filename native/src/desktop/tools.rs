@@ -1,0 +1,467 @@
+use super::view::btn;
+use super::*;
+use std::{
+    io::Write,
+    path::PathBuf,
+    process::{Command, Stdio},
+    sync::mpsc,
+    time::Instant,
+};
+type FeedResult = Result<(String, Vec<Profile>), &'static str>;
+#[derive(Default)]
+pub(super) struct Tools {
+    policy: Option<serde_json::Value>,
+    proxy: bool,
+    feed: Option<mpsc::Receiver<FeedResult>>,
+    sources: Vec<String>,
+    index: usize,
+    next: Option<Instant>,
+    loaded: bool,
+}
+fn command(name: &str) -> Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = Command::new(name);
+        cmd.creation_flags(0x08000000);
+        cmd
+    }
+    #[cfg(not(windows))]
+    Command::new(name)
+}
+fn proxy(action: &str, port: u64) -> bool {
+    let Ok(path) = std::env::current_exe() else {
+        return false;
+    };
+    let script = path.with_file_name("scripts").join("network-proxy.ps1");
+    command("pwsh")
+        .args(["-NoProfile", "-NonInteractive", "-File"])
+        .arg(script)
+        .args(["-Action", action, "-Port", &port.to_string()])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|v| v.success())
+}
+fn location() -> Option<PathBuf> {
+    Some(
+        PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+            .join("v2rayN-rs")
+            .join("sources.v2vault"),
+    )
+}
+fn save_sources(urls: &[String]) -> Result<(), &'static str> {
+    let path = location().ok_or("需要 Windows")?;
+    let dir = path.parent().unwrap();
+    std::fs::create_dir_all(dir).map_err(|_| "目錄無法建立")?;
+    let tmp = tempfile::tempdir_in(dir).map_err(|_| "無法寫入")?;
+    let file = tmp.path().join("sources");
+    let rows = urls
+        .iter()
+        .map(|url| {
+            let mut p = Profile::demo(0);
+            p.password = url.clone();
+            p
+        })
+        .collect::<Vec<_>>();
+    crate::vault::save(&file, &rows)?;
+    std::fs::rename(file, path).map_err(|_| "無法更新訂閱清單")
+}
+fn valid(url: &str) -> bool {
+    !url.chars()
+        .any(|c| c.is_control() || c.is_whitespace() || matches!(c, '"' | '\\'))
+        && url::Url::parse(url).is_ok_and(|u| {
+            u.scheme() == "https"
+                && u.host().is_some()
+                && u.username().is_empty()
+                && u.password().is_none()
+                && u.fragment().is_none()
+        })
+}
+fn fetch(url: String, proxied: bool) -> FeedResult {
+    if !valid(&url) {
+        return Err("需要 HTTPS 訂閱網址");
+    }
+    let mut cmd = command("curl.exe");
+    cmd.args([
+        "-q",
+        "--silent",
+        "--fail",
+        "--proto",
+        "=https",
+        "--max-time",
+        "30",
+        "--max-filesize",
+        "8388608",
+        "--config",
+        "-",
+        "--write-out",
+        "%{http_code}",
+    ]);
+    if proxied {
+        cmd.args(["--proxy", "socks5h://127.0.0.1:17808", "--noproxy", ""]);
+    } else {
+        cmd.args(["--noproxy", "*"]);
+    }
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|_| "找不到 curl.exe")?;
+    writeln!(child.stdin.take().unwrap(), "url = \"{url}\"").map_err(|_| "輸入失敗")?;
+    let res = child.wait_with_output().map_err(|_| "訂閱失敗")?;
+    if !res.status.success() || !res.stdout.ends_with(b"200") {
+        return Err("無法下載訂閱，原有節點保留");
+    }
+    let text = std::str::from_utf8(&res.stdout[..res.stdout.len() - 3]).map_err(|_| "編碼不符")?;
+    let list = batch::parse_text(text)?;
+    Ok((url, list))
+}
+impl Panel {
+    pub(super) fn restore_proxy(&mut self) -> bool {
+        if self.tools.proxy && !proxy("Restore", 17809) {
+            self.status = "系統代理還原失敗，請確認 Windows 設定".into();
+            return false;
+        }
+        self.tools.proxy = false;
+        true
+    }
+    pub(super) fn policy(&self) -> serde_json::Value {
+        self.tools
+            .policy
+            .clone()
+            .or_else(|| crate::OPTIONS.get().cloned())
+            .unwrap_or_default()
+    }
+    pub(super) fn start_node(&self, i: usize) -> Result<Session, &'static str> {
+        let cfg = self
+            .engine
+            .configured(&self.rows[i], 17808, &self.policy())?;
+        self.engine.validate(&cfg)?;
+        self.engine.spawn(&cfg, false)
+    }
+    fn feed_start(&mut self, url: String, proxied: bool) {
+        if self.tools.feed.is_some() {
+            self.status = "更新進行中".into();
+            return;
+        }
+        if !valid(&url) {
+            self.status = "請將 HTTPS 訂閱網址放到剪貼簿".into();
+            return;
+        }
+        if proxied && self.session.is_none() {
+            self.status = "請先啟用節點".into();
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.tools.feed = Some(rx);
+        self.status = "正在下載訂閱".into();
+        std::thread::spawn(move || {
+            let _ = tx.send(fetch(url, proxied));
+        });
+    }
+    pub(super) fn service_poll(&mut self, cx: &mut Context<Self>) {
+        if self.tools.next.is_some_and(|v| Instant::now() >= v)
+            && self.session.is_none()
+            && self.tools.feed.is_none()
+        {
+            self.tools.next = Some(Instant::now() + Duration::from_secs(21600));
+            if let Some(url) = self.tools.sources.get(self.tools.index) {
+                self.feed_start(url.clone(), false)
+            }
+        }
+        if self.editor.is_none()
+            && self.popup.is_empty()
+            && let Some(Ok(res)) = self.tools.feed.as_ref().map(|rx| rx.try_recv())
+        {
+            self.tools.feed = None;
+            match res {
+                Ok((url, mut list)) => {
+                    if !self.tools.sources.contains(&url) {
+                        self.tools.sources.push(url.clone())
+                    }
+                    self.tools.index = self.tools.sources.iter().position(|x| x == &url).unwrap();
+                    let n = self.tools.index + 1;
+
+                    for p in &mut list {
+                        p.group = n;
+                    }
+                    let count = list.len();
+                    let current = self.active.and_then(|i| self.rows.get(i)).cloned();
+                    self.rows.retain(|p| p.group != n);
+                    self.append(list);
+                    self.active = current.and_then(|active| {
+                        self.rows.iter().position(|p| {
+                            p.host == active.host && p.port == active.port && p.name == active.name
+                        })
+                    });
+                    self.reset_metrics();
+                    self.selected = None;
+                    self.group = n;
+                    self.refresh();
+                    self.status = if save_sources(&self.tools.sources).is_ok() {
+                        format!("訂閱 {n} 已更新，共 {count} 筆 · 請儲存清單")
+                    } else {
+                        "已載入，來源儲存失敗".into()
+                    };
+                }
+                Err(e) => self.status = e.into(),
+            }
+            cx.notify()
+        }
+    }
+    pub(super) fn service_action(&mut self, act: &str, cx: &mut Context<Self>) {
+        match act {
+            #[cfg(windows)]
+            "keys" => {
+                if self.keys.take().is_some() {
+                    self.status = "全域熱鍵已停用".into()
+                } else {
+                    let spec = cx
+                        .read_from_clipboard()
+                        .and_then(|c| c.text())
+                        .unwrap_or_default();
+                    match super::hotkeys::register(&spec) {
+                        Ok(h) => {
+                            self.keys = Some(h);
+                            self.status = "本次執行已啟用三組全域熱鍵".into()
+                        }
+                        Err(e) => self.status = e.into(),
+                    }
+                }
+            }
+            "forget" if self.tools.feed.is_none() => {
+                if let Some(source) = self.tools.sources.get_mut(self.tools.index) {
+                    let old = std::mem::take(source);
+                    if save_sources(&self.tools.sources).is_ok() {
+                        self.tools.next = None;
+                        self.status = "已移除來源並保留原有節點".into();
+                        self.service_action("cycle", cx)
+                    } else {
+                        self.tools.sources[self.tools.index] = old;
+                        self.status = "無法儲存變更".into()
+                    }
+                }
+            }
+            "changefeed" if self.tools.feed.is_none() => {
+                let value = cx
+                    .read_from_clipboard()
+                    .and_then(|v| v.text())
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned();
+                if !valid(&value) || self.tools.sources.contains(&value) {
+                    self.status = "請複製有效且未重複的 HTTPS 網址".into()
+                } else if let Some(source) = self.tools.sources.get_mut(self.tools.index) {
+                    let old = std::mem::replace(source, value);
+                    if save_sources(&self.tools.sources).is_ok() {
+                        self.tools.next = None;
+                        self.status = "已更換來源，請手動更新".into()
+                    } else {
+                        self.tools.sources[self.tools.index] = old;
+                        self.status = "儲存失敗".into()
+                    }
+                }
+            }
+            "dns" | "block" | "direct" | "reset_rules" if self.session.is_none() && !tun() => {
+                let mut v = self.policy();
+                let text = cx
+                    .read_from_clipboard()
+                    .and_then(|c| c.text())
+                    .unwrap_or_default();
+                if act == "reset_rules" {
+                    v = serde_json::json!({})
+                } else if act == "dns" {
+                    v["dns"] = serde_json::json!(text.trim())
+                } else {
+                    let items = text
+                        .split(|c: char| c.is_whitespace() || c == ',')
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>();
+                    if items.is_empty() {
+                        self.status = "請先複製網域清單".into();
+                        return;
+                    }
+                    v[act] = serde_json::json!(items);
+                }
+                if self.engine.configured(&Profile::demo(6), 17808, &v).is_ok() {
+                    self.tools.policy = Some(v);
+                    self.status = "本次網路設定已更新，啟動時生效".into()
+                } else {
+                    self.status = "設定內容無效，保留原規則".into()
+                }
+            }
+            "subscribe" => self.feed_start(
+                cx.read_from_clipboard()
+                    .and_then(|v| v.text())
+                    .unwrap_or_default()
+                    .trim()
+                    .into(),
+                false,
+            ),
+            "cycle" => {
+                if !self.tools.sources.is_empty() {
+                    let n = self.tools.sources.len();
+                    self.tools.index = (1..=n)
+                        .map(|v| (v + self.tools.index) % n)
+                        .find(|i| !self.tools.sources[*i].is_empty())
+                        .unwrap_or(0)
+                }
+            }
+            "update" | "via" => {
+                if let Some(url) = self.tools.sources.get(self.tools.index) {
+                    self.feed_start(url.clone(), act == "via")
+                }
+            }
+            "auto" => {
+                self.tools.next = if self.tools.next.is_some() {
+                    None
+                } else {
+                    Some(Instant::now() + Duration::from_secs(21600))
+                }
+            }
+            "http" if self.session.is_none() => {
+                let mut v = self.policy();
+                if v["http_port"].is_number() {
+                    v.as_object_mut().unwrap().remove("http_port");
+                } else {
+                    v["http_port"] = serde_json::json!(17809)
+                }
+                self.tools.policy = Some(v)
+            }
+            "load_policy" if self.session.is_none() => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("JSON", &["json"])
+                    .pick_file()
+                {
+                    match std::fs::read(path)
+                        .ok()
+                        .and_then(|v| serde_json::from_slice::<serde_json::Value>(&v).ok())
+                    {
+                        Some(v)
+                            if v["tun"] != true
+                                && !tun()
+                                && self.engine.configured(&Profile::demo(6), 17808, &v).is_ok() =>
+                        {
+                            self.tools.policy = Some(v);
+                            self.status = "規則已載入，啟動時生效".into()
+                        }
+                        _ => self.status = "設定無效，TUN 需透過命令列明確啟用".into(),
+                    }
+                }
+            }
+            "enable" => {
+                if let Some(port) = self.policy()["http_port"].as_u64()
+                    && self.session.is_some()
+                    && proxy("Enable", port)
+                {
+                    self.tools.proxy = true;
+                    self.status = "已設定系統代理".into()
+                } else {
+                    self.status = "請確認 HTTP 入口、核心與 PowerShell 7，並檢查是否已有備份".into()
+                }
+            }
+            "restore" => {
+                if proxy("Restore", 17809) {
+                    self.tools.proxy = false;
+                    self.status = "已還原系統代理".into()
+                } else {
+                    self.status = "找不到可還原備份，或代理已被其他程式修改".into()
+                }
+            }
+            _ => self.status = "請先停止核心或加入訂閱".into(),
+        }
+    }
+    pub(super) fn service_view(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let row = || div().flex().gap_2().items_center();
+        let body = div().flex().flex_col().gap_4();
+        if self.page == "feeds" {
+            let label = self
+                .tools
+                .sources
+                .get(self.tools.index)
+                .and_then(|s| url::Url::parse(s).ok())
+                .map(|u| {
+                    format!(
+                        "訂閱 {}    {}",
+                        self.tools.index + 1,
+                        u.host_str().unwrap_or("")
+                    )
+                })
+                .unwrap_or("尚未新增訂閱".into());
+            body.child("複製 HTTPS 訂閱網址後加入。來源會以 Windows 帳號加密儲存。")
+                .child(
+                    row()
+                        .child(btn("subscribe", "從剪貼簿加入", true, cx))
+                        .child(btn("file", "匯入訂閱檔", false, cx)),
+                )
+                .child(label)
+                .child(
+                    row()
+                        .child(btn("changefeed", "用剪貼簿更換網址", false, cx))
+                        .child(btn("forget", "移除此來源", false, cx)),
+                )
+                .child(
+                    row()
+                        .child(btn("cycle", "切換來源", false, cx))
+                        .child(btn("update", "直接更新", false, cx))
+                        .child(btn("via", "透過代理更新", false, cx))
+                        .child(btn(
+                            "auto",
+                            if self.tools.next.is_some() {
+                                "停止自動更新"
+                            } else {
+                                "每 6 小時直接更新"
+                            },
+                            false,
+                            cx,
+                        )),
+                )
+                .child("自動更新只在本次執行、核心停止時更新選取的來源。")
+        } else {
+            body.child(format!(
+                "本機 SOCKS5    127.0.0.1:17808      HTTP    {}",
+                self.policy()["http_port"]
+                    .as_u64()
+                    .map(|v| v.to_string())
+                    .unwrap_or("關閉".into())
+            ))
+            .child(
+                row()
+                    .child(btn("http", "切換 HTTP 入口", false, cx))
+                    .child(btn("load_policy", "載入 DNS 與路由 JSON", false, cx)),
+            )
+            .child(format!("DNS  {}     直連 {} 條     封鎖 {} 條    ·    複製 IP 或換行分隔網域後按下列按鈕替換",self.policy()["dns"].as_str().unwrap_or("預設"),self.policy()["direct"].as_array().map_or(0,Vec::len),self.policy()["block"].as_array().map_or(0,Vec::len)))
+.child(row().child(btn("dns","貼上 DNS",false,cx)).child(btn("direct","直連規則",false,cx)).child(btn("block","封鎖規則",false,cx)).child(btn("reset_rules","重設網路設定",false,cx)))
+.child("系統代理會影響其他應用程式。先開啟 HTTP 入口，再啟動節點。")
+            .child(
+                row()
+                    .child(btn("enable", "設定 Windows 代理", true, cx))
+                    .child(btn("restore", "還原原有代理", false, cx)),
+            )
+            .child("需 PowerShell 7。若程式異常退出，請重開後按還原。")
+            .child("全域熱鍵   ·   顯示視窗、設定代理、還原代理（限本次）")
+            .child("先複製三組按鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")
+            .child(row().child(btn("keys", "從剪貼簿啟用 ／ 停用", false, cx)))
+        }
+    }
+    pub(super) fn sources(&mut self) {
+        if !self.tools.loaded {
+            self.tools.loaded = true;
+            if let Some(rows) = location().and_then(|p| crate::vault::load(&p).ok()) {
+                self.tools.sources = rows
+                    .into_iter()
+                    .map(|p| p.password)
+                    .map(|u| if valid(&u) { u } else { String::new() })
+                    .collect()
+            }
+        }
+    }
+}
+#[test]
+fn feed_url() {
+    assert!(valid("https://example.invalid/sub"));
+    assert!(!valid("http://example.invalid"));
+    assert!(!valid("https://example.invalid/\n"))
+}

@@ -1,0 +1,197 @@
+use super::*;
+use std::{
+    net::TcpListener,
+    process::{Command, Stdio},
+    sync::mpsc,
+    thread,
+    time::Instant,
+};
+
+pub struct Test {
+    pub rx: mpsc::Receiver<(usize, String)>,
+    stop: mpsc::Sender<()>,
+}
+impl Drop for Test {
+    fn drop(&mut self) {
+        let _ = self.stop.send(());
+    }
+}
+pub fn background(list: Vec<(usize, Profile)>, engine: Engine, mode: &'static str) -> Test {
+    let (tx, rx) = mpsc::channel();
+    let (stop, cancel) = mpsc::channel();
+    thread::spawn(move || {
+        for (i, p) in list {
+            if cancel.try_recv().is_ok() {
+                break;
+            }
+            let result = measure(&p, engine, mode, &cancel).unwrap_or_else(|| "失敗".into());
+            if tx.send((i, result)).is_err() {
+                break;
+            }
+        }
+    });
+    Test { rx, stop }
+}
+fn measure(p: &Profile, e: Engine, mode: &str, cancel: &mpsc::Receiver<()>) -> Option<String> {
+    let addr = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?;
+    let cfg = e
+        .configured(p, addr.port(), &serde_json::Value::Null)
+        .ok()?;
+    let mut proc = e.spawn(&cfg, false).ok()?;
+    let start = Instant::now();
+    while std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(100)).is_err() {
+        if !proc.alive() || start.elapsed() > Duration::from_secs(4) || cancel.try_recv().is_ok() {
+            return None;
+        }
+        thread::sleep(Duration::from_millis(25));
+    }
+    let mut out = vec![];
+    for speed in [false, true] {
+        if (speed && mode == "real") || (!speed && mode == "speed") {
+            continue;
+        }
+        if !proc.alive() {
+            return None;
+        }
+        #[cfg(windows)]
+        let mut cmd = Command::new(
+            std::path::PathBuf::from(std::env::var_os("SystemRoot")?).join("System32/curl.exe"),
+        );
+        #[cfg(not(windows))]
+        let mut cmd = Command::new("curl");
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x08000000);
+        }
+        let mut child = cmd
+            .args([
+                "-q",
+                "--silent",
+                "--fail",
+                "--max-time",
+                "15",
+                "--noproxy",
+                "",
+                "--proxy",
+                &format!("socks5h://{addr}"),
+                "--output",
+                if cfg!(windows) { "NUL" } else { "/dev/null" },
+                "--write-out",
+                if speed {
+                    "%{speed_download}"
+                } else {
+                    "%{time_total}"
+                },
+                if speed {
+                    "https://speed.cloudflare.com/__down?bytes=10000000"
+                } else {
+                    "https://www.gstatic.com/generate_204"
+                },
+            ])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        while child.try_wait().ok()?.is_none() {
+            if cancel.try_recv().is_ok() || !proc.alive() {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+            thread::sleep(Duration::from_millis(40))
+        }
+        let res = child.wait_with_output().ok()?;
+        if !res.status.success() {
+            return None;
+        }
+        let n = String::from_utf8(res.stdout).ok()?.parse::<f64>().ok()?;
+        out.push(if speed {
+            format!("{:.2} MB/s", n / 1e6)
+        } else {
+            format!("{:.0} ms", n * 1000.)
+        })
+    }
+    Some(out.join(" · "))
+}
+pub fn decode(bytes: &[u8]) -> String {
+    let Ok(im) = image::load_from_memory(bytes) else {
+        return String::new();
+    };
+    let mut prepared = rqrr::PreparedImage::prepare(im.to_luma8());
+    prepared
+        .detect_grids()
+        .iter()
+        .filter_map(|g| g.decode().ok().map(|v| v.1))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+pub fn screen() -> String {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let script = r#"Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+ $b=[System.Windows.Forms.SystemInformation]::VirtualScreen
+ $bmp=[Drawing.Bitmap]::new($b.Width,$b.Height)
+ $g=[Drawing.Graphics]::FromImage($bmp)
+ $g.CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size)
+ $ms=[IO.MemoryStream]::new()
+ $bmp.Save($ms,[Drawing.Imaging.ImageFormat]::Png)
+ $ms.WriteTo([Console]::OpenStandardOutput())"#;
+        if let Ok(res) = Command::new("powershell.exe")
+            .creation_flags(0x08000000)
+            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .output()
+        {
+            return decode(&res.stdout);
+        }
+    }
+    String::new()
+}
+pub fn code(link: String) -> impl IntoElement {
+    let qr = qrcode::QrCode::new(link.as_bytes()).ok();
+    gpui::canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            if let Some(qr) = qr {
+                let w = qr.width();
+                let unit = (bounds.size.width / ((w + 8) as f32)).floor();
+                for x in 0..w {
+                    for y in 0..w {
+                        if qr[(x, y)] == qrcode::Color::Dark {
+                            let origin = bounds.origin
+                                + gpui::point(unit * ((x + 4) as f32), unit * ((y + 4) as f32));
+                            window.paint_quad(gpui::fill(
+                                Bounds::new(origin, size(unit, unit)),
+                                rgb(0x101828),
+                            ));
+                        }
+                    }
+                }
+            }
+        },
+    )
+    .size(px(320.))
+}
+#[test]
+fn qr_roundtrip() {
+    let text = "trojan://test@example.invalid:443";
+    let qr = qrcode::QrCode::new(text).unwrap();
+    let n = qr.width();
+    let im = image::GrayImage::from_fn((n as u32 + 8) * 6, (n as u32 + 8) * 6, |x, y| {
+        let (a, b) = (x as usize / 6, y as usize / 6);
+        image::Luma([
+            if (4..n + 4).contains(&a)
+                && (4..n + 4).contains(&b)
+                && qr[(a - 4, b - 4)] == qrcode::Color::Dark
+            {
+                0
+            } else {
+                255
+            },
+        ])
+    });
+    let mut buf = std::io::Cursor::new(vec![]);
+    im.write_to(&mut buf, image::ImageFormat::Png).unwrap();
+    assert_eq!(decode(&buf.into_inner()), text);
+}

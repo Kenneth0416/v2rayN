@@ -1,0 +1,689 @@
+use super::Panel;
+use crate::{Engine, Profile};
+use gpui::{Context, KeyDownEvent, div, prelude::*, px, rgb, rgba};
+use serde_json::{Value, json};
+
+const KINDS: [(i64, &str); 9] = [
+    (5, "VLESS"),
+    (1, "VMess"),
+    (6, "Trojan"),
+    (3, "Shadowsocks"),
+    (4, "SOCKS5"),
+    (10, "HTTP"),
+    (7, "Hysteria2"),
+    (8, "TUIC"),
+    (11, "AnyTLS"),
+];
+const BLUE: u32 = 0x1464ea;
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum Field {
+    Name,
+    Address,
+    Port,
+    Secret,
+    User,
+    Sni,
+    Fp,
+    Alpn,
+    Public,
+    Short,
+    Obfs,
+    Congestion,
+    WsHost,
+    Path,
+}
+use Field::*;
+
+pub struct Editor {
+    original: bool,
+    node: Profile,
+    port: String,
+    focus: Field,
+    selected: bool,
+    cursor: usize,
+    warning: Option<&'static str>,
+    blocked: bool,
+    show_secret: bool,
+}
+impl Editor {
+    pub fn new(p: Option<&Profile>) -> Self {
+        let mut node = p.cloned().unwrap_or_else(|| Profile {
+            group: 0,
+            group_name: String::new(),
+            name: String::new(),
+            kind: 5,
+            host: String::new(),
+            port: 443,
+            user: String::new(),
+            password: String::new(),
+            network: "tcp".into(),
+            security: "tls".into(),
+            sni: String::new(),
+            advanced: false,
+            extra: json!({}),
+        });
+        let blocked = (!node.extra.is_null() && !node.extra.is_object())
+            || node.advanced
+            || !KINDS.iter().any(|k| k.0 == node.kind)
+            || !matches!(node.network.as_str(), "" | "tcp" | "raw" | "ws")
+            || !matches!(node.security.as_str(), "" | "none" | "tls" | "reality");
+        if node.extra.is_null() {
+            node.extra = json!({})
+        }
+        if matches!(node.network.as_str(), "" | "raw") {
+            node.network = "tcp".into()
+        }
+        if node.security.is_empty() {
+            node.security = "none".into()
+        }
+        let mut editor = Self {
+            original: p.is_some(),
+            port: node.port.to_string(),
+            focus: Name,
+            selected: true,
+            cursor: node.name.len(),
+            node,
+            warning: None,
+            blocked,
+            show_secret: false,
+        };
+        editor.defaults();
+        editor
+    }
+    fn defaults(&mut self) {
+        let n = &mut self.node;
+        if self.blocked {
+            return;
+        }
+        if n.kind == 3 && n.extra["method"].as_str().unwrap_or_default().is_empty() {
+            n.extra["method"] = json!("aes-256-gcm")
+        }
+        if n.kind == 1 && n.extra["method"].as_str().unwrap_or_default().is_empty() {
+            n.extra["method"] = json!("auto")
+        }
+    }
+    fn kind(&mut self, k: i64) {
+        if self.node.kind == k || self.blocked {
+            return;
+        }
+        self.node.kind = k;
+        self.node.security = if matches!(k, 1 | 5 | 6 | 7 | 8 | 11) {
+            "tls"
+        } else {
+            "none"
+        }
+        .into();
+        self.node.network = "tcp".into();
+        self.node.sni.clear();
+        self.node.user.clear();
+        self.node.password.clear();
+        self.node.extra = json!({});
+        self.defaults();
+        self.focus_on(Address)
+    }
+    fn fields(&self) -> Vec<(Field, &'static str, &'static str)> {
+        let n = &self.node;
+        let mut list = vec![
+            (Name, "節點名稱", "留空時使用伺服器名稱"),
+            (Address, "伺服器位址", "網域或 IP"),
+            (Port, "連接埠", "1 – 65535"),
+        ];
+        if matches!(n.kind, 4 | 10) {
+            list.push((User, "帳號", "免驗證可留空"))
+        }
+        if n.kind == 8 {
+            list.extend([
+                (User, "TUIC UUID", "請貼上 UUID"),
+                (Congestion, "擁塞控制", "bbr、cubic 或 new_reno"),
+            ])
+        }
+        if n.kind == 7 {
+            list.push((Obfs, "Salamander 混淆密碼", "選填"))
+        }
+        list.push(if matches!(n.kind, 1 | 5) {
+            (Secret, "UUID", "請貼上 UUID")
+        } else {
+            (Secret, "密碼", "請輸入密碼")
+        });
+        if n.security != "none" {
+            list.extend([
+                (Sni, "SNI", "伺服器名稱"),
+                (Alpn, "ALPN", "例如 h2,http/1.1"),
+            ]);
+            if !matches!(n.kind, 7 | 8) {
+                list.push((Fp, "指紋", "例如 chrome"))
+            }
+            if n.security == "reality" {
+                list.extend([
+                    (Public, "Reality 公鑰", "Base64URL"),
+                    (Short, "Short ID", "最多 16 個十六進位字元"),
+                ])
+            }
+        }
+        if n.network == "ws" {
+            list.extend([
+                (WsHost, "WebSocket Host", "選填"),
+                (Path, "WebSocket 路徑", "/"),
+            ])
+        }
+        list
+    }
+    fn value(&self, f: Field) -> &str {
+        let n = &self.node;
+        match f {
+            Name => &n.name,
+            Address => &n.host,
+            Port => &self.port,
+            User => &n.user,
+            Secret => &n.password,
+            Sni => &n.sni,
+            _ => n.extra[f.key()].as_str().unwrap_or_default(),
+        }
+    }
+    fn focus_on(&mut self, f: Field) {
+        self.focus = f;
+        self.cursor = self.value(f).len();
+        self.selected = true;
+        self.warning = None;
+    }
+    fn edit(&mut self, k: &str, input: &str) {
+        let mut text = self.value(self.focus).to_owned();
+        let mut i = self.cursor;
+        let prev = text[..i].char_indices().next_back().map_or(0, |p| p.0);
+        let next = text[i..].chars().next().map_or(i, |c| i + c.len_utf8());
+        match k {
+            "home" => i = 0,
+            "end" => i = text.len(),
+            "left" => i = if self.selected { 0 } else { prev },
+            "right" => i = if self.selected { text.len() } else { next },
+            "delete" | "backspace" if self.selected => {
+                text.clear();
+                i = 0
+            }
+            "backspace" => {
+                text.replace_range(prev..i, "");
+                i = prev
+            }
+            "delete" => text.replace_range(i..next, ""),
+            _ => {
+                if input.is_empty() {
+                    return;
+                }
+                if input.chars().any(char::is_control)
+                    || input.len() + if self.selected { 0 } else { text.len() } > 4096
+                {
+                    self.warning = Some("請輸入單行內容，最多 4096 位元組");
+                    return;
+                }
+                if self.selected {
+                    text.clear();
+                    i = 0
+                }
+                text.insert_str(i, input);
+                i += input.len();
+            }
+        }
+        self.warning = None;
+        self.cursor = i;
+        self.selected = false;
+        match self.focus {
+            Name => self.node.name = text,
+            Address => self.node.host = text,
+            Port => self.port = text,
+            Secret => self.node.password = text,
+            User => self.node.user = text,
+            Sni => self.node.sni = text,
+            f => self.node.extra[f.key()] = Value::String(text),
+        }
+    }
+    fn profile(&self) -> Result<Profile, &'static str> {
+        if self.blocked {
+            return Err("此節點含進階設定，暫不支援編輯");
+        }
+        let mut n = self.node.clone();
+        n.host = n.host.trim().to_owned();
+        if n.host.starts_with('[') && n.host.ends_with(']') {
+            n.host = n.host[1..n.host.len() - 1].to_owned()
+        }
+        if n.host.is_empty()
+            || n.host.contains(['/', '@', '?', '#'])
+            || n.host.chars().any(|c| c.is_whitespace() || c.is_control())
+            || (n.host.contains(':') && n.host.parse::<std::net::Ipv6Addr>().is_err())
+        {
+            return Err("請填入伺服器網域或 IP，連接埠請分開填寫");
+        }
+        n.port = self
+            .port
+            .trim()
+            .parse::<u16>()
+            .ok()
+            .filter(|p| *p > 0)
+            .ok_or("連接埠範圍為 1 到 65535")?
+            .into();
+        if n.name.trim().is_empty() {
+            n.name.clone_from(&n.host)
+        }
+        if matches!(n.kind, 4 | 10) {
+            n.extra = Value::Null
+        } else {
+            if n.password.is_empty() {
+                return Err("請填寫 UUID 或密碼");
+            }
+            let mut extra = json!({});
+            for key in [
+                "host",
+                "path",
+                "fp",
+                "alpn",
+                "pbk",
+                "sid",
+                "method",
+                "flow",
+                "obfs-password",
+                "congestion_control",
+            ] {
+                if let Some(v) = n.extra[key].as_str().filter(|v| !v.is_empty()) {
+                    extra[key] = json!(v)
+                }
+            }
+            if n.kind == 7 && extra["obfs-password"].is_string() {
+                extra["obfs"] = json!("salamander");
+            }
+            n.extra = extra;
+        }
+        for e in [Engine::Sing, Engine::Xray] {
+            if matches!(n.kind, 7 | 8 | 11) && matches!(e, Engine::Xray) {
+                continue;
+            }
+            e.configured(&n, 17808, &Value::Null)?;
+        }
+        Ok(n)
+    }
+}
+impl Field {
+    fn key(self) -> &'static str {
+        match self {
+            Fp => "fp",
+            Alpn => "alpn",
+            Public => "pbk",
+            Short => "sid",
+            Obfs => "obfs-password",
+            Congestion => "congestion_control",
+            WsHost => "host",
+            Path => "path",
+            _ => unreachable!(),
+        }
+    }
+}
+fn save(panel: &mut Panel) {
+    let Some(ed) = panel.editor.as_mut() else {
+        return;
+    };
+    match ed.profile() {
+        Ok(node) => panel.finish_edit(node),
+        Err(err) => ed.warning = Some(err),
+    }
+}
+pub fn key(panel: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
+    let Some(ed) = panel.editor.as_mut() else {
+        return;
+    };
+    let key = &ev.keystroke;
+    let ctrl = key.modifiers.control || key.modifiers.platform;
+    match key.key.as_str() {
+        "escape" => panel.editor = None,
+        "enter" => save(panel),
+        "tab" => {
+            let fs = ed.fields();
+            let len = fs.len();
+            let i = fs.iter().position(|x| x.0 == ed.focus).unwrap_or_default();
+            ed.focus_on(fs[(i + if key.modifiers.shift { len - 1 } else { 1 }) % len].0)
+        }
+        "a" if ctrl => ed.selected = true,
+        "v" if ctrl => {
+            if let Some(text) = cx.read_from_clipboard().and_then(|i| i.text()) {
+                ed.edit("", text.trim_end_matches(['\n', '\r']))
+            }
+        }
+        _ if ctrl || key.modifiers.alt => return,
+        "space" => ed.edit("", " "),
+        keyname => ed.edit(
+            keyname,
+            key.key_char
+                .as_deref()
+                .unwrap_or(if keyname.chars().count() == 1 {
+                    keyname
+                } else {
+                    ""
+                }),
+        ),
+    }
+    cx.notify()
+}
+fn chip(label: &'static str, active: bool) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(label)
+        .cursor_pointer()
+        .rounded_md()
+        .px_3()
+        .py_1()
+        .text_sm()
+        .bg(rgb(if active { BLUE } else { 0xeff3f9 }))
+        .text_color(rgb(if active { 0xffffff } else { 0x354760 }))
+        .hover(|s| s.opacity(0.8))
+        .child(label)
+}
+fn field(
+    ed: &Editor,
+    (f, label, hint): (Field, &'static str, &'static str),
+    cx: &mut Context<Panel>,
+) -> impl IntoElement + 'static {
+    let active = ed.focus == f;
+    let val = ed.value(f);
+    let masked = matches!(f, Secret | Obfs) && !ed.show_secret;
+    let mut display = if masked {
+        "•".repeat(val.chars().count())
+    } else {
+        val.to_owned()
+    };
+    if active && !ed.selected {
+        let i = if masked {
+            val[..ed.cursor].chars().count()
+        } else {
+            ed.cursor
+        };
+        display.insert(i, '│');
+    }
+    if val.is_empty() {
+        display = hint.to_owned()
+    }
+    div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(div().text_xs().text_color(rgb(0x536580)).child(label))
+        .child(
+            div()
+                .id(label)
+                .cursor_text()
+                .rounded_md()
+                .px_2()
+                .h(px(33.))
+                .flex()
+                .items_center()
+                .border_1()
+                .border_color(rgb(if active { BLUE } else { 0xdce3ed }))
+                .bg(rgb(if active && ed.selected {
+                    0xe4efff
+                } else {
+                    0xf8fafc
+                }))
+                .text_color(rgb(if val.is_empty() { 0x8595ae } else { 0x152941 }))
+                .child(div().flex_1().truncate().child(display))
+                .on_click(cx.listener(move |s, _, _, cx| {
+                    if let Some(ed) = s.editor.as_mut() {
+                        ed.focus_on(f);
+                        cx.notify()
+                    }
+                })),
+        )
+}
+pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static {
+    let ed = panel.editor.as_ref().expect("rendered with editor open");
+    let n = &ed.node;
+    let mut types = div().flex().items_center().gap_2().flex_wrap();
+    for (kind, label) in KINDS {
+        types = types.child(chip(label, n.kind == kind).on_click(cx.listener(
+            move |s, _, _, cx| {
+                if let Some(ed) = s.editor.as_mut() {
+                    ed.kind(kind);
+                    cx.notify()
+                }
+            },
+        )))
+    }
+    let mut options = div().flex().items_center().gap_2().flex_wrap();
+    if matches!(n.kind, 1 | 5 | 6) {
+        for (name, label) in [("tcp", "TCP"), ("ws", "WS")] {
+            options = options.child(chip(label, n.network == name).on_click(cx.listener(
+                move |s, _, _, cx| {
+                    if let Some(ed) = s.editor.as_mut() {
+                        ed.node.network = name.into();
+                        let erase = if name == "tcp" {
+                            &["path", "host"][..]
+                        } else {
+                            &["flow"][..]
+                        };
+                        for k in erase {
+                            ed.node.extra[*k] = Value::Null
+                        }
+                        ed.focus_on(Address);
+                        cx.notify()
+                    }
+                },
+            )))
+        }
+        options = options.child(div().w(px(5.)));
+        for (name, label) in [("none", "無 TLS"), ("tls", "TLS"), ("reality", "Reality")] {
+            if (n.kind != 5 && name == "reality") || (n.kind == 6 && name == "none") {
+                continue;
+            }
+            options = options.child(chip(label, n.security == name).on_click(cx.listener(
+                move |s, _, _, cx| {
+                    if let Some(ed) = s.editor.as_mut() {
+                        ed.node.security = name.into();
+                        if name != "reality" {
+                            ed.node.extra["pbk"] = Value::Null;
+                            ed.node.extra["sid"] = Value::Null;
+                        }
+                        if name == "none" {
+                            ed.node.sni.clear();
+                            for k in ["flow", "alpn", "fp"] {
+                                ed.node.extra[k] = Value::Null
+                            }
+                        }
+                        ed.focus_on(Address);
+                        cx.notify()
+                    }
+                },
+            )))
+        }
+        if n.kind == 5 && n.network == "tcp" && n.security != "none" {
+            let vision = n.extra["flow"] == "xtls-rprx-vision";
+            options = options.child(chip("Vision", vision).on_click(cx.listener(
+                move |s, _, _, cx| {
+                    if let Some(ed) = s.editor.as_mut() {
+                        ed.node.extra["flow"] = if vision {
+                            Value::Null
+                        } else {
+                            json!("xtls-rprx-vision")
+                        };
+                        cx.notify()
+                    }
+                },
+            )))
+        }
+    }
+    let methods: &[&'static str] = match n.kind {
+        1 => &["auto", "aes-128-gcm", "chacha20-poly1305", "none", "zero"],
+        3 => &["aes-256-gcm", "aes-128-gcm", "chacha20-ietf-poly1305"],
+        _ => &[],
+    };
+    let mut ciphers = div().flex().items_center().gap_2().flex_wrap();
+    for &m in methods {
+        ciphers = ciphers.child(chip(m, n.extra["method"] == m).on_click(cx.listener(
+            move |s, _, _, cx| {
+                if let Some(ed) = s.editor.as_mut() {
+                    ed.node.extra["method"] = json!(m);
+                    cx.notify()
+                }
+            },
+        )))
+    }
+    let mut body = div()
+        .id("node-form")
+        .flex()
+        .flex_col()
+        .gap_3()
+        .min_h_0()
+        .overflow_y_scroll()
+        .pr_2();
+    if ed.blocked {
+        body = body.child("此節點含未支援的進階設定，請保留原始資料。")
+    } else {
+        body = body.child(types);
+        if matches!(n.kind, 7 | 8 | 11) {
+            body = body.child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(BLUE))
+                    .child("此協定限定 sing-box，已啟用 TLS。"),
+            );
+        }
+        if matches!(n.kind, 1 | 5 | 6) {
+            body = body.child(options)
+        }
+        if !methods.is_empty() {
+            body = body.child(ciphers)
+        }
+        for pair in ed.fields().chunks(2) {
+            let mut row = div().flex().gap_3().flex_shrink_0();
+            for &f in pair {
+                row = row.child(field(ed, f, cx))
+            }
+            body = body.child(row);
+        }
+    }
+    div()
+        .absolute()
+        .inset_0()
+        .occlude()
+        .bg(rgba(0x0f203a70))
+        .flex()
+        .items_center()
+        .justify_center()
+        .p_4()
+        .text_sm()
+        .text_color(rgb(0x162942))
+        .child(
+            div()
+                .w(px(730.))
+                .max_w_full()
+                .max_h_full()
+                .rounded_xl()
+                .bg(rgb(0xffffff))
+                .shadow_xl()
+                .p_5()
+                .flex()
+                .flex_col()
+                .gap_4()
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(div().text_xl().font_weight(gpui::FontWeight::BOLD).child(
+                            if ed.original {
+                                "編輯節點"
+                            } else {
+                                "新增節點"
+                            },
+                        ))
+                        .when(!ed.blocked, |bar| {
+                            bar.child(
+                                chip(
+                                    if ed.show_secret {
+                                        "隱藏密碼"
+                                    } else {
+                                        "顯示密碼"
+                                    },
+                                    false,
+                                )
+                                .on_click(cx.listener(
+                                    |s, _, _, cx| {
+                                        if let Some(ed) = s.editor.as_mut() {
+                                            ed.show_secret = !ed.show_secret;
+                                            cx.notify()
+                                        }
+                                    },
+                                )),
+                            )
+                        }),
+                )
+                .child(body)
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .flex_1()
+                                .text_xs()
+                                .text_color(rgb(if ed.warning.is_some() {
+                                    0xb62337
+                                } else {
+                                    0x657896
+                                }))
+                                .child(
+                                    ed.warning.unwrap_or(
+                                        "Tab 切換欄位　Ctrl+V 貼上　Enter 儲存　Esc 取消",
+                                    ),
+                                ),
+                        )
+                        .child(chip("取消", false).on_click(cx.listener(|s, _, _, cx| {
+                            s.editor = None;
+                            cx.notify()
+                        })))
+                        .when(!ed.blocked, |bar| {
+                            bar.child(chip("儲存節點", true).on_click(cx.listener(
+                                |s, _, _, cx| {
+                                    save(s);
+                                    cx.notify()
+                                },
+                            )))
+                        }),
+                ),
+        )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn unicode_and_validation() {
+        let mut e = Editor::new(None);
+        e.edit("", "香港東");
+        e.edit("left", "");
+        e.edit("backspace", "");
+        assert_eq!(e.node.name, "香東");
+        e.focus_on(Address);
+        e.edit("", "[2001:db8::1]");
+        e.focus_on(Secret);
+        e.edit("", "829023ea-7265-4d26-8bcd-4da848ac5b93");
+        assert_eq!(e.profile().unwrap().host, "2001:db8::1");
+        e.focus_on(Port);
+        e.edit("", "65536");
+        assert!(e.profile().is_err());
+        e.kind(3);
+        assert!(e.node.password.is_empty());
+        assert_eq!(e.node.extra["method"], "aes-256-gcm");
+    }
+    #[test]
+    fn roundtrip_known_profiles() {
+        for p in crate::protocols::samples()
+            .into_iter()
+            .chain(crate::protocols::sing_samples())
+        {
+            let saved = Editor::new(Some(&p)).profile().unwrap();
+            for e in [Engine::Sing, Engine::Xray] {
+                assert_eq!(
+                    e.configured(&p, 17808, &Value::Null),
+                    e.configured(&saved, 17808, &Value::Null)
+                );
+            }
+        }
+    }
+}

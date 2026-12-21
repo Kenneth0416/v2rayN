@@ -43,6 +43,14 @@ fn checks() -> Result<(), &'static str> {
         let mut sample = network::sample();
         e.validate(&e.configured(&Profile::demo(6), 17808, &sample)?)?;
         if matches!(e, Engine::Sing) {
+            let extra = protocols::sing_samples();
+            if extra.len() != 3 {
+                return Err("協定樣本不完整");
+            }
+            for p in extra {
+                println!("sing-box / {}", p.protocol());
+                e.validate(&e.configured(&p, 17808, &Value::Null)?)?;
+            }
             println!("sing-box / TUN validation only");
             sample["tun"] = Value::Bool(true);
             e.validate(&e.configured(&Profile::demo(6), 17808, &sample)?)?;
@@ -140,7 +148,7 @@ fn run() -> Result<(), &'static str> {
             Engine::Sing.configured(&Profile::demo(6), 17808, &options)?;
             OPTIONS.set(options).map_err(|_| "重複設定")?;
         }
-        Some("--ui-smoke") | None => {}
+        Some("--demo") | Some("--ui-smoke") | None => {}
         _ => {
             return Err(
                 "Options: --network FILE [--allow-tun] | --check-cores | --smoke | --ui-smoke | --inspect-db FILE | --migrate DB FILE.v2vault | --benchmark | --check-links",

@@ -1,6 +1,14 @@
+mod actions;
 mod batch;
+mod diagnostic;
+mod editor;
+#[cfg(windows)]
+mod hotkeys;
+mod tools;
 #[cfg(windows)]
 mod tray;
+mod view;
+mod workspace;
 use crate::{Engine, Profile, engine::Session, profile};
 use gpui::{
     App, Application, Bounds, Context, Window, WindowBounds, WindowOptions, div, prelude::*, px,
@@ -12,6 +20,28 @@ fn tun() -> bool {
     crate::OPTIONS.get().is_some_and(|o| o["tun"] == true)
 }
 struct Panel {
+    #[cfg(windows)]
+    keys: Option<hotkeys::Hotkeys>,
+    group: usize,
+    layout: u8,
+    tab: u8,
+    connections: Vec<String>,
+    last_check: std::time::Instant,
+    tools: tools::Tools,
+    focus: gpui::FocusHandle,
+    marked: std::collections::BTreeSet<usize>,
+    active: Option<usize>,
+    editing: Option<usize>,
+    editor: Option<editor::Editor>,
+    test: Option<diagnostic::Test>,
+    results: HashMap<usize, String>,
+    query: String,
+    typing: bool,
+    scroll: gpui::UniformListScrollHandle,
+    qr: String,
+    popup: &'static str,
+    page: &'static str,
+    history: Vec<String>,
     rows: Vec<Profile>,
     selected: Option<usize>,
     engine: Engine,
@@ -27,8 +57,22 @@ struct Panel {
 impl Panel {
     fn refresh(&mut self) {
         self.visible = (0..self.rows.len())
-            .filter(|i| self.filter.is_none_or(|k| self.rows[*i].kind == k))
+            .filter(|i| {
+                (self.group == 0 || self.group == self.rows[*i].group)
+                    && self.filter.is_none_or(|k| self.rows[*i].kind == k)
+                    && (self.query.is_empty()
+                        || format!(
+                            "{} {} {}",
+                            self.rows[*i].name,
+                            self.rows[*i].host,
+                            self.rows[*i].protocol()
+                        )
+                        .to_lowercase()
+                        .contains(&self.query.to_lowercase()))
+            })
             .collect();
+        self.marked
+            .retain(|v| self.visible.binary_search(v).is_ok());
         if self.selected.is_some_and(|i| !self.visible.contains(&i)) {
             self.selected = None
         }
@@ -37,6 +81,9 @@ impl Panel {
         self.batch = None;
         self.filter = None;
         self.status = format!("已加入 {} 筆節點，本次變更只保留至關閉視窗。", list.len());
+        self.page = "nodes";
+        self.query.clear();
+        self.group = 0;
         self.rows.extend(list);
         self.refresh()
     }
@@ -53,34 +100,41 @@ impl Panel {
         self.filter = kinds.into_iter().find(|k| Some(*k) > self.filter);
         self.refresh()
     }
-    fn remove(&mut self) {
-        if let Some(i) = self.selected.take() {
-            self.batch = None;
-            self.rows.remove(i);
-            self.latency.clear();
-            self.filter = None;
-            self.refresh();
-            self.status = "已從清單移除，原始檔案未變更。".into()
-        } else {
-            self.status = "請先選擇要移除的節點".into()
-        }
-    }
-    fn probe(&mut self) {
-        if self.batch.take().is_some() {
-            self.status = "已取消延遲測試".into();
-            return;
-        }
-        if self.visible.is_empty() {
-            self.status = "沒有可測試的節點".into();
-            return;
-        }
-        for i in &self.visible {
-            self.latency.remove(i);
-        }
-        self.batch = Some(batch::Batch::start(&self.rows, &self.visible));
-        self.status = "正在測試目前清單的 TCP 連線延遲".into()
-    }
     fn poll(&mut self, cx: &mut Context<Self>) {
+        self.service_poll(cx);
+        if self.tab == 2 && self.last_check.elapsed() >= Duration::from_secs(2) {
+            self.last_check = std::time::Instant::now();
+            self.connections = self
+                .session
+                .as_ref()
+                .map(|p| p.connections())
+                .unwrap_or_default();
+            cx.notify()
+        }
+        if self.history.last() != Some(&self.status) {
+            self.history.push(self.status.clone());
+            if self.history.len() > 300 {
+                self.history.remove(0);
+            }
+            cx.notify()
+        }
+        if let Some(t) = &self.test {
+            loop {
+                match t.rx.try_recv() {
+                    Ok((i, msg)) => {
+                        self.results.insert(i, msg);
+                        cx.notify()
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        self.test = None;
+                        self.status = "測試已完成".into();
+                        cx.notify();
+                        break;
+                    }
+                    Err(_) => break,
+                }
+            }
+        }
         if let Some(batch) = &mut self.batch {
             let before = batch.done;
             if batch.poll(&mut self.latency) {
@@ -88,6 +142,7 @@ impl Panel {
                 self.batch = None;
                 cx.notify()
             } else if batch.done != before {
+                self.status = format!("延遲測試   {} / {}", batch.done, batch.total);
                 cx.notify()
             }
         }
@@ -150,7 +205,11 @@ impl Panel {
         }
     }
     fn toggle(&mut self) {
+        if self.session.is_some() && !self.restore_proxy() {
+            return;
+        }
         if self.session.take().is_some() {
+            self.active = None;
             self.status = "核心已停止".into();
             return;
         }
@@ -158,286 +217,14 @@ impl Panel {
             self.status = "請先選擇節點".into();
             return;
         };
-        match self.engine.start(&self.rows[i], 17808) {
+        match self.start_node(i) {
             Ok(session) => {
+                self.active = self.selected;
                 self.session = Some(session);
                 self.status = "核心執行中，尚未驗證遠端連線".into()
             }
             Err(msg) => self.status = msg.into(),
         }
-    }
-}
-fn button(label: &'static str, primary: bool) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(label)
-        .cursor_pointer()
-        .rounded_md()
-        .px_4()
-        .py_2()
-        .text_sm()
-        .bg(rgb(if primary { 0x146954 } else { 0xe2eae8 }))
-        .text_color(rgb(if primary { 0xffffff } else { 0x17352f }))
-        .hover(|s| s.opacity(0.8))
-        .child(label)
-}
-impl Render for Panel {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if std::env::args().nth(1).as_deref() == Some("--ui-smoke") {
-            window.on_next_frame(|_, cx| {
-                println!("GPUI frame OK");
-                cx.quit()
-            });
-        }
-        let running = self.session.is_some();
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .p_6()
-            .gap_4()
-            .bg(rgb(0xf3f6f5))
-            .text_color(rgb(0x18342f))
-            .font_family("Microsoft JhengHei UI")
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(
-                        div()
-                            .text_xl()
-                            .font_weight(gpui::FontWeight::BOLD)
-                            .child("v2rayN  /  Rust"),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .gap_2()
-                            .when(!running, |bar| {
-                                #[cfg(windows)]
-                                let bar = bar.child(button("儲存", false).on_click(cx.listener(
-                                    |s, _, _, cx| {
-                                        s.save();
-                                        cx.notify()
-                                    },
-                                )));
-                                bar.child(button("貼上節點", false).on_click(cx.listener(
-                                    |s, _, _, cx| {
-                                        if let Some(text) =
-                                            cx.read_from_clipboard().and_then(|c| c.text())
-                                        {
-                                            s.import(&text)
-                                        } else {
-                                            s.status = "剪貼簿沒有文字".into()
-                                        }
-                                        cx.notify()
-                                    },
-                                )))
-                                .child(button("訂閱檔", false).on_click(cx.listener(
-                                    |s, _, _, cx| {
-                                        s.file();
-                                        cx.notify()
-                                    },
-                                )))
-                                .child(
-                                    button("開啟", false).on_click(cx.listener(|s, _, _, cx| {
-                                        s.open();
-                                        cx.notify()
-                                    })),
-                                )
-                            })
-                            .child(button(self.engine.name(), false).on_click(cx.listener(
-                                |s, _, _, cx| {
-                                    if s.session.is_none() {
-                                        if tun() {
-                                            s.status = "TUN 模式限定 sing-box".into();
-                                            cx.notify();
-                                            return;
-                                        }
-                                        s.engine = match s.engine {
-                                            Engine::Xray => Engine::Sing,
-                                            Engine::Sing => Engine::Xray,
-                                        };
-                                        cx.notify()
-                                    }
-                                },
-                            )))
-                            .child(
-                                button(if running { "停止" } else { "啟動" }, true).on_click(
-                                    cx.listener(|s, _, _, cx| {
-                                        s.toggle();
-                                        cx.notify()
-                                    }),
-                                ),
-                            ),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .text_sm()
-                    .text_color(rgb(0x45645d))
-                    .items_center()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .when(!running, |bar| {
-                                bar.child(button("切換協定", false).on_click(cx.listener(
-                                    |s, _, _, cx| {
-                                        s.filter_next();
-                                        cx.notify()
-                                    },
-                                )))
-                                .child(
-                                    button("移除所選", false).on_click(cx.listener(
-                                        |s, _, _, cx| {
-                                            s.remove();
-                                            cx.notify()
-                                        },
-                                    )),
-                                )
-                            })
-                            .child(
-                                button(
-                                    if self.batch.is_some() {
-                                        "取消測試"
-                                    } else {
-                                        "測試延遲"
-                                    },
-                                    false,
-                                )
-                                .on_click(cx.listener(
-                                    |s, _, _, cx| {
-                                        s.probe();
-                                        cx.notify()
-                                    },
-                                )),
-                            )
-                            .child(if let Some(b) = &self.batch {
-                                format!("TCP   {} / {}", b.done, b.total)
-                            } else {
-                                format!(
-                                    "{}   ·   {} 筆",
-                                    self.filter
-                                        .and_then(|_| self.visible.first())
-                                        .map(|i| self.rows[*i].protocol())
-                                        .unwrap_or_else(|| "全部".into()),
-                                    self.visible.len()
-                                )
-                            }),
-                    )
-                    .child("本機 SOCKS5    127.0.0.1 : 17808"),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .bg(rgb(0xffffff))
-                    .rounded_lg()
-                    .overflow_hidden()
-                    .when(self.rows.is_empty(), |el| {
-                        el.child(
-                            div()
-                                .size_full()
-                                .flex()
-                                .flex_col()
-                                .items_center()
-                                .justify_center()
-                                .gap_3()
-                                .child("加入節點")
-                                .child(div().text_sm().text_color(rgb(0x52756a)).child(
-                                    "開啟節點清單或 guiNDB.db，也可貼上分享連結與訂閱內容。",
-                                )),
-                        )
-                    })
-                    .when(!self.rows.is_empty(), |el| {
-                        el.child(
-                            uniform_list(
-                                "profiles",
-                                self.visible.len(),
-                                cx.processor(|s, range: std::ops::Range<usize>, _, cx| {
-                                    range
-                                        .map(|ix| {
-                                            let i = s.visible[ix];
-                                            let p = &s.rows[i];
-                                            div()
-                                                .id(i)
-                                                .h(px(46.))
-                                                .px_4()
-                                                .flex()
-                                                .items_center()
-                                                .gap_3()
-                                                .cursor_pointer()
-                                                .text_sm()
-                                                .border_b_1()
-                                                .border_color(rgb(0xeaf0ef))
-                                                .bg(rgb(if s.selected == Some(i) {
-                                                    0xd4eee4
-                                                } else {
-                                                    0xffffff
-                                                }))
-                                                .hover(|style| style.bg(rgb(0xe5f2ed)))
-                                                .child(
-                                                    div().w(px(46.)).child(format!("{:03}", i + 1)),
-                                                )
-                                                .child(
-                                                    div()
-                                                        .w(px(120.))
-                                                        .text_color(rgb(0x146954))
-                                                        .child(p.protocol()),
-                                                )
-                                                .child(div().flex_1().truncate().child(
-                                                    if p.name.is_empty() {
-                                                        "未命名".into()
-                                                    } else {
-                                                        p.name.clone()
-                                                    },
-                                                ))
-                                                .child(div().w(px(160.)).truncate().child(format!(
-                                                    "{}   /   {}",
-                                                    p.network, p.port
-                                                )))
-                                                .child(div().w(px(88.)).child(
-                                                    match s.latency.get(&i) {
-                                                        Some(Some(ms)) => format!("{ms} ms"),
-                                                        Some(None) => "失敗".into(),
-                                                        None => "—".into(),
-                                                    },
-                                                ))
-                                                .on_click(cx.listener(move |s, _, _, cx| {
-                                                    if s.session.is_none() {
-                                                        s.selected = Some(i);
-                                                        s.status =
-                                                            "已選取節點。點擊核心名稱可切換核心。"
-                                                                .into();
-                                                        cx.notify()
-                                                    }
-                                                }))
-                                        })
-                                        .collect::<Vec<_>>()
-                                }),
-                            )
-                            .size_full(),
-                        )
-                    }),
-            )
-            .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .text_sm()
-                    .child(self.status.clone())
-                    .child(if tun() {
-                        "自訂網路政策 · 啟動時啟用 TUN 路由"
-                    } else if crate::OPTIONS.get().is_some() {
-                        "已載入自訂網路政策"
-                    } else {
-                        "本機清單 · 不寫入資料庫"
-                    }),
-            )
     }
 }
 pub fn run() {
@@ -448,15 +235,22 @@ pub fn run() {
             }
         })
         .detach();
-        let bounds = Bounds::centered(None, size(px(1020.), px(640.)), cx);
+        let bounds = Bounds::centered(None, size(px(1180.), px(746.)), cx);
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(gpui::TitlebarOptions {
+                    title: Some("v2rayN Rust".into()),
+                    ..Default::default()
+                }),
                 ..Default::default()
             },
             |window, cx| {
                 cx.new(|cx: &mut Context<Panel>| {
+                    let focus = cx.focus_handle();
+                    window.focus(&focus);
                     cx.on_app_quit(|s, _| {
+                        s.restore_proxy();
                         s.session.take();
                         async {}
                     })
@@ -471,8 +265,25 @@ pub fn run() {
                                     s.poll(cx);
                                     #[cfg(windows)]
                                     tray::poll(s, _window, cx);
+                                    #[cfg(windows)]
+                                    if let Some(key) =
+                                        s.keys.as_ref().and_then(|h| h.events.try_recv().ok())
+                                    {
+                                        match key {
+                                            1 => {
+                                                cx.activate(true);
+                                                _window.activate_window()
+                                            }
+                                            2 => s.service_action("enable", cx),
+                                            3 => s.service_action("restore", cx),
+                                            _ => {}
+                                        }
+                                        cx.notify()
+                                    }
                                     if s.session.as_mut().is_some_and(|a| !a.alive()) {
+                                        s.restore_proxy();
                                         s.session = None;
+                                        s.active = None;
                                         s.status = "核心已退出，請檢查連接埠與設定".into();
                                         cx.notify()
                                     }
@@ -484,17 +295,45 @@ pub fn run() {
                         }
                     })
                     .detach();
-                    Panel {
-                        rows: if std::env::args().nth(1).as_deref() == Some("--ui-smoke") {
-                            vec![Profile::demo(4), Profile::demo(6)]
+                    let mut panel = Panel {
+                        #[cfg(windows)]
+                        keys: None,
+                        tools: tools::Tools::default(),
+                        group: 0,
+                        layout: 0,
+                        tab: 0,
+                        connections: vec![],
+                        last_check: std::time::Instant::now(),
+                        focus,
+                        marked: Default::default(),
+                        active: None,
+                        editing: None,
+                        editor: None,
+                        test: None,
+                        results: Default::default(),
+                        query: String::new(),
+                        typing: false,
+                        scroll: Default::default(),
+                        qr: String::new(),
+                        popup: "",
+                        page: "nodes",
+                        history: vec![],
+                        rows: if matches!(
+                            std::env::args().nth(1).as_deref(),
+                            Some("--ui-smoke" | "--demo")
+                        ) {
+                            crate::protocols::samples()
                         } else {
                             vec![]
                         },
                         selected: None,
                         batch: None,
                         latency: HashMap::new(),
-                        visible: if std::env::args().nth(1).as_deref() == Some("--ui-smoke") {
-                            vec![0, 1]
+                        visible: if matches!(
+                            std::env::args().nth(1).as_deref(),
+                            Some("--ui-smoke" | "--demo")
+                        ) {
+                            vec![0, 1, 2, 3]
                         } else {
                             vec![]
                         },
@@ -504,46 +343,13 @@ pub fn run() {
                         engine: if tun() { Engine::Sing } else { Engine::Xray },
                         session: None,
                         status: "待命".into(),
-                    }
+                    };
+                    panel.resume(false);
+                    panel
                 })
             },
         )
         .unwrap();
         cx.activate(true);
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn filtering_removal_and_reset_keep_selection_consistent() {
-        let mut panel = Panel {
-            rows: vec![],
-            selected: None,
-            engine: Engine::Xray,
-            session: None,
-            status: String::new(),
-            batch: None,
-            latency: HashMap::new(),
-            visible: vec![],
-            filter: None,
-            #[cfg(windows)]
-            _tray: None,
-        };
-        panel.append(vec![Profile::demo(4), Profile::demo(6), Profile::demo(4)]);
-        panel.selected = Some(1);
-        panel.filter_next();
-        assert_eq!(panel.visible, vec![0, 2]);
-        assert!(panel.selected.is_none());
-        panel.filter_next();
-        assert_eq!(panel.visible, vec![1]);
-        panel.selected = Some(1);
-        panel.remove();
-        assert_eq!(panel.visible, vec![0, 1]);
-        assert!(panel.rows.iter().all(|p| p.kind == 4));
-        panel.filter_next();
-        panel.filter_next();
-        assert!(panel.filter.is_none());
-    }
 }

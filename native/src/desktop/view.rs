@@ -1,0 +1,572 @@
+use super::*;
+use gpui::{Div, FontWeight, rgba};
+const BLUE: u32 = 0x1464ea;
+const MUTED: u32 = 0x60728b;
+const LINE: u32 = 0xe0e6f0;
+fn row() -> Div {
+    div().flex().items_center().gap_2()
+}
+fn col() -> Div {
+    div().flex().flex_col()
+}
+fn hint(text: impl Into<gpui::SharedString>) -> Div {
+    div().text_color(rgb(MUTED)).text_xs().child(text.into())
+}
+fn card() -> Div {
+    col()
+        .bg(rgb(0xffffff))
+        .rounded_xl()
+        .border_1()
+        .border_color(rgb(LINE))
+        .overflow_hidden()
+}
+pub(super) fn btn(
+    id: &'static str,
+    text: impl Into<gpui::SharedString>,
+    active: bool,
+    cx: &Context<Panel>,
+) -> gpui::Stateful<Div> {
+    row()
+        .id(id)
+        .justify_center()
+        .cursor_pointer()
+        .px_3()
+        .h(px(34.))
+        .rounded_md()
+        .text_sm()
+        .font_weight(FontWeight::MEDIUM)
+        .border_1()
+        .border_color(rgb(if active { BLUE } else { LINE }))
+        .bg(rgb(if active { BLUE } else { 0xffffff }))
+        .text_color(rgb(if active { 0xffffff } else { 0x30435e }))
+        .hover(move |s| s.bg(rgb(if active { 0x1054c9 } else { 0xeaf1ff })))
+        .child(text.into())
+        .on_click(cx.listener(move |s, _, _, cx| s.action(id, cx)))
+}
+impl Panel {
+    fn nodes(&self, cx: &mut Context<Self>) -> Div {
+        let controls =
+            row()
+                .p_3()
+                .child(btn(
+                    "groups",
+                    if self.group == 0 {
+                        format!("全部   {}", self.rows.len())
+                    } else {
+                        self.rows
+                            .iter()
+                            .find(|p| p.group == self.group && !p.group_name.is_empty())
+                            .map(|p| p.group_name.chars().take(8).collect())
+                            .unwrap_or_else(|| format!("訂閱 {}", self.group))
+                    },
+                    true,
+                    cx,
+                ))
+                .child(btn("new", "＋", false, cx))
+                .justify_between()
+                .child(
+                    row()
+                        .min_w_0()
+                        .flex_1()
+                        .child(
+                            btn(
+                                "find",
+                                if self.typing {
+                                    format!("{}│", self.query)
+                                } else if self.query.is_empty() {
+                                    "搜尋名稱、位址或協定".into()
+                                } else {
+                                    self.query.clone()
+                                },
+                                false,
+                                cx,
+                            )
+                            .justify_start()
+                            .w(px(if self.layout == 1 { 152. } else { 204. }))
+                            .truncate()
+                            .text_color(rgb(if self.typing { BLUE } else { MUTED })),
+                        )
+                        .child(btn(
+                            "filter",
+                            self.filter
+                                .map(|k| Profile::demo(k).protocol())
+                                .unwrap_or("全部協定".into()),
+                            false,
+                            cx,
+                        ))
+                        .when(!self.query.is_empty() || self.filter.is_some(), |r| {
+                            r.child(btn("clear", "重設", false, cx))
+                        }),
+                )
+                .child(
+                    row()
+                        .child(btn("edit", "編輯", false, cx))
+                        .child(btn("qr", "分享", false, cx))
+                        .child(if self.batch.is_some() || self.test.is_some() {
+                            btn("cancel", "停止測試", true, cx)
+                        } else {
+                            btn("tcp", "TCP 延遲", false, cx)
+                        })
+                        .child(btn("more", "更多  ⋯", false, cx)),
+                );
+
+        card()
+            .flex_1()
+            .min_h_0()
+            .child(controls)
+            .child(
+                row()
+                    .h(px(38.))
+                    .px_4()
+                    .bg(rgb(0xf7f9fc))
+                    .border_y_1()
+                    .border_color(rgb(LINE))
+                    .child(hint("序號").w(px(44.)))
+                    .child(hint("協定").w(px(96.)))
+                    .child(hint("節點名稱").flex_1())
+                    .child(hint("位址").flex_1())
+                    .child(hint("連接埠").w(px(60.)))
+                    .child(hint("傳輸").w(px(56.)))
+                    .child(hint("TLS").w(px(72.)))
+                    .child(hint("訂閱").w(px(56.)))
+                    .child(hint("延遲 / 速度").w(px(160.))),
+            )
+            .when(self.visible.is_empty(), |el| {
+                el.child(
+                    col()
+                        .flex_1()
+                        .items_center()
+                        .justify_center()
+                        .gap_3()
+                        .child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child(
+                            if self.rows.is_empty() {
+                                "加入第一個節點"
+                            } else {
+                                "沒有符合的節點"
+                            },
+                        ))
+                        .child(hint(
+                            "可開啟 guiNDB.db 或加密清單，亦可按 Ctrl + V 匯入連結。",
+                        ))
+                        .child(row().child(btn("file", "載入訂閱檔", false, cx)).child(btn(
+                            "image",
+                            "辨識 QR 圖片",
+                            false,
+                            cx,
+                        ))),
+                )
+            })
+            .when(!self.visible.is_empty(), |el| {
+                el.child(
+                    uniform_list(
+                        "rows",
+                        self.visible.len(),
+                        cx.processor(|s, range: std::ops::Range<usize>, _, cx| {
+                            range
+                                .map(|ix| {
+                                    let i = s.visible[ix];
+                                    let p = &s.rows[i];
+                                    let selected = s.marked.contains(&i) || s.selected == Some(i);
+                                    let value =
+                                        s.results.get(&i).cloned().unwrap_or_else(|| {
+                                            match s.latency.get(&i) {
+                                                Some(Some(ms)) => format!("{ms} ms"),
+                                                Some(None) => "失敗".into(),
+                                                None => "—".into(),
+                                            }
+                                        });
+                                    row()
+                                        .id(i)
+                                        .cursor_pointer()
+                                        .h(px(40.))
+                                        .px_4()
+                                        .border_b_1()
+                                        .border_color(rgb(LINE))
+                                        .bg(rgb(if selected { 0xe9f2ff } else { 0xffffff }))
+                                        .hover(|s| s.bg(rgb(0xf0f6ff)))
+                                        .child(
+                                            hint(if s.active == Some(i) {
+                                                "●".into()
+                                            } else {
+                                                format!("{:02}", i + 1)
+                                            })
+                                            .w(px(44.))
+                                            .text_color(rgb(if s.active == Some(i) {
+                                                0x059669
+                                            } else {
+                                                MUTED
+                                            })),
+                                        )
+                                        .child(
+                                            div()
+                                                .w(px(96.))
+                                                .text_color(rgb(BLUE))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .child(p.protocol()),
+                                        )
+                                        .child(div().flex_1().truncate().child(
+                                            if p.name.is_empty() {
+                                                "未命名".into()
+                                            } else {
+                                                p.name.clone()
+                                            },
+                                        ))
+                                        .child(hint(p.host.clone()).flex_1().truncate())
+                                        .child(hint(p.port.to_string()).w(px(60.)))
+                                        .child(hint(p.network.to_uppercase()).w(px(56.)).truncate())
+                                        .child(
+                                            hint(p.security.to_uppercase()).w(px(72.)).truncate(),
+                                        )
+                                        .child(
+                                            hint(if p.group == 0 {
+                                                "—".into()
+                                            } else {
+                                                if p.group_name.is_empty() {
+                                                    p.group.to_string()
+                                                } else {
+                                                    p.group_name.chars().take(4).collect()
+                                                }
+                                            })
+                                            .w(px(56.)),
+                                        )
+                                        .child(div().w(px(160.)).text_xs().child(value))
+                                        .on_click(cx.listener(
+                                            move |s, ev: &gpui::ClickEvent, _, cx| {
+                                                let m = ev.modifiers();
+                                                s.select(i, m.control, m.shift);
+                                                if ev.click_count() == 2 {
+                                                    s.action("edit", cx)
+                                                }
+                                                cx.notify()
+                                            },
+                                        ))
+                                        .on_mouse_down(
+                                            gpui::MouseButton::Right,
+                                            cx.listener(move |s, _, _, cx| {
+                                                if !s.marked.contains(&i) {
+                                                    s.select(i, false, false)
+                                                }
+                                                s.action("more", cx)
+                                            }),
+                                        )
+                                })
+                                .collect::<Vec<_>>()
+                        }),
+                    )
+                    .track_scroll(self.scroll.clone())
+                    .flex_1()
+                    .min_h_0(),
+                )
+            })
+    }
+    fn monitor(&self, cx: &Context<Self>) -> Div {
+        let tabs = row()
+            .px_3()
+            .py_2()
+            .border_b_1()
+            .border_color(rgb(LINE))
+            .when(self.layout == 2, |v| {
+                v.child(btn("tabprofiles", "伺服器", self.tab == 3, cx))
+            })
+            .child(btn("messages", "資訊", self.tab == 0, cx))
+            .child(btn("proxies", "代理", self.tab == 1, cx))
+            .child(btn("connections", "連線", self.tab == 2, cx))
+            .child(div().flex_1())
+            .when(self.tab == 0, |v| {
+                v.child(btn("copylog", "複製", false, cx).px_2())
+                    .child(btn("clearlog", "清空", false, cx).px_2())
+            });
+        let lines = match self.tab {
+            0 => self.history.iter().rev().cloned().collect::<Vec<_>>(),
+            1 => vec![
+                format!("{}    ·    SOCKS5    127.0.0.1:17808", self.engine.name()),
+                self.active
+                    .and_then(|i| self.rows.get(i))
+                    .map(|p| format!("{}    {}   {}", p.protocol(), p.name, p.port))
+                    .unwrap_or("尚未啟動".into()),
+            ],
+            _ => {
+                if self.session.is_some() {
+                    self.connections.clone()
+                } else {
+                    vec![]
+                }
+            }
+        };
+        card().child(tabs).child(
+            div()
+                .id("details")
+                .overflow_y_scroll()
+                .flex_1()
+                .px_4()
+                .py_2()
+                .when(lines.is_empty(), |el| el.child(hint("目前沒有記錄")))
+                .children(lines.into_iter().map(|line| div().py_1().child(hint(line)))),
+        )
+    }
+    fn secondary(&self, cx: &mut Context<Self>) -> Div {
+        let mut view = card().p_6().size_full().gap_3().child(
+            div()
+                .text_xl()
+                .font_weight(FontWeight::BOLD)
+                .child(match self.page {
+                    "feeds" => "訂閱管理",
+                    "network" => "網路設定",
+                    "logs" => "活動日誌",
+                    _ => "快捷鍵",
+                }),
+        );
+        match self.page {
+            "help" => {
+                view = view.child(div().id("keys").overflow_y_scroll().flex_1().children(
+                    actions::KEYS.iter().map(|(key, text, _)| {
+                        row()
+                            .border_b_1()
+                            .border_color(rgb(LINE))
+                            .py_2()
+                            .justify_between()
+                            .child(*text)
+                            .child(hint(key.to_uppercase()))
+                    }),
+                ))
+            }
+            "logs" => {
+                view = view.child(
+                    div().id("log").overflow_y_scroll().flex_1().children(
+                        self.history
+                            .iter()
+                            .rev()
+                            .map(|v| div().py_2().child(v.clone())),
+                    ),
+                )
+            }
+            _ => view = view.child(self.service_view(cx)),
+        }
+        view
+    }
+}
+impl Render for Panel {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if std::env::args().nth(1).as_deref() == Some("--ui-smoke") {
+            window.on_next_frame(|_, cx| {
+                println!("GPUI frame OK");
+                cx.quit()
+            })
+        }
+        let nav = row()
+            .flex_none()
+            .h(px(60.))
+            .px_4()
+            .bg(rgb(0xffffff))
+            .border_b_1()
+            .border_color(rgb(LINE))
+            .child(
+                row()
+                    .mr_3()
+                    .child(
+                        div()
+                            .rounded_md()
+                            .bg(rgb(BLUE))
+                            .text_color(rgb(0xffffff))
+                            .font_weight(FontWeight::BOLD)
+                            .px_2()
+                            .py_1()
+                            .child("V²"),
+                    )
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(FontWeight::BOLD)
+                            .child("v2rayN"),
+                    ),
+            )
+            .children(
+                [
+                    ("nodes", "伺服器"),
+                    ("feeds", "訂閱群組"),
+                    ("network", "設定"),
+                    ("help", "說明"),
+                    ("reload", "重新載入"),
+                ]
+                .into_iter()
+                .map(|(id, l)| btn(id, l, self.page == id, cx).border_0()),
+            )
+            .child(div().flex_1())
+            .child(btn("open", "開啟", false, cx))
+            .child(btn("remember", "記住工作區", false, cx))
+            .child(btn("paste", "貼上", false, cx))
+            .child(btn(
+                "layout",
+                ["上下分割", "左右分割", "頁籤"][self.layout as usize],
+                false,
+                cx,
+            ));
+        let page = if self.page != "nodes" {
+            self.secondary(cx)
+        } else {
+            match self.layout {
+                0 => col()
+                    .size_full()
+                    .gap_2()
+                    .child(self.nodes(cx))
+                    .child(self.monitor(cx).h(px(196.)).flex_none()),
+                1 => div()
+                    .flex()
+                    .size_full()
+                    .gap_2()
+                    .child(self.nodes(cx).min_w_0())
+                    .child(self.monitor(cx).w(px(348.)).flex_none()),
+                _ => col()
+                    .size_full()
+                    .gap_2()
+                    .child(
+                        self.monitor(cx)
+                            .when(self.tab == 3, |v| v.h(px(52.)))
+                            .when(self.tab != 3, |v| v.flex_1()),
+                    )
+                    .when(self.tab == 3, |v| v.child(self.nodes(cx))),
+            }
+        };
+        let status = row()
+            .h(px(50.))
+            .px_4()
+            .flex_none()
+            .bg(rgb(0xffffff))
+            .border_t_1()
+            .border_color(rgb(LINE))
+            .child(
+                div()
+                    .size(px(9.))
+                    .rounded_full()
+                    .bg(rgb(if self.session.is_some() {
+                        0x10ad83
+                    } else {
+                        0x92a3ba
+                    })),
+            )
+            .child(hint("SOCKS5   127.0.0.1:17808"))
+            .child(btn("engine", self.engine.name(), false, cx))
+            .child(btn(
+                "policy",
+                if tun() {
+                    "TUN 開啟 · 路由"
+                } else {
+                    "TUN 關閉 · 路由"
+                },
+                false,
+                cx,
+            ))
+            .child(btn("sysproxy", "系統代理", false, cx))
+            .child(
+                hint(
+                    self.active
+                        .and_then(|i| self.rows.get(i))
+                        .map(|p| p.name.clone())
+                        .unwrap_or("核心已停止".into()),
+                )
+                .flex_1()
+                .truncate(),
+            )
+            .child(btn(
+                "toggle",
+                if self.session.is_some() {
+                    "停止"
+                } else {
+                    "啟動"
+                },
+                true,
+                cx,
+            ));
+        let mut root = col()
+            .relative()
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::key))
+            .size_full()
+            .bg(rgb(0xf1f4fa))
+            .font_family("Microsoft JhengHei UI")
+            .text_sm()
+            .text_color(rgb(0x172943))
+            .child(nav)
+            .child(
+                col()
+                    .p_3()
+                    .gap_2()
+                    .flex_1()
+                    .min_h_0()
+                    .child(div().flex_1().min_h_0().child(page))
+                    .child(hint(self.status.clone()).truncate()),
+            )
+            .child(status);
+        if !self.popup.is_empty() {
+            let mut inner = card().w(px(420.)).p_5().gap_2();
+            inner = match self.popup {
+                "servers" => inner.child("伺服器").children(
+                    [
+                        ("new", "新增伺服器"),
+                        ("paste", "從剪貼簿匯入   Ctrl+V"),
+                        ("scan", "掃描螢幕 QR 碼   Ctrl+S"),
+                        ("image", "從圖片匯入"),
+                        ("file", "載入訂閱檔"),
+                        ("open", "開啟資料庫或加密清單"),
+                        ("save", "另存加密清單"),
+                    ]
+                    .into_iter()
+                    .map(|(id, text)| btn(id, text, false, cx)),
+                ),
+                "qr" => inner
+                    .items_center()
+                    .child("分享節點 · 內含憑證")
+                    .child(diagnostic::code(self.qr.clone())),
+                "confirm" => inner.child("確定從清單移除所選節點？").child(btn(
+                    "remove",
+                    "確認移除",
+                    true,
+                    cx,
+                )),
+                _ => inner.child("節點操作").child(
+                    div()
+                        .id("options")
+                        .max_h(px(420.))
+                        .overflow_y_scroll()
+                        .children(
+                            [
+                                ("activate", "設為使用中 · Enter"),
+                                ("duplicate", "複製節點"),
+                                ("copy", "複製分享連結 · Ctrl+C"),
+                                ("base64", "複製 Base64"),
+                                ("export", "複製核心設定（含憑證）"),
+                                ("save", "另存加密清單"),
+                                ("file", "匯入訂閱檔"),
+                                ("scan", "掃描螢幕 QR · Ctrl+S"),
+                                ("image", "載入 QR 圖片"),
+                                ("real", "真實延遲 · Ctrl+R"),
+                                ("speed", "下載測速 · Ctrl+T"),
+                                ("mixed", "綜合測試 · Ctrl+E"),
+                                ("sort", "依 TCP 延遲排序"),
+                                ("dedup", "合併重複節點"),
+                                ("previous", "附加上一份快照"),
+                                ("delete", "移除所選 · Delete"),
+                            ]
+                            .into_iter()
+                            .map(|(id, text)| btn(id, text, false, cx).w_full().mb_1()),
+                        ),
+                ),
+            };
+            root = root.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .occlude()
+                    .bg(rgba(0x10203b77))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(inner.child(btn("close", "關閉", false, cx))),
+            );
+        }
+        if self.editor.is_some() {
+            root = root.child(editor::render(self, cx))
+        }
+        root
+    }
+}

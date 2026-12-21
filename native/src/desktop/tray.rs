@@ -46,6 +46,7 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
                 cx.notify()
             }
             "exit" => {
+                panel.restore_proxy();
                 panel.session.take();
                 cx.quit();
                 break;

@@ -1,0 +1,818 @@
+# v2rayN Windows 功能對照
+
+比較此分支保留的 Windows WPF 原始碼和 native Rust 桌面版。每列對應原版的一個入口、控制項或按鍵處理位置。同一個操作在不同視窗可有不同狀態，列數不能換算為完成百分比。
+
+在 native 目錄執行 <code>pwsh -File scripts/parity.ps1</code> 重新生成，加入 <code>-Check</code> 只比對文件。腳本會檢查對照表中的 Rust 實作片段，新增的原版名稱預設為待做。原版行號以本分支內檔案為準。
+
+**已接上** 表示核心操作已有對應程式路徑。**部分** 表示只支援子集、使用不同入口或有行為差異。**待做** 表示未確認有相對應的完整入口。狀態來自原始碼審核，仍需互動測試驗證。
+
+涵蓋 Windows Views 的 MenuItem、menu 前綴控制項、具名設定與操作控制項、輸入元件、C# 鍵盤處理及全域熱鍵列舉。標題優先使用繁中資源，再使用 ViewModel 綁定或控制項類型。排除純排版、說明、非操作圖示，以及僅阻斷原生按鍵的 NotACommand 綁定。動態網站選單以建立位置列一次。未涵蓋 Avalonia、WebAPI 與未公開在視窗的內部選項。
+
+| 類別 | 已接上 | 部分 | 待做 | 合計 |
+|---|---:|---:|---:|---:|
+| 快捷鍵 | 11 | 9 | 24 | 44 |
+| 全域熱鍵 | 0 | 3 | 2 | 5 |
+| 選單 | 12 | 50 | 81 | 143 |
+| 設定與操作 | 27 | 27 | 328 | 382 |
+
+## 快捷鍵
+
+### [AddGroupServerWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L90) | AddGroupServerWindow_PreviewKeyDown · lstChild.SelectAll() | 待做 | — |
+| [t (Key.T)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L99) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Top) | 待做 | — |
+| [u (Key.U)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L103) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Up) | 待做 | — |
+| [d (Key.D)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L107) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Down) | 待做 | — |
+| [b (Key.B)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L111) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Bottom) | 待做 | — |
+| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L115) | AddGroupServerWindow_PreviewKeyDown · ChildRemoveAsync() | 待做 | — |
+| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L116) | AddGroupServerWindow_PreviewKeyDown · ChildRemoveAsync() | 待做 | — |
+
+### [ClashProxiesView.xaml.cs](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [f5 (Key.F5)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L38) | ProxiesView_KeyDown · ProxiesReload() | 待做 | — |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L42) | ProxiesView_KeyDown · SetActiveProxy() | 待做 | — |
+
+### [MainWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [ctrl-v (Key.V)](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L219) | MainWindow_PreviewKeyDown · AddServerViaClipboardAsync() | 部分 | [actions](src/desktop/actions.rs) · 貼上節點 |
+| [ctrl-s (Key.S)](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L228) | MainWindow_PreviewKeyDown · ScanScreenTaskAsync() | 部分 | [actions](src/desktop/actions.rs) · 掃描螢幕 QR 碼 |
+| [f5 (Key.F5)](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L235) | MainWindow_PreviewKeyDown · Reload() | 已接上 | [actions](src/desktop/actions.rs) · 重新載入核心 |
+
+### [ProfilesSelectWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L108) | LstProfiles_PreviewKeyDown · menuSelectAll_Click(null, null) | 待做 | — |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L116) | LstProfiles_PreviewKeyDown · SelectFinish() | 待做 | — |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L146) | TxtServerFilter_PreviewKeyDown · RefreshServers() | 待做 | — |
+
+### [ProfilesView.xaml.cs](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L227) | LstProfiles_PreviewKeyDown · menuSelectAll_Click(null, null) | 已接上 | [actions](src/desktop/actions.rs) · 全選 |
+| [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L231) | LstProfiles_PreviewKeyDown · Export2ShareUrlAsync(false) | 部分 | [actions](src/desktop/actions.rs) · 複製分享連結 |
+| [ctrl-d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L235) | LstProfiles_PreviewKeyDown · EditServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 編輯節點 |
+| [ctrl-f (Key.F)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L239) | LstProfiles_PreviewKeyDown · ShareServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 分享 QR 碼 |
+| [ctrl-o (Key.O)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L243) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Tcping) | 已接上 | [actions](src/desktop/actions.rs) · TCP 延遲 |
+| [ctrl-r (Key.R)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L247) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Realping) | 部分 | [actions](src/desktop/actions.rs) · 真實延遲 |
+| [ctrl-t (Key.T)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L251) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Speedtest) | 部分 | [actions](src/desktop/actions.rs) · 下載測速 |
+| [ctrl-e (Key.E)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L255) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Mixedtest) | 部分 | [actions](src/desktop/actions.rs) · 綜合測試 |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L264) | LstProfiles_PreviewKeyDown · SetDefaultServer() | 已接上 | [actions](src/desktop/actions.rs) · 設為使用中 |
+| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L269) | LstProfiles_PreviewKeyDown · RemoveServerAsync() | 已接上 | [actions](src/desktop/actions.rs) · 刪除 |
+| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L270) | LstProfiles_PreviewKeyDown · RemoveServerAsync() | 已接上 | [actions](src/desktop/actions.rs) · 刪除 |
+| [t (Key.T)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L274) | LstProfiles_PreviewKeyDown · MoveServer(EMove.Top) | 已接上 | [actions](src/desktop/actions.rs) · 移到最上 |
+| [u (Key.U)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L278) | LstProfiles_PreviewKeyDown · MoveServer(EMove.Up) | 已接上 | [actions](src/desktop/actions.rs) · 向上移動 |
+| [d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L282) | LstProfiles_PreviewKeyDown · MoveServer(EMove.Down) | 已接上 | [actions](src/desktop/actions.rs) · 向下移動 |
+| [b (Key.B)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L286) | LstProfiles_PreviewKeyDown · MoveServer(EMove.Bottom) | 已接上 | [actions](src/desktop/actions.rs) · 移到最下 |
+| [escape (Key.Escape)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L290) | LstProfiles_PreviewKeyDown · ServerSpeedtestStop() | 已接上 | [actions](src/desktop/actions.rs) · 停止測試 |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L319) | TxtServerFilter_PreviewKeyDown · RefreshServers() | 部分 | [actions](src/desktop/actions.rs) · 即時篩選，Enter 結束輸入 |
+
+### [RoutingRuleSettingWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L98) | RoutingRuleSettingWindow_PreviewKeyDown · lstRules.SelectAll() | 待做 | — |
+| [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L102) | RoutingRuleSettingWindow_PreviewKeyDown · RuleExportSelectedAsync() | 待做 | — |
+| [t (Key.T)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L111) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Top) | 待做 | — |
+| [u (Key.U)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L115) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Up) | 待做 | — |
+| [d (Key.D)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L119) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Down) | 待做 | — |
+| [b (Key.B)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L123) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Bottom) | 待做 | — |
+| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L127) | RoutingRuleSettingWindow_PreviewKeyDown · RuleRemoveAsync() | 待做 | — |
+| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L128) | RoutingRuleSettingWindow_PreviewKeyDown · RuleRemoveAsync() | 待做 | — |
+
+### [RoutingSettingWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L58) | RoutingSettingWindow_PreviewKeyDown · lstRoutings.SelectAll() | 待做 | — |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L67) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedSetDefault() | 待做 | — |
+| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L72) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedRemoveAsync() | 待做 | — |
+| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L73) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedRemoveAsync() | 待做 | — |
+
+## 全域熱鍵
+
+### [EGlobalHotkey.cs](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 顯示、設定與還原，限本次執行 |
+| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 顯示、設定與還原，限本次執行 |
+| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 顯示、設定與還原，限本次執行 |
+| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 待做 | — |
+| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 待做 | — |
+
+## 選單
+
+### [AddGroupServerWindow.xaml](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuAddChildServer](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L213) | 新增子配置 | 待做 | — |
+| [menuRemoveChildServer](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L217) | 刪除子配置 | 待做 | — |
+| [menuSelectAllChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L221) | 全選 · Ctrl+A | 待做 | — |
+| [menuMoveTop](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L227) | 上移至頂部 · T | 待做 | — |
+| [menuMoveUp](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L232) | 上移 · U | 待做 | — |
+| [menuMoveDown](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L237) | 下移 · D | 待做 | — |
+| [menuMoveBottom](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L242) | 下移至底部 · B | 待做 | — |
+
+### [BackupAndRestoreView.xaml](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuLocalBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L66) | 備份到本地 | 部分 | [actions](src/desktop/actions.rs) · 僅加密節點清單 |
+| [menuLocalRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L87) | 從本地恢復 | 部分 | [actions](src/desktop/actions.rs) · 僅加密節點清單 |
+| [menuWebDavCheck](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L206) | WebDav 可用檢查 | 待做 | — |
+| [menuRemoteBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L226) | 備份到遠端 (WebDAV) | 待做 | — |
+| [menuRemoteRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L246) | 從遠端恢復 (WebDAV) | 待做 | — |
+
+### [ClashConnectionsView.xaml](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuConnectionClose](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L77) | 關閉連線 | 待做 | — |
+| [menuConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L78) | 關閉所有連線 | 待做 | — |
+
+### [ClashProxiesView.xaml](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuProxiesReload](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L62) | 重新整理 | 待做 | — |
+| [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72) | 延遲測試 | 待做 | — |
+| [menuProxyDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L146) | 延遲測試 | 待做 | — |
+| [menuProxiesSelectActivity](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L147) | 設為活動節點 · Enter | 待做 | — |
+
+### [MainWindow.xaml](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuServers](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L49) | 設定檔 | 部分 | [view](src/desktop/view.rs) · 頂部選單及工具列 |
+| [menuAddServerViaClipboard](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L59) | 從剪貼簿匯入分享連結 · Ctrl+V | 部分 | [actions](src/desktop/actions.rs) · 貼上可解析的分享連結或訂閱內容 |
+| [menuAddServerViaScan](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L64) | 掃描螢幕上的二維碼 · Ctrl+S | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
+| [menuAddServerViaImage](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L69) | 掃描圖片中的二維碼 | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
+| [menuAddCustomServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L74) | 新增自訂節點 | 待做 | — |
+| [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78) | 新增策略組 | 待做 | — |
+| [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82) | 新增鏈式代理 | 待做 | — |
+| [menuAddCustomOutboundServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L86) | 新增自訂出站 | 待做 | — |
+| [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91) | 新增 [VMess] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95) | 新增 [VLESS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddShadowsocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L99) | 新增 [Shadowsocks] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddTrojanServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L103) | 新增 [Trojan] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddHysteria2Server](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L107) | 新增 [Hysteria2] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 待做 | — |
+| [menuAddMasqueServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L115) | 新增 [MASQUE] 節點 | 待做 | — |
+| [menuAddSocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L119) | 新增 [SOCKS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddTuicServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L128) | 新增 [TUIC] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddAnytlsServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L132) | 新增 [Anytls] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddNaiveServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L136) | 新增 [NaïveProxy] 節點 | 待做 | — |
+| [menuSubscription](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L144) | 訂閱分組 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
+| [menuSubSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L154) | 訂閱分組設定 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
+| [menuSubUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L159) | 更新全部訂閱 (不透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
+| [menuSubUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L163) | 更新全部訂閱 (透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
+| [menuSubGroupUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L167) | 更新目前訂閱 (不透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
+| [menuSubGroupUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L171) | 更新目前訂閱 (透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
+| [menuSubscriptionWorkflow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L176) | 訂閱更新工作流程 | 待做 | — |
+| [menuSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L184) | 設定 | 部分 | [view](src/desktop/view.rs) · 頂部選單及工具列 |
+| [menuOptionSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L194) | 參數設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
+| [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
+| [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
+| [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 待做 | — |
+| [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 三組自訂熱鍵，本次執行有效 |
+| [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 待做 | — |
+| [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 待做 | — |
+| [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 待做 | — |
+| [menuRegionalPresets](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L228) | 區域預置設定 | 待做 | — |
+| [menuRegionalPresetsDefault](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L229) | 預設區域 | 待做 | — |
+| [menuRegionalPresetsRussia](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L233) | 俄羅斯 | 待做 | — |
+| [menuRegionalPresetsIran](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L237) | 伊朗 | 待做 | — |
+| [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 部分 | [actions](src/desktop/actions.rs) · 只含 Windows 加密節點清單 |
+| [menuOpenTheFileLocation](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L246) | 打開儲存所在的位置 | 待做 | — |
+| [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 部分 | [actions](src/desktop/actions.rs) · 快捷鍵說明 |
+| [menuCheckUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L267) | 檢查更新 | 部分 | [更新腳本](scripts/update-core.ps1) · 可檢查核心版本，未接入 GUI |
+| [menuReload](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L273) | 重啟服務 | 已接上 | [actions](src/desktop/actions.rs) · 重新啟動核心 |
+| [menuPromotion](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L290) | 推廣 | 待做 | — |
+| [menuClose](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L307) | 關閉 | 待做 | — |
+
+### [MainWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuWebsiteItem](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L456) | 依核心清單動態產生的網站連結 | 待做 | — |
+
+### [MsgView.xaml](../v2rayN/v2rayN.Windows/Views/MsgView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuMsgViewSelectAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L92) | 全選 · Ctrl+A | 待做 | — |
+| [menuMsgViewCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L97) | 複製 · Ctrl+C | 待做 | — |
+| [menuMsgViewCopyAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L102) | 複製所有 | 部分 | [actions](src/desktop/actions.rs) · 應用事件紀錄複製與清空 |
+| [menuMsgViewClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L106) | 清除所有 | 部分 | [actions](src/desktop/actions.rs) · 應用事件紀錄複製與清空 |
+
+### [ProfilesView.xaml](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuMixedTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L91) | 一鍵延遲與速度測試 (Ctrl+E) | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
+| [menuSetDefaultServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L124) | 設為活動 · Enter | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuEditServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L129) | 編輯 · Ctrl+D | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuCopyServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L134) | 複製所選 | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuRemoveServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L138) | 移除所選 (多選) · Back | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuRemoveDuplicateServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L143) | 移除重複 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuRemoveInsecureServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L147) | 移除不安全的配置 | 待做 | — |
+| [menuRemoveInvalidServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L151) | 按測試結果移除無效 | 待做 | — |
+| [menuTcpingServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L156) | 測試延遲 Tcping (多選) · Ctrl+O | 已接上 | [batch](src/desktop/batch.rs) · TCP 測試 |
+| [menuRealPingServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L161) | 測試真連線延遲 (多選) · Ctrl+R | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
+| [menuUdpTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L166) | 測試 UDP 延遲（多選） | 待做 | — |
+| [menuSpeedServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L170) | 測試速度 (多選) · Ctrl+T | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
+| [menuSortServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L175) | 按測試結果排序 | 部分 | [actions](src/desktop/actions.rs) · 按 TCP 延遲排序 |
+| [menuMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L180) | 移至訂閱分組 | 待做 | — |
+| [MenuItem / cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L184) | MenuItem | 待做 | — |
+| [menuMoveTo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L198) | 移至上下 | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuMoveTop](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L199) | 上移至頂部 · T | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuMoveUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L204) | 上移 · U | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuMoveDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L209) | 下移 · D | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuMoveBottom](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L214) | 下移至底部 · B | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuSelectAll](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L220) | 全選 · Ctrl+A | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
+| [menuShareServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L226) | 分享 · Ctrl+F | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuExportConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L231) | 匯出 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuExport2ClientConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L232) | 匯出所選完整設定 | 待做 | — |
+| [menuExport2ClientConfigClipboard](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L236) | 匯出所選完整設定至剪貼簿 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuExport2ShareUrl](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L241) | 匯出分享連結至剪貼簿 (多選) · Ctrl+C | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuExport2ShareUrlBase64](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L246) | 匯出分享連結至剪貼簿 (多選) Base64 編碼 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuExport2InnerUri](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L250) | 匯出 v2rayN 內部分享連結至剪貼簿（多選） | 待做 | — |
+| [menuGenGroupServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L256) | 生成策略組 | 待做 | — |
+| [menuGenGroupAllServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L257) | 所有配置項 | 待做 | — |
+| [menuGenGroupRegionServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L261) | 按區域分組 | 待做 | — |
+
+### [RoutingRuleSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuRuleAdd](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L28) | RuleAddCmd | 待做 | — |
+| [menuImportRulesFromFile](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L38) | ImportRulesFromFileCmd | 待做 | — |
+| [menuImportRulesFromClipboard](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L48) | ImportRulesFromClipboardCmd | 待做 | — |
+| [menuImportRulesFromUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L58) | ImportRulesFromUrlCmd | 待做 | — |
+| [menuRuleAdd2](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L284) | 新增規則 | 待做 | — |
+| [menuRuleRemove](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L288) | 移除所選規則 · Back | 待做 | — |
+| [menuRuleSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L293) | 全選 · Ctrl+A | 待做 | — |
+| [menuRuleExportSelected](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L298) | 匯出所選規則至剪貼簿 | 待做 | — |
+| [menuMoveTop](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L303) | 上移至頂部 · T | 待做 | — |
+| [menuMoveUp](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L308) | 上移 · U | 待做 | — |
+| [menuMoveDown](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L313) | 下移 · D | 待做 | — |
+| [menuMoveBottom](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L318) | 下移至底部 · B | 待做 | — |
+
+### [RoutingSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuRoutingAdvancedAdd2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L33) | RoutingAdvancedAddCmd | 待做 | — |
+| [menuRoutingAdvancedImportRules2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L43) | RoutingAdvancedImportRulesCmd | 待做 | — |
+| [menuRoutingAdvancedAdd](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L120) | 新增規則集 | 待做 | — |
+| [menuRoutingAdvancedRemove](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L124) | 移除所選規則 · Back | 待做 | — |
+| [menuRoutingAdvancedSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L129) | 全選 · Ctrl+A | 待做 | — |
+| [menuRoutingAdvancedSetDefault](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L134) | 設為活動規則 · Enter | 待做 | — |
+| [menuRoutingAdvancedImportRules](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L140) | 一鍵匯入規則集 | 待做 | — |
+
+### [StatusBarView.xaml](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuSystemProxyClear](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L113) | 清除系統代理 | 待做 | — |
+| [menuSystemProxyClear2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L119) | BlSystemProxyClear | 待做 | — |
+| [menuSystemProxySet](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L128) | 自動設定系統代理 | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
+| [menuSystemProxySet2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L134) | BlSystemProxySet | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
+| [menuSystemProxyNothing](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L143) | 不改變系統代理 | 待做 | — |
+| [menuSystemProxyNothing2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L149) | BlSystemProxyNothing | 待做 | — |
+| [menuSystemProxyPac](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L158) | PAC 模式 | 待做 | — |
+| [menuSystemProxyPac2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L164) | BlSystemProxyPac | 待做 | — |
+| [menuAddServerViaClipboard2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L174) | 從剪貼簿匯入分享連結 | 待做 | — |
+| [menuAddServerViaScan2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L178) | 掃描螢幕上的二維碼 | 待做 | — |
+| [menuSubUpdate2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L182) | 更新全部訂閱 (不透過代理) | 待做 | — |
+| [menuSubUpdateViaProxy2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L186) | 更新全部訂閱 (透過代理) | 待做 | — |
+| [menuCopyProxyCmdToClipboard](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L191) | 複製終端代理指令至剪貼簿 | 待做 | — |
+| [menuExit](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L196) | 退出 | 已接上 | [tray](src/desktop/tray.rs) · 托盤結束 |
+
+### [SubSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [menuSubAdd](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L33) | SubAddCmd | 部分 | [tools](src/desktop/tools.rs) · 從剪貼簿新增 HTTPS 來源 |
+| [menuSubDelete](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L43) | SubDeleteCmd | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
+| [menuSubEdit](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L53) | SubEditCmd | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
+| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 待做 | — |
+| [menuClose](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L72) | Button | 待做 | — |
+| [menuSubAdd2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L98) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 從剪貼簿新增 HTTPS 來源 |
+| [menuSubDelete2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L102) | 刪除 | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
+| [menuSubEdit2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L106) | 編輯 | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
+| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 待做 | — |
+
+## 設定與操作
+
+### [AddGroupServerWindow.xaml](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L28) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L34) | 取消 | 待做 | — |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L84) | SelectedSource.Remarks | 待做 | — |
+| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L99) | Core 類型 | 待做 | — |
+| [cmbPolicyGroupType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L125) | 策略組類型 | 待做 | — |
+| [cmbSubChildItems](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L162) | SelectedSubItem | 待做 | — |
+| [cmbFilter](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L186) | Filter | 待做 | — |
+| [lstChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L199) | SelectedChild | 待做 | — |
+| [lstPreviewChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L278) | AllProfilePreviewItemsObs | 待做 | — |
+
+### [AddServer2Window.xaml](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L26) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L32) | 取消 | 待做 | — |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L77) | SelectedSource.Remarks | 待做 | — |
+| [txtAddress](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L94) | SelectedSource.Address | 待做 | — |
+| [btnBrowse](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L109) | 瀏覽 | 待做 | — |
+| [btnEdit](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L114) | 編輯 | 待做 | — |
+| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L128) | CoreType | 待做 | — |
+| [togDisplayLog](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L173) | SelectedSource.DisplayLog | 待做 | — |
+| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L188) | SelectedSource.PreSocksPort | 待做 | — |
+| [togSingBoxEndpoint](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L241) | IsSingboxEndpoint | 待做 | — |
+
+### [AddServerWindow.xaml](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L34) | 確定 | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L40) | 取消 | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L90) | Core 類型 | 部分 | [actions](src/desktop/actions.rs) · 全域切換核心 |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L105) | SelectedSource.Remarks | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L120) | SelectedSource.Address | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtPort](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L135) | SelectedSource.Port | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L174) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [btnGUID](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L181) | 生成 | 待做 | — |
+| [txtAlterId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L196) | AlterId | 待做 | — |
+| [cmbSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L212) | VmessSecurity | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [togmuxEnabled](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L227) | MuxEnabled | 待做 | — |
+| [txtId3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L257) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbSecurity3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L272) | SsMethod | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [togUotEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L287) | Uot | 待做 | — |
+| [togmuxEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L301) | MuxEnabled | 待做 | — |
+| [txtSecurity4](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L330) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtId4](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L345) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtHttpHeadersJson](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L362) | 自訂 HTTP 出站請求頭，請輸入值為字串或字串陣列的 JSON 物件。 | 待做 | — |
+| [txtId5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L402) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [btnGUID5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L409) | 生成 | 待做 | — |
+| [cmbFlow5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L424) | Flow | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [txtSecurity5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L439) | VlessEncryption | 待做 | — |
+| [togmuxEnabled5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L455) | MuxEnabled | 待做 | — |
+| [txtId6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L485) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [togmuxEnabled6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L500) | MuxEnabled | 待做 | — |
+| [txtId7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L533) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtPath7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L553) | SalamanderPass | 待做 | — |
+| [txtMinGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L564) | GeckoMinPacketSize | 待做 | — |
+| [txtMaxGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L570) | GeckoMaxPacketSize | 待做 | — |
+| [txtHy2RealmUrl](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L582) | Hy2RealmUrl | 待做 | — |
+| [txtPorts7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L604) | Ports | 待做 | — |
+| [txtHopInt7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L630) | HopInterval | 待做 | — |
+| [txtUpMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L650) | UpMbps | 待做 | — |
+| [txtDownMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L656) | DownMbps | 待做 | — |
+| [txtId8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L686) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtSecurity8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L701) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbCongestionControl8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L716) | CongestionControl | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L750) | SelectedSource.Password | 待做 | — |
+| [txtPublicKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L765) | WgPublicKey | 待做 | — |
+| [txtPreSharedKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L781) | WgPresharedKey | 待做 | — |
+| [txtPath9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L797) | WgReserved | 待做 | — |
+| [txtRequestHost9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L813) | WgInterfaceAddress | 待做 | — |
+| [txtShortId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L829) | WgMtu | 待做 | — |
+| [txtDns](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L846) | WgDns | 待做 | — |
+| [txtId11](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L877) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtId12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L909) | SelectedSource.Username | 待做 | — |
+| [txtSecurity12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L924) | SelectedSource.Password | 待做 | — |
+| [togNaiveQuic12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L944) | NaiveQuic | 待做 | — |
+| [cmbCongestionControl12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L948) | 擁塞控制算法 | 待做 | — |
+| [txtInsecureConcurrency12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L964) | InsecureConcurrency | 待做 | — |
+| [togUotEnabled12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L980) | Uot | 待做 | — |
+| [txtId14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1012) | SelectedSource.Username | 待做 | — |
+| [txtSecurity14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1027) | SelectedSource.Password | 待做 | — |
+| [txtPath14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1042) | MasquePath | 待做 | — |
+| [txtHeaders14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1057) | MasqueHeaders | 待做 | — |
+| [txtWarpPrivateKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1097) | WarpPrivateKey | 待做 | — |
+| [txtWarpPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1107) | WarpPublicKey | 待做 | — |
+| [txtWarpAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1117) | WarpAddress | 待做 | — |
+| [cmbNetwork](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1159) | Network | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [cmbHeaderTypeRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1192) | RawHeaderType | 待做 | — |
+| [txtRequestHostRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1220) | Host | 待做 | — |
+| [txtPathRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1234) | Path | 待做 | — |
+| [cmbHeaderTypeXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1262) | XhttpMode | 待做 | — |
+| [txtRequestHostXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1276) | Host | 待做 | — |
+| [txtPathXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1290) | Path | 待做 | — |
+| [txtExtraXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1305) | 原始 JSON，格式： { XHTTPObject } | 待做 | — |
+| [cmbProviderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1343) | XdriveProvider | 待做 | — |
+| [cmbServiceXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1357) | XdriveService | 待做 | — |
+| [txtRemoteFolderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1371) | XdriveRemoteFolder | 待做 | — |
+| [txtSecretsXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1385) | XdriveSecrets | 待做 | — |
+| [txtEndpointXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1399) | XdriveS3Endpoint | 待做 | — |
+| [txtBucketXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1413) | XdriveS3Bucket | 待做 | — |
+| [txtRegionXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1427) | XdriveS3Region | 待做 | — |
+| [togPathStyleXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1441) | XdriveS3PathStyle | 待做 | — |
+| [txtExtraXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1455) | 原始 JSON，格式： { XdriveObject } | 待做 | — |
+| [cmbHeaderTypeKcp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1487) | KcpHeaderType | 待做 | — |
+| [txtKcpMtu](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1502) | KcpMtu | 待做 | — |
+| [txtKcpSeed](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1517) | KcpSeed | 待做 | — |
+| [cmbHeaderTypeGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1544) | GrpcMode | 待做 | — |
+| [txtRequestHostGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1558) | GrpcAuthority | 待做 | — |
+| [txtPathGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1572) | GrpcServiceName | 待做 | — |
+| [txtRequestHostWs](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1597) | Host | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtPathWs](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1611) | Path | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtRequestHostHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1636) | Host | 待做 | — |
+| [txtPathHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1650) | Path | 待做 | — |
+| [txtFinalmask](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1681) | SelectedSource.Finalmask | 待做 | — |
+| [cmbStreamSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1721) | SelectedSource.StreamSecurity | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [txtSNI](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1756) | SelectedSource.Sni | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbFingerprint](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1772) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbAlpn](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1788) | SelectedSource.Alpn | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [togAllowInsecure](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1804) | AllowInsecure | 待做 | — |
+| [txtEchConfigList](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1818) | SelectedSource.EchConfigList | 待做 | — |
+| [txtVerifyPeerCertByName](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1834) | SelectedSource.VerifyPeerCertByName | 待做 | — |
+| [btnFetchCert](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1874) | 獲取憑證 | 待做 | — |
+| [btnFetchCertChain](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1879) | 獲取憑證鏈 | 待做 | — |
+| [txtCertSha256Pinning](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1894) | CertSha | 待做 | — |
+| [txtCert](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1907) | Cert | 待做 | — |
+| [txtSNI2](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1946) | SelectedSource.Sni | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbFingerprint2](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1962) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1978) | SelectedSource.PublicKey | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtShortId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1994) | SelectedSource.ShortId | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [txtSpiderX](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L2010) | SelectedSource.SpiderX | 待做 | — |
+| [txtMldsa65Verify](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L2026) | SelectedSource.Mldsa65Verify | 待做 | — |
+
+### [BackupAndRestoreView.xaml](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [txtMsg](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L26) | OperationMsg | 待做 | — |
+| [txtWebDavUrl](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L149) | SelectedSource.Url | 待做 | — |
+| [txtWebDavUserName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L166) | SelectedSource.UserName | 待做 | — |
+| [txtWebDavPassword](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L182) | SelectedSource.Password | 待做 | — |
+| [txtWebDavDirName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L198) | SelectedSource.DirName | 待做 | — |
+
+### [CheckUpdateView.xaml](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [togEnableUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L32) | EnableUpdateViaProxy | 待做 | — |
+| [btnCheckOnly](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L37) | 僅檢查 | 部分 | [版本檢查](compatibility.ps1) · 命令列檢查 |
+| [btnCheckUpdate](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L44) | 檢查並更新 | 部分 | [更新腳本](scripts/update-core.ps1) · 限兩個核心 |
+| [lstCheckUpdates](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L54) | CheckUpdateModels | 待做 | — |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L80) | ToggleButton | 待做 | — |
+| [IsCheckPreRelease](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L92) | ToggleButton | 待做 | — |
+
+### [ClashConnectionsView.xaml](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [txtHostFilter](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L24) | 主機過濾 | 待做 | — |
+| [btnConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L33) | 關閉所有連線 | 待做 | — |
+| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L43) | 自動調整列寬 | 待做 | — |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L58) | AutoRefresh | 待做 | — |
+| [lstConnections](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L64) | SelectedSource | 待做 | — |
+
+### [ClashProxiesView.xaml](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [cmbRulemode](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L35) | RuleModeSelected | 待做 | — |
+| [cmbSorting](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L52) | SortingSelected | 待做 | — |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L87) | AutoRefresh | 待做 | — |
+| [lstProxyGroups](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L93) | SelectedGroup | 待做 | — |
+| [lstProxyDetails](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L137) | SelectedDetail | 待做 | — |
+
+### [DNSSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L26) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L32) | 取消 | 待做 | — |
+| [txtBasicDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L64) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 待做 | — |
+| [cmbDirectDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L81) | DirectDNS | 待做 | — |
+| [cmbRemoteDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L105) | RemoteDNS | 部分 | [tools](src/desktop/tools.rs) · 網路政策單一 DNS |
+| [cmbBootstrapDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L129) | BootstrapDNS | 待做 | — |
+| [cmbDirectDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L153) | Strategy4Freedom | 待做 | — |
+| [cmbRemoteDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L177) | Strategy4Proxy | 待做 | — |
+| [cmbProxyDialDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L201) | Strategy4ProxyDial | 待做 | — |
+| [togParallelQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L225) | ParallelQuery | 待做 | — |
+| [togServeStale](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L239) | ServeStale | 待做 | — |
+| [togEnableHappyEyeballs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L253) | EnableHappyEyeballs | 待做 | — |
+| [txtAdvancedDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L291) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 待做 | — |
+| [togUseSystemHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L308) | UseSystemHosts | 待做 | — |
+| [togAddCommonHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L322) | AddCommonHosts | 待做 | — |
+| [togFakeIP](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L342) | FakeIP | 待做 | — |
+| [cmbFakeIPRange](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L347) | FakeIPRange | 待做 | — |
+| [togFakeIPv6](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L376) | FakeIPv6 | 待做 | — |
+| [cmbFakeIPv6Range](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L382) | FakeIPv6Range | 待做 | — |
+| [togBlockBindingQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L407) | BlockBindingQuery | 待做 | — |
+| [togBlockAAAAQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L429) | BlockAAAAQuery | 待做 | — |
+| [cmbDirectExpectedIPs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L451) | DirectExpectedIPs | 待做 | — |
+| [txtHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L476) | DNS 主機對應：（每行一組「網域名稱1 ip1 ip2」） | 待做 | — |
+| [togRayCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L507) | RayCustomDNSEnableCompatible | 待做 | — |
+| [btnImportDefConfig4V2rayCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L523) | 點擊匯入預設 DNS 設定 | 待做 | — |
+| [togUseSystemHostsCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L538) | UseSystemHostsCompatible | 待做 | — |
+| [cmbdomainStrategy4FreedomCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L550) | DomainStrategy4FreedomCompatible | 待做 | — |
+| [cmbdomainDNSAddressCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L563) | DomainDNSAddressCompatible | 待做 | — |
+| [txtnormalDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L579) | NormalDNSCompatible | 待做 | — |
+| [txttunDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L592) | Tun 模式設定 | 待做 | — |
+| [togSBCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L620) | SBCustomDNSEnableCompatible | 待做 | — |
+| [btnImportDefConfig4SingboxCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L636) | 點擊匯入預設 DNS 設定 | 待做 | — |
+| [cmbdomainStrategy4OutCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L651) | DomainStrategy4Freedom2Compatible | 待做 | — |
+| [cmbdomainDNSAddress2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L664) | DomainDNSAddress2Compatible | 待做 | — |
+| [txtnormalDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L680) | NormalDNS2Compatible | 待做 | — |
+| [txttunDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L693) | Tun 模式設定 | 待做 | — |
+
+### [FullConfigTemplateWindow.xaml](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L26) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L32) | 取消 | 待做 | — |
+| [rayFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L76) | EnableFullConfigTemplate4Ray | 待做 | — |
+| [togAddProxyProtocolOutboundOnly4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L90) | AddProxyOnly4Ray | 待做 | — |
+| [txtProxyDetour4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L102) | ProxyDetour4Ray | 待做 | — |
+| [rayFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L117) | FullConfigTemplate4Ray | 待做 | — |
+| [rayFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L130) | FullTunConfigTemplate4Ray | 待做 | — |
+| [sbFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L177) | EnableFullConfigTemplate4Singbox | 待做 | — |
+| [togAddProxyProtocolOutboundOnly4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L191) | AddProxyOnly4Singbox | 待做 | — |
+| [txtProxyDetour4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L203) | ProxyDetour4Singbox | 待做 | — |
+| [sbFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L218) | FullConfigTemplate4Singbox | 待做 | — |
+| [sbFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L231) | FullTunConfigTemplate4Singbox | 待做 | — |
+
+### [GlobalHotkeySettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnReset](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L26) | 重設 | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L32) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L38) | 取消 | 待做 | — |
+| [txtGlobalHotkey0](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L85) | TextBox | 待做 | — |
+| [txtGlobalHotkey1](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L102) | TextBox | 待做 | — |
+| [txtGlobalHotkey2](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L119) | TextBox | 待做 | — |
+| [txtGlobalHotkey3](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L135) | TextBox | 待做 | — |
+| [txtGlobalHotkey4](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L151) | TextBox | 待做 | — |
+
+### [MainWindow.xaml](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnNewUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L331) | 有更新 | 待做 | — |
+
+### [MsgView.xaml](../v2rayN/v2rayN.Windows/Views/MsgView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [cmbMsgFilter](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L23) | 過濾 (允許正則) | 待做 | — |
+| [btnCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L33) | 複製所有 | 待做 | — |
+| [btnClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L43) | 清除所有 | 待做 | — |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L58) | 自動重新整理 | 待做 | — |
+| [togScrollToEnd](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L69) | 自動滾動到末尾 | 待做 | — |
+| [txtMsg](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L76) | TextBox | 部分 | [view](src/desktop/view.rs) · 活動紀錄，未提供完整核心日誌 |
+
+### [OptionSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L33) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L39) | 取消 | 待做 | — |
+| [txtlocalPort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L92) | LocalPort | 待做 | — |
+| [togSecondLocalPortEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L115) | SecondLocalPortEnabled | 部分 | [tools](src/desktop/tools.rs) · 可切換 HTTP 入口 |
+| [togudpEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L129) | UdpEnabled | 待做 | — |
+| [togsniffingEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L143) | SniffingEnabled | 待做 | — |
+| [clbdestOverride](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L157) | ListBox | 待做 | — |
+| [togrouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L174) | RouteOnly | 待做 | — |
+| [togAllowLANConn](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L188) | AllowLANConn | 待做 | — |
+| [togNewPort4LAN](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L202) | NewPort4LAN | 待做 | — |
+| [txtuser](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L216) | User | 待做 | — |
+| [txtpass](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L231) | Pass | 待做 | — |
+| [toglogEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L246) | LogEnabled | 待做 | — |
+| [cmbloglevel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L260) | Loglevel | 待做 | — |
+| [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 待做 | — |
+| [cmbdefUserAgent](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L292) | DefUserAgent | 待做 | — |
+| [cmbmux4SboxProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L314) | Mux4SboxProtocol | 待做 | — |
+| [togenableCacheFile4Sbox](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L329) | EnableCacheFile4Sbox | 待做 | — |
+| [txtUpMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L349) | HyUpMbps | 待做 | — |
+| [txtDownMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L355) | HyDownMbps | 待做 | — |
+| [togenableFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L370) | EnableFragment | 待做 | — |
+| [cmbFragmentPackets](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L406) | FragmentPackets | 待做 | — |
+| [txtFragmentLengths](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L422) | FragmentLengths | 待做 | — |
+| [txtFragmentDelays](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L440) | FragmentDelays | 待做 | — |
+| [txtFragmentMaxSplit](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L458) | FragmentMaxSplit | 待做 | — |
+| [togenableFinalFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L478) | EnableFinalFragment | 待做 | — |
+| [txtbindInterface](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L500) | BindInterface | 待做 | — |
+| [txtsendThrough](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L524) | SendThrough | 待做 | — |
+| [txtmux4RayConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L574) | Mux4RayConcurrency | 待做 | — |
+| [txtmux4RayXudpConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L590) | Mux4RayXudpConcurrency | 待做 | — |
+| [cmbmux4RayXudpProxyUDP443](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L606) | Mux4RayXudpProxyUDP443 | 待做 | — |
+| [togAutoRun](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L657) | AutoRun | 待做 | — |
+| [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 待做 | — |
+| [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 待做 | — |
+| [togKeepOlderDedupl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L707) | KeepOlderDedupl | 待做 | — |
+| [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 待做 | — |
+| [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 待做 | — |
+| [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 待做 | — |
+| [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 待做 | — |
+| [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 待做 | — |
+| [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 待做 | — |
+| [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 待做 | — |
+| [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 待做 | — |
+| [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 待做 | — |
+| [txtautoUpdateInterval](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L871) | AutoUpdateInterval | 待做 | — |
+| [cmbGetFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L887) | GeoFileSourceUrl | 待做 | — |
+| [cmbSrsFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L911) | SrsFileSourceUrl | 待做 | — |
+| [cmbRoutingRulesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L935) | RoutingRulesSourceUrl | 待做 | — |
+| [cmbMixedConcurrencyCount](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L980) | MixedConcurrencyCount | 待做 | — |
+| [cmbSpeedTestTimeout](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L995) | SpeedTestTimeout | 待做 | — |
+| [cmbSpeedTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1010) | SpeedTestUrl | 待做 | — |
+| [cmbSpeedPingTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1026) | SpeedPingTestUrl | 待做 | — |
+| [cmbUdpTestTarget](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1042) | UdpTestTarget | 待做 | — |
+| [cmbIPAPIUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1058) | IPAPIUrl | 待做 | — |
+| [tognotProxyLocalAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1079) | NotProxyLocalAddress | 待做 | — |
+| [cmbsystemProxyAdvancedProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1091) | SystemProxyAdvancedProtocol | 待做 | — |
+| [txtCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1106) | CustomSystemProxyPacPath | 待做 | — |
+| [btnBrowseCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1114) | 瀏覽 | 待做 | — |
+| [txtsystemProxyExceptions](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1129) | SystemProxyExceptions | 待做 | — |
+| [togXrayRouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1174) | XrayRouteOnly | 待做 | — |
+| [togAutoRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1188) | TunAutoRoute | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
+| [togStrictRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1202) | TunStrictRoute | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
+| [cmbStack](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1216) | TunStack | 待做 | — |
+| [cmbMtu](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1232) | TunMtu | 待做 | — |
+| [cmbIcmpRoutingPolicy](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1249) | TunIcmpRouting | 待做 | — |
+| [togEnableIPv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1265) | TunEnableIPv6Address | 待做 | — |
+| [togEnableLegacyProtect](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1279) | TunEnableLegacyProtect | 待做 | — |
+| [txtRouteExcludeAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1302) | TunRouteExcludeAddress | 待做 | — |
+| [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
+| [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
+| [cmbDnsMode](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1362) | TunDnsMode | 待做 | — |
+| [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 待做 | — |
+| [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 待做 | — |
+| [cmbCoreType3](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1429) | CoreType3 | 待做 | — |
+| [cmbCoreType4](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1444) | CoreType4 | 待做 | — |
+| [cmbCoreType5](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1459) | CoreType5 | 待做 | — |
+| [cmbCoreType6](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1474) | CoreType6 | 待做 | — |
+| [cmbCoreType7](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1489) | CoreType7 | 待做 | — |
+| [cmbCoreType9](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1504) | CoreType9 | 待做 | — |
+| [cmbCoreType14](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1519) | CoreType14 | 待做 | — |
+
+### [ProfilesSelectWindow.xaml](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L31) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L37) | 取消 | 待做 | — |
+| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L48) | 訂閱分組 | 待做 | — |
+| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L62) | 自動調整列寬 | 待做 | — |
+| [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L72) | 過濾器，按 Enter 執行 | 待做 | — |
+| [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L83) | SelectedProfile | 待做 | — |
+
+### [ProfilesView.xaml](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 待做 | — |
+| [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 待做 | — |
+| [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 剪貼簿加入 HTTPS 來源 |
+| [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L60) | 過濾器，按 Enter 執行 | 已接上 | [actions](src/desktop/actions.rs) · 文字篩選 |
+| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 待做 | — |
+| [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 待做 | — |
+| [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 待做 | — |
+| [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 待做 | — |
+| [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 待做 | — |
+| [colIpInfo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L355) | IP 資訊 | 待做 | — |
+| [colTodayDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L362) | 今日下載 | 待做 | — |
+| [colTotalUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L368) | 總上傳 | 待做 | — |
+| [colTotalDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L374) | 總下載 | 待做 | — |
+
+### [QrcodeView.xaml](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [imgQrcode](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml#L25) | Image | 已接上 | [diagnostic](src/desktop/diagnostic.rs) · 分享 QR 碼 |
+| [txtContent](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml#L32) | TextBox | 待做 | — |
+
+### [RoutingRuleDetailsWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L44) | Remarks | 待做 | — |
+| [togEnabled](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L59) | Enabled | 待做 | — |
+| [cmbRuleType](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L73) | RuleType | 待做 | — |
+| [cmbOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L97) | OutboundTag | 部分 | [tools](src/desktop/tools.rs) · 僅網域直連及封鎖清單 |
+| [btnSelectProfile](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L113) | 選擇節點 | 待做 | — |
+| [txtPort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L132) | Port | 待做 | — |
+| [clbProtocol](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L156) | ListBox | 待做 | — |
+| [clbInboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L183) | ListBox | 待做 | — |
+| [cmbNetwork](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L206) | Network | 待做 | — |
+| [chkAutoSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L234) | AutoSort | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L238) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L244) | 取消 | 待做 | — |
+| [txtDomain](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L265) | Domain | 部分 | [tools](src/desktop/tools.rs) · 僅網域直連及封鎖清單 |
+| [txtIP](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L277) | IP | 待做 | — |
+| [txtProcess](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L289) | Process | 待做 | — |
+
+### [RoutingRuleSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L75) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L81) | 取消 | 待做 | — |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L116) | SelectedRouting.Remarks | 待做 | — |
+| [txtSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L133) | SelectedRouting.Sort | 待做 | — |
+| [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L153) | SelectedRouting.DomainStrategy | 待做 | — |
+| [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L163) | SelectedRouting.DomainStrategy4Singbox | 待做 | — |
+| [txtUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L177) | SelectedRouting.Url | 待做 | — |
+| [txtCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L195) | SelectedRouting.CustomIcon | 待做 | — |
+| [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 待做 | — |
+| [txtCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L224) | SelectedRouting.CustomRulesetPath4Singbox | 待做 | — |
+| [btnBrowseCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L234) | 瀏覽 | 待做 | — |
+| [cmbFinalOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L253) | FinalOutboundTag | 待做 | — |
+| [lstRules](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L270) | SelectedSource | 待做 | — |
+
+### [RoutingSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L76) | DomainStrategy | 待做 | — |
+| [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L95) | DomainStrategy4Singbox | 待做 | — |
+| [lstRoutings](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L106) | SelectedSource | 待做 | — |
+
+### [StatusBarView.xaml](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [txtSpeedProxyDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L27) | SpeedProxyDisplay | 待做 | — |
+| [txtSpeedDirectDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L32) | SpeedDirectDisplay | 待做 | — |
+| [txtInboundDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L43) | InboundDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
+| [txtInboundLanDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L45) | InboundLanDisplay | 待做 | — |
+| [togEnableTun](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L60) | 啟用 Tun | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |
+| [cmbSystemProxy](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L73) | 系統代理 | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
+| [cmbRoutings2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L87) | 路由 | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |
+| [txtRunningServerDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L99) | RunningServerDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
+| [txtRunningInfoDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L101) | RunningInfoDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
+
+### [SubEditWindow.xaml](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnSave](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L33) | 確定 | 待做 | — |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L39) | 取消 | 待做 | — |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L80) | SelectedSource.Remarks | 待做 | — |
+| [cmbSubItemType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L97) | SubItemType | 待做 | — |
+| [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools](src/desktop/tools.rs) · HTTPS 來源與固定更新週期 |
+| [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 待做 | — |
+| [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 待做 | — |
+| [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools](src/desktop/tools.rs) · HTTPS 來源與固定更新週期 |
+| [txtFilter](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L214) | 普通分組此處請留空 | 待做 | — |
+| [cmbConvertTarget](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L231) | 不需要轉換時請留空 | 待做 | — |
+| [txtUserAgent](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L246) | 普通分組此處請留空 | 待做 | — |
+| [cmbPreResolve](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L263) | 普通分組此處請留空 | 待做 | — |
+| [txtRequestHeaders](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L281) | SelectedSource.RequestHeaders | 待做 | — |
+| [txtSort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L303) | SelectedSource.Sort | 待做 | — |
+| [cmbCustomCoreType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L336) | CustomCoreType | 待做 | — |
+| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L351) | *自訂設定的 Socks 埠值，可留空；當設定此值後，將使用 Xray/sing-box (Tun) 額外啟動一個前置 Socks 服務，提供分流和速度顯示等功能 | 待做 | — |
+| [txtPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L369) | 請確保節點別名存在並且唯一 | 待做 | — |
+| [btnSelectPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L379) | 選擇節點 | 待做 | — |
+| [txtNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L395) | 請確保節點別名存在並且唯一 | 待做 | — |
+| [btnSelectNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L405) | 選擇節點 | 待做 | — |
+| [txtMemo](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L421) | SelectedSource.Memo | 待做 | — |
+
+### [SubscriptionWorkflowView.xaml](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [btnRun](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L25) | 運行工作流程 | 待做 | — |
+| [btnClose](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L31) | 關閉 | 待做 | — |
+| [subscriptionList](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L56) | IsBusy | 待做 | — |
+| [Remarks](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L64) | ToggleButton | 待做 | — |
+| [subscriptionOptions](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L101) | IsBusy | 待做 | — |
+| [chkUseProxy](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L113) | 通过代理更新 | 部分 | [tools](src/desktop/tools.rs) · 可經代理更新，無工作流 |
+| [chkAutoTest](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L128) | 更新後測試真連線延遲 | 待做 | — |
+| [chkAutoRemove](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L143) | 按測試結果移除無效 | 待做 | — |
+| [chkAutoSort](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L158) | 按測試結果排序 | 待做 | — |
+
+### [SubSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 待做 | — |
+
+### [ThemeSettingView.xaml](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml)
+
+| 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
+|---|---|---|---|
+| [cmbCurrentTheme](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L35) | CurrentTheme | 待做 | — |
+| [cmbSwatches](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L49) | SelectedSwatch | 待做 | — |
+| [cmbCurrentFontSize](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L64) | CurrentFontSize | 待做 | — |
+| [cmbCurrentLanguage](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L78) | CurrentLanguage | 待做 | — |

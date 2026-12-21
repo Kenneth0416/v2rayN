@@ -1,4 +1,12 @@
 pub mod database;
+mod links;
+pub use links::{share, sing_samples};
+fn sing_only(kind: i64) -> bool {
+    matches!(kind, 7 | 8 | 11)
+}
+fn supported(p: &Profile) -> bool {
+    p.kind == 4 || (outbound(p, false).is_ok() && (sing_only(p.kind) || outbound(p, true).is_ok()))
+}
 use crate::profile::Profile;
 use base64::{
     Engine,
@@ -45,7 +53,7 @@ pub fn parse(text: &str) -> Vec<Profile> {
         .map(str::trim)
         .filter(|l| l.len() <= 65536)
         .filter_map(link)
-        .filter(|p| outbound(p, true).is_ok() && outbound(p, false).is_ok())
+        .filter(supported)
         .take(20000)
         .collect()
 }
@@ -59,10 +67,17 @@ fn link(line: &str) -> Option<Profile> {
         "vless" => 5,
         "trojan" => 6,
         "ss" => 3,
+        "socks" | "socks5" => 4,
+        "hysteria2" | "hy2" => 7,
+        "tuic" => 8,
+        "anytls" => 11,
         _ => return None,
     };
     let mut legacy = None;
-    let url = if kind == 3 && !rest.split('#').next()?.contains('@') {
+    let url = if matches!(kind, 3 | 4)
+        && !rest.split('#').next()?.contains(':')
+        && !rest.split('#').next()?.contains('@')
+    {
         let (encoded, label) = rest.split_once('#').unwrap_or((rest, ""));
         let raw = plain(encoded.trim_end_matches('/'))?;
         let (auth, host) = raw.rsplit_once('@')?;
@@ -83,7 +98,9 @@ fn link(line: &str) -> Option<Profile> {
             "type" | "security" | "sni" | "flow" | "fp" | "pbk" | "sid" | "host" | "path"
             | "alpn" => {}
             "encryption" | "headerType" if v == "none" => continue,
-            "allowInsecure" if v == "0" || v == "false" => continue,
+            "congestion_control" if kind == 8 => {}
+            "obfs" | "obfs-password" if kind == 7 => {}
+            "insecure" | "allow_insecure" | "allowInsecure" if v == "0" || v == "false" => continue,
             "spx" if v == "/" => continue,
             _ => return None,
         }
@@ -94,24 +111,53 @@ fn link(line: &str) -> Option<Profile> {
     }
     let mut p = Profile::demo(kind);
     p.host = url.host_str()?.trim_matches(['[', ']']).to_string();
-    p.port = url.port()?.into();
+    p.port = url
+        .port()
+        .or_else(|| matches!(kind, 7 | 11).then_some(443))?
+        .into();
     p.name = unescape(url.fragment().unwrap_or(&p.host))?;
     p.network = args["type"].as_str().unwrap_or("tcp").to_owned();
     p.security = args["security"]
         .as_str()
-        .unwrap_or(if kind == 6 { "tls" } else { "none" })
+        .unwrap_or(if kind == 6 || sing_only(kind) {
+            "tls"
+        } else {
+            "none"
+        })
         .to_owned();
     p.sni = args["sni"].as_str().unwrap_or_default().to_owned();
     let user = unescape(url.username())?;
-    if kind == 3 {
+    if kind == 8 {
+        if let Some(pass) = url.password() {
+            p.user = user;
+            p.password = unescape(pass)?;
+        } else {
+            let (uuid, pass) = user.split_once(':')?;
+            p.user = uuid.into();
+            p.password = pass.into();
+        }
+    } else if kind == 3 || kind == 4 {
         let auth = if let Some(pair) = legacy {
             pair
         } else if let Some(pass) = url.password() {
             format!("{user}:{}", unescape(pass)?)
+        } else if kind == 4 && user.is_empty() {
+            ":".into()
+        } else if user.contains(':') {
+            user
         } else {
             plain(&user)?
         };
         let (method, pass) = auth.split_once(':')?;
+        if kind == 4 {
+            if !args.as_object()?.is_empty() || method.is_empty() != pass.is_empty() || p.port == 0
+            {
+                return None;
+            }
+            p.user = method.to_owned();
+            p.password = pass.to_owned();
+            return Some(p);
+        }
         args["method"] = json!(method);
         p.password = pass.to_owned();
     } else {
@@ -170,6 +216,9 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     }
     if matches!(p.kind, 1 | 5) && uuid::Uuid::parse_str(&p.password).is_err() {
         return Err("無效 UUID");
+    }
+    if sing_only(p.kind) {
+        return links::outbound_sing(p, xray);
     }
     let ws = p.network == "ws";
     if !matches!(p.network.as_str(), "" | "tcp" | "raw" | "ws") {
