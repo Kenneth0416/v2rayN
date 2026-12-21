@@ -183,6 +183,11 @@ impl Panel {
             .engine
             .configured(&self.rows[i], self.options.port(), &self.policy())?;
         self.apply_profile_options(i, &mut cfg)?;
+        if self.rows[i].kind != 2 {
+            self.options.apply_lan(&mut cfg, self.engine)?;
+        } else if self.options.lan_label().is_some() {
+            return Err("使用完整自訂設定時請關閉 LAN");
+        }
         self.options
             .traffic
             .configure(&mut cfg, self.engine, &self.rows[i])?;

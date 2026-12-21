@@ -1,4 +1,5 @@
 use super::*;
+mod lan;
 pub(super) mod usage;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -62,6 +63,8 @@ const PING: [&str; 4] = [
 #[serde(default)]
 pub(super) struct Settings {
     modes: bool,
+    interface: String,
+    send: String,
     history: bool,
     stats: bool,
     speed: bool,
@@ -106,6 +109,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             modes: false,
+            interface: String::new(),
+            send: String::new(),
             history: false,
             stats: false,
             speed: true,
@@ -174,6 +179,13 @@ impl Settings {
 
     fn valid(&self) -> bool {
         self.port > 0
+            && self.interface.len() <= 128
+            && !self.interface.chars().any(char::is_control)
+            && (self.send.is_empty()
+                || self
+                    .send
+                    .parse::<std::net::Ipv4Addr>()
+                    .is_ok_and(|v| !v.is_unspecified() && !v.is_multicast() && !v.is_broadcast()))
             && self.level < LOG_LEVEL.len()
             && self.dns_mode < TUN_DNS.len()
             && self.cert < CERT.len()
@@ -246,7 +258,10 @@ pub(super) struct Options {
     saved: Settings,
     draft: Settings,
     entry: String,
-    editing: bool,
+    lan: lan::Lan,
+    lan_draft: lan::Lan,
+    editing: &'static str,
+    confirm_clear: bool,
     pub show_usage: bool,
     fitted: Option<f32>,
     replace: bool,
@@ -270,7 +285,10 @@ impl Default for Options {
             entry: saved.port.to_string(),
             draft: saved.clone(),
             saved,
-            editing: false,
+            lan: Default::default(),
+            lan_draft: Default::default(),
+            editing: "",
+            confirm_clear: false,
             show_usage: false,
             fitted: None,
             replace: false,
@@ -280,6 +298,20 @@ impl Default for Options {
 impl Options {
     pub fn apply(&self, cfg: &mut serde_json::Value, engine: Engine) -> Result<(), &'static str> {
         apply_saved(&self.saved, cfg, engine)
+    }
+    pub fn apply_lan(
+        &self,
+        cfg: &mut serde_json::Value,
+        engine: Engine,
+    ) -> Result<(), &'static str> {
+        self.lan.apply(cfg, engine, self.port())
+    }
+    pub fn lan_label(&self) -> Option<String> {
+        self.lan
+            .endpoint(self.port())
+            .ok()
+            .flatten()
+            .map(|(ip, port)| format!("LAN {ip}:{port}"))
     }
     pub fn keep_older(&self) -> bool {
         self.saved.keep_older
@@ -306,14 +338,36 @@ impl Options {
         FONTS[self.saved.font]
     }
     fn edit(&mut self, key: &str, text: &str) {
+        let (field, max) = match self.editing {
+            "port" => (&mut self.entry, 5),
+            "lan-port" => (&mut self.lan_draft.port, 5),
+            "lan-ip" => (&mut self.lan_draft.address, 15),
+            "lan-user" => (&mut self.lan_draft.user, 128),
+            "lan-pass" => (&mut self.lan_draft.password, 128),
+            "interface" => (&mut self.draft.interface, 128),
+            "send" => (&mut self.draft.send, 15),
+            _ => return,
+        };
+        if text.is_empty() && !matches!(key, "backspace" | "delete") {
+            return;
+        }
+        let ok = match self.editing {
+            "port" | "lan-port" => text.bytes().all(|b| b.is_ascii_digit()),
+            "lan-ip" | "send" => text.bytes().all(|b| b.is_ascii_digit() || b == b'.'),
+            "interface" => !text.chars().any(char::is_control),
+            _ => text.bytes().all(|b| b.is_ascii_graphic()),
+        };
+        if !ok || text.len() + (if self.replace { 0 } else { field.len() }) > max {
+            return;
+        }
         if self.replace || key == "delete" {
-            self.entry.clear();
+            field.clear();
             self.replace = false;
         }
         if key == "backspace" {
-            self.entry.pop();
-        } else if self.entry.len() + text.len() <= 5 && text.bytes().all(|b| b.is_ascii_digit()) {
-            self.entry.push_str(text);
+            field.pop();
+        } else {
+            field.push_str(text)
         }
     }
 }
@@ -336,6 +390,7 @@ fn apply_saved(
     if matches!(engine, Engine::Sing) && d.cert != 0 {
         cfg["certificate"]["store"] = json!(CERT[d.cert]);
     }
+    lan::bind(d, cfg, engine);
     let mut tun = false;
     let ins = cfg["inbounds"].as_array_mut().ok_or("找不到核心入站設定")?;
     for input in ins {
@@ -501,9 +556,12 @@ fn apply_saved(
     }
     Ok(())
 }
-fn change(p: &mut Panel, id: &str) {
+fn change(p: &mut Panel, id: &'static str) {
     let o = &mut p.options;
-    o.editing = false;
+    if id != "clear-history" {
+        o.confirm_clear = false
+    }
+    o.editing = "";
     let d = &mut o.draft;
     if let Some(&(i, _, _)) = KINDS.iter().find(|(_, key, _)| *key == id) {
         d.cores[i] = (d.cores[i] + 1) % CORES.len();
@@ -516,6 +574,23 @@ fn change(p: &mut Panel, id: &str) {
         "icmp" => d.icmp = (d.icmp + 1) % ICMP.len(),
         "exclude" => d.exclude_private = !d.exclude_private,
         "modes" => d.modes = !d.modes,
+        "clear-history" => {
+            if p.session.is_some() {
+                p.status = "請先停止核心再清除用量".into();
+                o.confirm_clear = false;
+                return;
+            }
+            if !o.confirm_clear {
+                o.confirm_clear = true;
+                p.status = "再次點擊將永久清除所有本機用量統計".into();
+                return;
+            }
+            o.confirm_clear = false;
+            p.status = match usage::clear() {
+                Ok(()) => "用量統計已清除".into(),
+                Err(e) => e.into(),
+            }
+        }
         "history" => d.history = !d.history,
         "stats" => d.stats = !d.stats,
         "speed" => d.speed = !d.speed,
@@ -524,8 +599,10 @@ fn change(p: &mut Panel, id: &str) {
         "cert" => d.cert = (d.cert + 1) % CERT.len(),
         "dns_mode" => d.dns_mode = (d.dns_mode + 1) % TUN_DNS.len(),
         "cache" => d.cache = !d.cache,
-        "port" => {
-            o.editing = true;
+        "lan" => o.lan_draft.enabled = !o.lan_draft.enabled,
+        "separate" => o.lan_draft.separate = !o.lan_draft.separate,
+        "port" | "lan-ip" | "lan-port" | "lan-user" | "lan-pass" | "interface" | "send" => {
+            o.editing = id;
             o.replace = true
         }
         "ua" => d.ua = (d.ua + 1) % AGENTS.len(),
@@ -563,11 +640,13 @@ fn change(p: &mut Panel, id: &str) {
         "download" => d.download = (d.download + 1) % DOWNLOAD.len(),
         "ping" => d.ping = (d.ping + 1) % PING.len(),
         "defaults" => {
+            o.lan_draft = Default::default();
             *d = Settings::default();
             o.entry = d.port.to_string();
             p.status = "已載入預設值，按儲存套用".into()
         }
         "cancel" => {
+            o.lan_draft = o.lan.clone();
             *d = o.saved.clone();
             o.entry = d.port.to_string();
             p.status = "已取消設定變更".into()
@@ -586,12 +665,20 @@ fn change(p: &mut Panel, id: &str) {
                 return;
             }
             let o = &mut p.options;
+            if let Err(err) = o.lan_draft.endpoint(port) {
+                p.status = err.into();
+                return;
+            }
             o.draft.port = port;
             match path()
                 .ok_or("無法定位設定目錄")
                 .and_then(|file| persist(&file, &o.draft))
             {
                 Ok(()) => {
+                    if !o.lan_draft.enabled {
+                        o.lan_draft = Default::default()
+                    }
+                    o.lan = o.lan_draft.clone();
                     o.fitted = None;
                     if o.draft.history && !o.saved.history {
                         usage::load()
@@ -616,15 +703,18 @@ pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel
     match k.key.as_str() {
         "enter" => change(p, "save"),
         "escape" => change(p, "cancel"),
-        "a" if k.modifiers.control && p.options.editing => p.options.replace = true,
-        "v" if k.modifiers.control && p.options.editing => {
+        "a" if k.modifiers.control && !p.options.editing.is_empty() => p.options.replace = true,
+        "v" if k.modifiers.control && !p.options.editing.is_empty() => {
             if let Some(s) = cx.read_from_clipboard().and_then(|c| c.text()) {
                 p.options.edit("paste", s.trim())
             }
         }
-        key if p.options.editing && !k.modifiers.control => {
-            p.options.edit(key, if key.len() == 1 { key } else { "" })
-        }
+        key if !p.options.editing.is_empty() && !k.modifiers.control => p.options.edit(
+            key,
+            k.key_char
+                .as_deref()
+                .unwrap_or(if key.len() == 1 { key } else { "" }),
+        ),
         _ => {}
     }
     cx.notify()
@@ -655,12 +745,18 @@ fn button(
 pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static {
     let o = &p.options;
     let d = &o.draft;
+    let val = |id: &str, text: &str| {
+        if o.editing == id {
+            format!("{text}│")
+        } else if text.is_empty() {
+            "未設定".to_owned()
+        } else {
+            text.to_owned()
+        }
+    };
+    let lan = &o.lan_draft;
     let mut fields = vec![
-        (
-            "port",
-            "本機 SOCKS5 連接埠",
-            format!("{}{}", o.entry, if o.editing { "│" } else { "" }),
-        ),
+        ("port", "本機 SOCKS5 連接埠", val("port", &o.entry)),
         ("layout", "主視窗排列", LAYOUTS[d.layout as usize].into()),
         ("font", "顯示字型", FONTS[d.font].into()),
         ("autofit", "自動調整節點位址欄", on(d.autofit)),
@@ -680,7 +776,31 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             }
             .into(),
         ),
+        (
+            "lan",
+            "本次開啟 LAN SOCKS5（帳密明文傳輸）",
+            on(lan.enabled),
+        ),
+        ("lan-ip", "本機私有 IPv4", val("lan-ip", &lan.address)),
+        ("separate", "LAN 使用不同連接埠", on(lan.separate)),
+        ("lan-port", "獨立 LAN 連接埠", val("lan-port", &lan.port)),
+        (
+            "lan-user",
+            "LAN 帳號（英數符號）",
+            val("lan-user", &lan.user),
+        ),
+        (
+            "lan-pass",
+            "LAN 獨立密碼（12–128 英數符號）",
+            val("lan-pass", &"•".repeat(lan.password.len())),
+        ),
         ("cache", "sing-box 啟用快取檔案", on(d.cache)),
+        (
+            "interface",
+            "代理出站網路介面名稱",
+            val("interface", &d.interface),
+        ),
+        ("send", "代理出站來源 IPv4", val("send", &d.send)),
         (
             "stats",
             "sing-box 工作階段統計（啟用本機認證 API）",
@@ -695,6 +815,16 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             "history",
             "依節點儲存本機用量（含分流直連，需統計）",
             on(d.history),
+        ),
+        (
+            "clear-history",
+            "本機所有節點的用量記錄",
+            if o.confirm_clear {
+                "確認永久清除"
+            } else {
+                "清除統計"
+            }
+            .into(),
         ),
         ("speed", "顯示即時速率（需啟用統計）", on(d.speed)),
         (
@@ -776,7 +906,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         .flex_1()
         .min_h_0()
         .gap_3()
-        .child("點擊選項切換，連接埠可直接輸入數字。Enter 儲存，Esc 取消。")
+        .child("點擊欄位可輸入或貼上，Delete 清空，Enter 儲存，Esc 取消。")
         .child(
             div()
                 .id("options-scroll")
@@ -787,6 +917,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                 .children(fields.into_iter().map(|(id, title, value)| {
                     let section = match id {
                         "port" => Some("一般與顯示"),
+                        "lan" => Some("區域網路 · 僅限可信網路，帳密不寫入設定檔"),
                         "cache" => Some("核心與傳輸"),
                         "stack" => Some("TUN 虛擬網路介面"),
                         "ua" => Some("多路複用與標頭"),
@@ -808,7 +939,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                                 .py_2()
                                 .gap_2()
                                 .child(div().min_w(px(98.)).child(title))
-                                .child(button(id, value, id == "port" && o.editing, cx)),
+                                .child(button(id, value, id == o.editing, cx)),
                         )
                 })),
         )
@@ -1228,7 +1359,10 @@ mod tests {
             saved: Settings::default(),
             draft: Settings::default(),
             entry: String::new(),
-            editing: false,
+            lan: Default::default(),
+            lan_draft: Default::default(),
+            editing: "",
+            confirm_clear: false,
             show_usage: false,
             fitted: None,
             replace: false,

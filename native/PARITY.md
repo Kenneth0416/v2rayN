@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 37 | 88 | 18 | 143 |
-| 設定與操作 | 86 | 218 | 78 | 382 |
+| 選單 | 37 | 89 | 17 | 143 |
+| 設定與操作 | 86 | 225 | 71 | 382 |
 
 ## 快捷鍵
 
@@ -187,7 +187,7 @@
 | [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 五組自訂熱鍵，本次執行有效 |
 | [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 待做 | — |
 | [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 待做 | — |
-| [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 待做 | — |
+| [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 部分 | [options](src/desktop/options.rs) · 常用設定中可二次確認清除本機節點用量 |
 | [menuRegionalPresets](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L228) | 區域預置設定 | 待做 | — |
 | [menuRegionalPresetsDefault](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L229) | 預設區域 | 待做 | — |
 | [menuRegionalPresetsRussia](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L233) | 俄羅斯 | 待做 | — |
@@ -593,10 +593,10 @@
 | [togsniffingEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L143) | SniffingEnabled | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
 | [clbdestOverride](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L157) | ListBox | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
 | [togrouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L174) | RouteOnly | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
-| [togAllowLANConn](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L188) | AllowLANConn | 待做 | — |
-| [togNewPort4LAN](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L202) | NewPort4LAN | 待做 | — |
-| [txtuser](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L216) | User | 待做 | — |
-| [txtpass](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L231) | Pass | 待做 | — |
+| [togAllowLANConn](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L188) | AllowLANConn | 部分 | [options/lan](src/desktop/options/lan.rs) · 需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化 |
+| [togNewPort4LAN](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L202) | NewPort4LAN | 部分 | [options/lan](src/desktop/options/lan.rs) · 需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化 |
+| [txtuser](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L216) | User | 部分 | [options/lan](src/desktop/options/lan.rs) · 需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化 |
+| [txtpass](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L231) | Pass | 部分 | [options/lan](src/desktop/options/lan.rs) · 需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化 |
 | [toglogEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L246) | LogEnabled | 部分 | [options](src/desktop/options.rs) · 核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用 |
 | [cmbloglevel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L260) | Loglevel | 部分 | [options](src/desktop/options.rs) · 核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用 |
 | [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 部分 | [options](src/desktop/options.rs) · 套用至未指定指紋的支援 TLS 節點 |
@@ -611,8 +611,8 @@
 | [txtFragmentDelays](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L440) | FragmentDelays | 待做 | — |
 | [txtFragmentMaxSplit](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L458) | FragmentMaxSplit | 待做 | — |
 | [togenableFinalFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L478) | EnableFinalFragment | 待做 | — |
-| [txtbindInterface](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L500) | BindInterface | 待做 | — |
-| [txtsendThrough](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L524) | SendThrough | 待做 | — |
+| [txtbindInterface](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L500) | BindInterface | 部分 | [options/lan](src/desktop/options/lan.rs) · 設定主要代理出站介面與 IPv4 來源，未套用到所有群組 |
+| [txtsendThrough](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L524) | SendThrough | 部分 | [options/lan](src/desktop/options/lan.rs) · 設定主要代理出站介面與 IPv4 來源，未套用到所有群組 |
 | [txtmux4RayConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L574) | Mux4RayConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [txtmux4RayXudpConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L590) | Mux4RayXudpConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [cmbmux4RayXudpProxyUDP443](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L606) | Mux4RayXudpProxyUDP443 | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
@@ -755,7 +755,7 @@
 | [txtSpeedProxyDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L27) | SpeedProxyDisplay | 待做 | — |
 | [txtSpeedDirectDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L32) | SpeedDirectDisplay | 待做 | — |
 | [txtInboundDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L43) | InboundDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
-| [txtInboundLanDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L45) | InboundLanDisplay | 待做 | — |
+| [txtInboundLanDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L45) | InboundLanDisplay | 部分 | [options](src/desktop/options.rs) · 本次啟用後顯示 LAN 入口 |
 | [togEnableTun](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L60) | 啟用 Tun | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |
 | [cmbSystemProxy](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L73) | 系統代理 | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
 | [cmbRoutings2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L87) | 路由 | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |

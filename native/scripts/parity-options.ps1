@@ -20,3 +20,7 @@ Mark OptionSettingWindow 'togEnableDragDropSort' options 'fn sortable' '停止�
 Mark OptionSettingWindow 'togEnableAutoAdjustMainLvColWidth' options 'fn measure_width' '依篩選結果前 500 筆調整位址欄寬'
 Mark ProfilesView 'btnAutofitColumnWidth' options 'fn fit_header' '點擊位址欄標題切換自適應寬度'
 Mark ProfilesView 'colTodayUp colTodayDown colTotalUp colTotalDown' 'options/usage' 'fn record' '需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒'
+Mark MainWindow 'menuClearServerStatistics' options 'clear-history' '常用設定中可二次確認清除本機節點用量'
+Mark OptionSettingWindow 'togAllowLANConn togNewPort4LAN txtuser txtpass' 'options/lan' 'fn endpoint' '需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化'
+Mark OptionSettingWindow 'txtbindInterface txtsendThrough' 'options/lan' 'fn bind' '設定主要代理出站介面與 IPv4 來源，未套用到所有群組'
+Mark StatusBarView 'txtInboundLanDisplay' options 'lan_label' '本次啟用後顯示 LAN 入口'

@@ -35,6 +35,13 @@ pub(super) fn load() {
         *cache().write().unwrap() = data
     }
 }
+pub(super) fn clear() -> Result<(), &'static str> {
+    let db = open().ok_or("找不到用量資料庫")?;
+    db.execute("DELETE FROM usage", [])
+        .map_err(|_| "清除統計失敗")?;
+    cache().write().unwrap().clear();
+    Ok(())
+}
 fn record(db: &Connection, key: &str, up: u64, down: u64) -> rusqlite::Result<Counters> {
     db.query_row(
         "INSERT INTO usage VALUES(?1,date('now','localtime'),?2,?3,?2,?3)

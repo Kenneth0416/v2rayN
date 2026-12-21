@@ -519,6 +519,7 @@ impl Render for Panel {
                 false,
                 cx,
             ))
+            .when_some(self.options.lan_label(), |r, text| r.child(hint(text)))
             .when_some(self.options.traffic.label(), |row, text| {
                 row.child(hint(text))
             })
