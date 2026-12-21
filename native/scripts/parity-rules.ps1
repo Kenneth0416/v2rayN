@@ -20,3 +20,4 @@ Mark RoutingRuleDetailsWindow 'clbInboundTag' rules 'in-socks' '支援 SOCKS、H
 Mark RoutingRuleDetailsWindow 'txtProcess' rules '程序名稱' '支援 sing-box 精確程序名稱'
 Mark DNSSettingWindow 'togUseSystemHosts togAddCommonHosts' rules 'system-hosts' '僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先' $true
 Mark DNSSettingWindow 'togFakeIP cmbFakeIPRange togFakeIPv6 cmbFakeIPv6Range' rules 'fake-range6' 'sing-box TUN 限上游預設網段，使用上游排除清單'
+Mark RoutingRuleSettingWindow 'txtUrl menuImportRulesFromUrl' rules 'fetch-rules' '本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加'

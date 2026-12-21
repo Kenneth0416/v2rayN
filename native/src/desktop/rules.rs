@@ -1,4 +1,5 @@
 mod library;
+mod remote;
 use super::Panel;
 use gpui::{ClipboardItem, Context, Div, KeyDownEvent, div, prelude::*, px, rgb};
 use serde_json::{Value, json};
@@ -7,6 +8,8 @@ type Result<T> = std::result::Result<T, &'static str>;
 #[derive(Default)]
 pub struct Rules {
     library: library::Library,
+    remote: remote::Remote,
+    incoming: Vec<Value>,
     rows: Vec<Value>,
     selected: BTreeSet<usize>,
     editing: Option<Value>,
@@ -68,6 +71,9 @@ fn validate(v: &Value) -> Result<()> {
     if !active.is_object() {
         return Err("需要 JSON 規則物件");
     }
+    if !v["enabled"].is_null() && !v["enabled"].is_boolean() {
+        return Err("enabled 必須為布林值");
+    }
     active["enabled"] = json!(true);
     crate::network::convert(&active, false)?;
     if active["process"].as_array().is_none_or(Vec::is_empty) {
@@ -91,6 +97,9 @@ fn import(raw: &str) -> Result<Vec<Value>> {
 }
 impl Rules {
     fn text(&self, k: &str) -> String {
+        if k == "source-url" {
+            return self.remote.url.clone();
+        }
         if k == "bundle-name" {
             return self.library.name.clone();
         }
@@ -113,6 +122,10 @@ impl Rules {
             .unwrap_or_else(|| v[k].as_str().unwrap_or("").into())
     }
     fn set(&mut self, s: String) {
+        if self.field == "source-url" {
+            self.remote.url = s;
+            return;
+        }
         if self.field == "bundle-name" {
             self.library.name = s;
             return;
@@ -160,6 +173,24 @@ impl Rules {
         }
         self.editing = None;
         self.field = "";
+        Ok(())
+    }
+    fn merge(&mut self, replace: bool) -> Result<()> {
+        if self.incoming.is_empty() {
+            return Err("尚無規則");
+        }
+        let first = if replace { 0 } else { self.rows.len() };
+        if first + self.incoming.len() > 4096 {
+            return Err("規則筆數超限");
+        }
+        if replace {
+            self.rows.clear()
+        }
+        for mut v in self.incoming.drain(..) {
+            v["id"] = json!(uuid::Uuid::new_v4().simple().to_string());
+            self.rows.push(v)
+        }
+        self.selected = (first..self.rows.len()).collect();
         Ok(())
     }
     fn shift(&mut self, k: &str) {
@@ -350,6 +381,20 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             ));
             p.status = "已複製選取的規則".into()
         }
+        "from-url" => {
+            s.remote.visible = true;
+            s.field = "source-url"
+        }
+        "fetch-rules" => remote::start(s, cx)?,
+        "import-cancel" => {
+            s.remote = remote::Remote::default();
+            s.incoming.clear();
+            s.field = ""
+        }
+        "append-import" | "replace-import" => {
+            s.merge(k == "replace-import")?;
+            p.status = "已更新路由草稿，請確認後套用".into()
+        }
         "paste" | "file" => {
             let raw = if k == "file" {
                 let Some(path) = rfd::FileDialog::new()
@@ -369,13 +414,8 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                     .and_then(|v| v.text())
                     .ok_or("剪貼簿沒有文字")?
             };
-            let list = import(&raw)?;
-            if s.rows.len() + list.len() > 4096 {
-                return Err("規則筆數超限");
-            }
-            s.rows.extend(list);
+            s.incoming = import(&raw)?;
             s.field = "";
-            p.status = "已加入規則草稿，請套用".into()
         }
         "commit" => s.commit()?,
         "close" => {
@@ -431,7 +471,15 @@ pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     let k = &ev.keystroke;
     let name = k.key.as_str();
     if name == "escape" {
-        dispatch(p, "close", cx);
+        dispatch(
+            p,
+            if p.rules.remote.visible || !p.rules.incoming.is_empty() {
+                "import-cancel"
+            } else {
+                "close"
+            },
+            cx,
+        );
         return;
     }
     if !p.rules.field.is_empty() {
@@ -466,6 +514,9 @@ pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
             p.rules.set(val)
         }
         cx.notify();
+        return;
+    }
+    if p.rules.remote.visible || !p.rules.incoming.is_empty() {
         return;
     }
     if p.rules.editing.is_some() {
@@ -540,6 +591,48 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
         .flex()
         .flex_col()
         .gap_3();
+    if !s.incoming.is_empty() {
+        return view
+            .child(format!(
+                "匯入 {} 條規則   ·   目前草稿有 {} 條",
+                s.incoming.len(),
+                s.rows.len()
+            ))
+            .child(
+                div()
+                    .id("rule-preview")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .children(
+                        s.incoming
+                            .iter()
+                            .map(|v| div().py_1().truncate().child(v.to_string())),
+                    ),
+            )
+            .child(
+                row()
+                    .child(button(cx, "append-import", "附加到草稿", true))
+                    .child(b("replace-import", "取代草稿"))
+                    .child(b("import-cancel", "取消")),
+            );
+    }
+    if s.remote.visible {
+        if s.remote.pending.is_some() {
+            return view
+                .child("下載中，最多等候 20 秒。離開後會捨棄下載結果。")
+                .child(b("import-cancel", "捨棄結果並返回"));
+        }
+        return view
+            .child("由 HTTPS 匯入規則")
+            .child(field("source-url", "來源網址"))
+            .child("Ctrl+V 貼上。直接連線，不跟隨重新導向，不儲存網址。")
+            .child("僅接受 4 MiB 以內的 v2rayN JSON 規則陣列。")
+            .child(
+                row()
+                    .child(button(cx, "fetch-rules", "下載並預覽", true))
+                    .child(b("import-cancel", "返回")),
+            );
+    }
     if let Some(v) = &s.editing {
         let chosen = |key: &str, name: &str| {
             v[key]
@@ -739,7 +832,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .child(field("dns", "DNS IP").flex_1())
             .child(b("dns-options", "進階 DNS")),
     )
-    .child(strategy_row())
+    .child(strategy_row().child(b("from-url", "從網址匯入")))
     .child("優先順序由上至下，先於簡易網域規則。Ctrl 點選多筆，雙擊編輯。")
     .child(
         div()
@@ -820,6 +913,26 @@ mod tests {
         assert_eq!(r.rows[0]["network"], "tcp");
         r.shift("b");
         assert_eq!(r.rows[2]["port"], "443");
+        assert!(import(r#"[{"outboundTag":"direct","enabled":"false","network":"tcp"}]"#).is_err());
         assert!(import(r#"[{"outboundTag":"direct","process":["*.exe"]}]"#).is_err())
     }
+}
+
+#[test]
+fn preview_append_replace() {
+    let row = json!({"network":"tcp","outboundTag":"proxy"});
+    let mut s = Rules {
+        rows: vec![row.clone()],
+        incoming: vec![row.clone()],
+        ..Default::default()
+    };
+    s.merge(false).unwrap();
+    assert_eq!(s.selected, [1].into());
+    assert!(s.rows[1]["id"].is_string());
+    s.incoming = vec![row; 4096];
+    assert!(s.merge(false).is_err());
+    assert_eq!(s.rows.len(), 2);
+    s.merge(true).unwrap();
+    assert_eq!(s.rows.len(), 4096);
+    assert_ne!(s.rows[0]["id"], s.rows[1]["id"]);
 }

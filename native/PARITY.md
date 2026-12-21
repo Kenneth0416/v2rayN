@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 10 | 2 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 37 | 77 | 29 | 143 |
-| 設定與操作 | 83 | 157 | 142 | 382 |
+| 選單 | 37 | 78 | 28 | 143 |
+| 設定與操作 | 83 | 158 | 141 | 382 |
 
 ## 快捷鍵
 
@@ -258,7 +258,7 @@
 | [menuRuleAdd](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L28) | RuleAddCmd | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
 | [menuImportRulesFromFile](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L38) | ImportRulesFromFileCmd | 部分 | [rules](src/desktop/rules.rs) · 支援 JSON 陣列的網域、IP、連接埠與網路條件，其他條件拒絕 |
 | [menuImportRulesFromClipboard](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L48) | ImportRulesFromClipboardCmd | 部分 | [rules](src/desktop/rules.rs) · 支援 JSON 陣列的網域、IP、連接埠與網路條件，其他條件拒絕 |
-| [menuImportRulesFromUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L58) | ImportRulesFromUrlCmd | 待做 | — |
+| [menuImportRulesFromUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L58) | ImportRulesFromUrlCmd | 部分 | [rules](src/desktop/rules.rs) · 本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加 |
 | [menuRuleAdd2](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L284) | 新增規則 | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
 | [menuRuleRemove](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L288) | 移除所選規則 · Back | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
 | [menuRuleSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L293) | 全選 · Ctrl+A | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
@@ -732,7 +732,7 @@
 | [txtSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L133) | SelectedRouting.Sort | 已接上 | [rules](src/desktop/rules.rs) · 本機規則集名稱及排序 |
 | [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L153) | SelectedRouting.DomainStrategy | 部分 | [rules](src/desktop/rules.rs) · 具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS |
 | [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L163) | SelectedRouting.DomainStrategy4Singbox | 部分 | [rules](src/desktop/rules.rs) · 具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS |
-| [txtUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L177) | SelectedRouting.Url | 待做 | — |
+| [txtUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L177) | SelectedRouting.Url | 部分 | [rules](src/desktop/rules.rs) · 本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加 |
 | [txtCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L195) | SelectedRouting.CustomIcon | 待做 | — |
 | [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 待做 | — |
 | [txtCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L224) | SelectedRouting.CustomRulesetPath4Singbox | 待做 | — |
