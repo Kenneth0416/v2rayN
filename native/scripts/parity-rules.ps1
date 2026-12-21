@@ -12,3 +12,6 @@ Mark RoutingSettingWindow 'menuRoutingAdvancedAdd2 menuRoutingAdvancedAdd menuRo
 Mark RoutingSettingWindow 'menuRoutingAdvancedSetDefault enter' rules 'sets-use' '設為本次活動規則，未跨重啟自動啟用'
 Mark RoutingSettingWindow 'menuRoutingAdvancedImportRules menuRoutingAdvancedImportRules2' rules 'sets-import' '內建三種基本出口範本，未支援遠端規則集'
 Mark RoutingRuleSettingWindow 'txtRemarks txtSort' rules 'bundle-sort' '本機規則集名稱及排序' $true
+Mark RoutingRuleDetailsWindow 'chkAutoSort' rules 'autosort' '儲存時排序與去除重複網域和 IP' $true
+Mark RoutingSettingWindow 'cmbdomainStrategy cmbdomainStrategy4Singbox' rules 'domain-mode' '可編輯本次策略，sing-box 主動解析須指定 DNS'
+Mark RoutingRuleSettingWindow 'cmbdomainStrategy cmbdomainStrategy4Singbox' rules 'resolve-mode' '具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS'

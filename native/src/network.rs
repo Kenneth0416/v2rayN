@@ -6,7 +6,7 @@ use std::net::IpAddr;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub fn sample() -> Value {
-    json!({"dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
+    json!({"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
 }
 
 fn domains(list: Option<&Value>) -> Result<Vec<String>> {
@@ -47,7 +47,9 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
     if obj.keys().any(|k| {
         !matches!(
             k.as_str(),
-            "dns_strategy"
+            "domain_strategy"
+                | "resolve_strategy"
+                | "dns_strategy"
                 | "dns_tcp"
                 | "hosts"
                 | "block_aaaa"
@@ -80,6 +82,19 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
     };
     if tun && (xray || dns.is_none()) {
         return Err("TUN 僅支援 sing-box 且需指定 DNS");
+    }
+    let domain_strategy = match obj.get("domain_strategy").map(Value::as_str) {
+        None => "AsIs",
+        Some(Some(v @ ("AsIs" | "IPIfNonMatch" | "IPOnDemand"))) => v,
+        _ => return Err("無效的網域路由策略"),
+    };
+    let resolve_strategy = match obj.get("resolve_strategy").map(Value::as_str) {
+        None => "auto",
+        Some(Some(v @ ("auto" | "ipv4_only" | "ipv6_only" | "prefer_ipv4" | "prefer_ipv6"))) => v,
+        _ => return Err("無效的 sing-box 解析策略"),
+    };
+    if domain_strategy != "AsIs" && dns.is_none() && !xray {
+        return Err("sing-box 網域解析策略需要指定 DNS IP");
     }
     let block = domains(obj.get("block"))?;
     let direct = domains(obj.get("direct"))?;
@@ -184,7 +199,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 rules.push(json!({"type":"field","network":"tcp,udp","outboundTag":final_tag}));
             }
             if !rules.is_empty() {
-                next["routing"] = json!({"rules":rules});
+                next["routing"] = json!({"rules":rules,"domainStrategy":domain_strategy});
             }
         } else {
             let mut route = json!({"final":"proxy"});
@@ -196,6 +211,22 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 route["auto_detect_interface"] = json!(true);
                 rules.push(json!({"port":53,"action":"hijack-dns"}));
                 rules.push(json!({"action":"sniff"}));
+            }
+            let mut resolve = json!({"action":"resolve"});
+            if resolve_strategy != "auto" {
+                resolve["strategy"] = json!(resolve_strategy)
+            }
+            let mut retry = vec![];
+            if domain_strategy == "IPOnDemand" {
+                rules.push(resolve);
+            } else if domain_strategy == "IPIfNonMatch" {
+                retry.push(resolve);
+                retry.extend(
+                    translated
+                        .iter()
+                        .filter(|v| v.get("ip_cidr").is_some())
+                        .cloned(),
+                );
             }
             rules.extend(translated);
             if !block.is_empty() {
@@ -210,6 +241,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                     .unwrap()
                     .push(json!({"type":"direct","tag":"direct"}));
             }
+            rules.extend(retry);
             if final_tag == "direct" {
                 route["final"] = json!("direct")
             } else if final_tag == "block" {
@@ -554,4 +586,26 @@ fn dns_policy() {
     assert!(build_dns(&opts, ip, false).is_err());
     opts["hosts"] = json!("notanip example.org");
     assert!(build_dns(&opts, ip, false).is_err())
+}
+
+#[test]
+fn resolve_order() {
+    let mut options = sample();
+    let cfg = || json!({"inbounds":[],"outbounds":[{}]});
+    let mut sb = cfg();
+    apply(&mut sb, false, &options).unwrap();
+    let rules = sb["route"]["rules"].as_array().unwrap();
+    let idx = rules.iter().position(|r| r["action"] == "resolve").unwrap();
+    assert_eq!(rules[idx]["strategy"], "prefer_ipv4");
+    assert_eq!(rules[idx + 1], rules[2]);
+    assert_eq!(rules[idx + 2]["action"], "reject");
+    options["domain_strategy"] = json!("IPOnDemand");
+    let mut sb = cfg();
+    apply(&mut sb, false, &options).unwrap();
+    assert_eq!(sb["route"]["rules"][0]["action"], "resolve");
+    let mut x = cfg();
+    apply(&mut x, true, &options).unwrap();
+    assert_eq!(x["routing"]["domainStrategy"], "IPOnDemand");
+    options["resolve_strategy"] = json!("unknown");
+    assert!(apply(&mut cfg(), false, &options).is_err());
 }

@@ -12,6 +12,9 @@ pub struct Rules {
     editing: Option<Value>,
     field: &'static str,
     final_tag: String,
+    domain_strategy: String,
+    resolve_strategy: String,
+    autosort: bool,
     dns: String,
     tcp: bool,
     strategy: String,
@@ -23,6 +26,8 @@ pub struct Rules {
 pub fn open(p: &mut Panel) {
     let o = p.policy();
     p.rules = Rules {
+        domain_strategy: o["domain_strategy"].as_str().unwrap_or("AsIs").into(),
+        resolve_strategy: o["resolve_strategy"].as_str().unwrap_or("auto").into(),
         strategy: o["dns_strategy"].as_str().unwrap_or("auto").into(),
         tcp: o["dns_tcp"] == true,
         hosts: o["hosts"].as_str().unwrap_or_default().to_owned(),
@@ -114,7 +119,13 @@ impl Rules {
     fn commit(&mut self) -> Result<()> {
         let mut v = self.editing.clone().ok_or("請先編輯")?;
         for k in ["domain", "ip"] {
-            v[k] = json!(split(&self.text(k)))
+            let value = self.text(k);
+            let mut items = split(&value);
+            if self.autosort {
+                items.sort_unstable();
+                items.dedup();
+            }
+            v[k] = json!(items)
         }
         validate(&v)?;
         if let Some(&i) = self.selected.first() {
@@ -173,6 +184,25 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
     let s = &mut p.rules;
     match k {
         k if k.starts_with("sets") => library::action(p, k)?,
+        "autosort" => s.autosort = !s.autosort,
+        "domain-mode" => {
+            s.domain_strategy = match s.domain_strategy.as_str() {
+                "AsIs" => "IPIfNonMatch",
+                "IPIfNonMatch" => "IPOnDemand",
+                _ => "AsIs",
+            }
+            .into()
+        }
+        "resolve-mode" => {
+            s.resolve_strategy = match s.resolve_strategy.as_str() {
+                "auto" => "prefer_ipv4",
+                "prefer_ipv4" => "prefer_ipv6",
+                "prefer_ipv6" => "ipv4_only",
+                "ipv4_only" => "ipv6_only",
+                _ => "auto",
+            }
+            .into()
+        }
         "dns-options" => {
             s.advanced = !s.advanced;
             s.field = ""
@@ -294,6 +324,8 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             }
             let mut v = p.policy();
             v["rules"] = json!(p.rules.rows);
+            v["domain_strategy"] = json!(p.rules.domain_strategy);
+            v["resolve_strategy"] = json!(p.rules.resolve_strategy);
             v["dns_tcp"] = json!(p.rules.tcp);
             v["dns_strategy"] = json!(p.rules.strategy);
             v["hosts"] = json!(p.rules.hosts);
@@ -439,8 +471,23 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
  .child(field("remarks","備註")).child(field("domain","網域")).child(field("ip","IP / CIDR")).child(field("port","連接埠"))
  .child("網域：domain:example.org、full:example.org 或 keyword:example。相同類型以逗號分隔。")
  .child("連接埠：80,443,8000-8010。Delete 清空欄位，Ctrl+V 貼上。")
- .child(row().child(button(cx,"commit","儲存至草稿",true)).child(b("close","取消")));
+ .child(row().child(button(cx,"autosort","條件排序去重",s.autosort)).child(button(cx,"commit","儲存至草稿",true)).child(b("close","取消")));
     }
+    let strategy_row = || {
+        row()
+            .child(button(
+                cx,
+                "domain-mode",
+                format!("路由解析  {}", s.domain_strategy),
+                s.domain_strategy != "AsIs",
+            ))
+            .child(button(
+                cx,
+                "resolve-mode",
+                format!("sing-box  {}", s.resolve_strategy),
+                s.resolve_strategy != "auto",
+            ))
+    };
     if s.library.visible {
         return view
             .child("路由規則集   ·   以目前草稿新增或更新，儲存在本機")
@@ -459,6 +506,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                     .child(b("sets-load", "載入草稿")),
             )
             .child("Ctrl 多選，雙擊載入。套用會取代本次路由草稿，保留已套用的 DNS 和簡易規則。")
+            .child(strategy_row())
             .child(library::list(s, cx))
             .child(
                 row()
@@ -543,6 +591,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .child(field("dns", "DNS IP").flex_1())
             .child(b("dns-options", "進階 DNS")),
     )
+    .child(strategy_row())
     .child("優先順序由上至下，先於簡易網域規則。Ctrl 點選多筆，雙擊編輯。")
     .child(
         div()

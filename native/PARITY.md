@@ -13,7 +13,7 @@
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 34 | 67 | 42 | 143 |
-| 設定與操作 | 57 | 111 | 214 | 382 |
+| 設定與操作 | 58 | 115 | 209 | 382 |
 
 ## 快捷鍵
 
@@ -715,7 +715,7 @@
 | [clbProtocol](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L156) | ListBox | 待做 | — |
 | [clbInboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L183) | ListBox | 待做 | — |
 | [cmbNetwork](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L206) | Network | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
-| [chkAutoSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L234) | AutoSort | 待做 | — |
+| [chkAutoSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L234) | AutoSort | 已接上 | [rules](src/desktop/rules.rs) · 儲存時排序與去除重複網域和 IP |
 | [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L238) | 確定 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L244) | 取消 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [txtDomain](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L265) | Domain | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
@@ -730,8 +730,8 @@
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L81) | 取消 | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L116) | SelectedRouting.Remarks | 已接上 | [rules](src/desktop/rules.rs) · 本機規則集名稱及排序 |
 | [txtSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L133) | SelectedRouting.Sort | 已接上 | [rules](src/desktop/rules.rs) · 本機規則集名稱及排序 |
-| [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L153) | SelectedRouting.DomainStrategy | 待做 | — |
-| [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L163) | SelectedRouting.DomainStrategy4Singbox | 待做 | — |
+| [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L153) | SelectedRouting.DomainStrategy | 部分 | [rules](src/desktop/rules.rs) · 具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS |
+| [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L163) | SelectedRouting.DomainStrategy4Singbox | 部分 | [rules](src/desktop/rules.rs) · 具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS |
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L177) | SelectedRouting.Url | 待做 | — |
 | [txtCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L195) | SelectedRouting.CustomIcon | 待做 | — |
 | [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 待做 | — |
@@ -744,8 +744,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L76) | DomainStrategy | 待做 | — |
-| [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L95) | DomainStrategy4Singbox | 待做 | — |
+| [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L76) | DomainStrategy | 部分 | [rules](src/desktop/rules.rs) · 可編輯本次策略，sing-box 主動解析須指定 DNS |
+| [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L95) | DomainStrategy4Singbox | 部分 | [rules](src/desktop/rules.rs) · 可編輯本次策略，sing-box 主動解析須指定 DNS |
 | [lstRoutings](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L106) | SelectedSource | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 
 ### [StatusBarView.xaml](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml)

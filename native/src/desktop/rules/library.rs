@@ -11,6 +11,16 @@ pub(super) struct Bundle {
     sort: i32,
     rules: Vec<Value>,
     final_tag: String,
+    #[serde(default = "as_is")]
+    domain_strategy: String,
+    #[serde(default = "automatic")]
+    resolve_strategy: String,
+}
+fn as_is() -> String {
+    "AsIs".into()
+}
+fn automatic() -> String {
+    "auto".into()
 }
 #[derive(Default)]
 pub(super) struct Library {
@@ -150,6 +160,8 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                 let item = &p.rules.library.items[p.rules.library.one()?];
                 policy["rules"] = json!(item.rules);
                 policy["final"] = json!(item.final_tag);
+                policy["domain_strategy"] = json!(item.domain_strategy);
+                policy["resolve_strategy"] = json!(item.resolve_strategy);
                 p.engine
                     .configured(&crate::Profile::demo(6), p.options.port(), &policy)?;
                 p.tools.policy = Some(policy);
@@ -158,6 +170,8 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
             } else {
                 s.rows = item.rules.clone();
                 s.final_tag = item.final_tag.clone();
+                s.domain_strategy = item.domain_strategy.clone();
+                s.resolve_strategy = item.resolve_strategy.clone();
                 s.selected.clear();
                 l.visible = false;
                 p.status = "已載入草稿，編輯後可回到規則集更新所選項目".into();
@@ -191,6 +205,8 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                                 sort: (items.len() as i32 + 1) * 10,
                                 rules: vec![],
                                 final_tag: tag.into(),
+                                domain_strategy: as_is(),
+                                resolve_strategy: automatic(),
                             });
                         }
                     }
@@ -201,6 +217,8 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                         sort: l.sort.trim().parse().map_err(|_| "排序須為整數")?,
                         rules: s.rows.clone(),
                         final_tag: s.final_tag.clone(),
+                        domain_strategy: s.domain_strategy.clone(),
+                        resolve_strategy: s.resolve_strategy.clone(),
                     };
                     selected = Some(item.remarks.clone());
                     if k == "sets-update" {
@@ -281,6 +299,8 @@ mod tests {
             sort: 20,
             rules: vec![json!({"network":"udp","outboundTag":"proxy"})],
             final_tag: "direct".into(),
+            domain_strategy: as_is(),
+            resolve_strategy: automatic(),
         };
         let b = Bundle {
             remarks: "B".into(),
