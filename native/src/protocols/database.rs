@@ -1,0 +1,113 @@
+use super::{Profile, Value, json, outbound};
+
+/// Only migrate fields whose semantics are known on both pinned cores.
+/// Nonempty, unknown keys fail closed so new upstream options remain visible
+/// in the list without being silently discarded during connection.
+pub fn upgrade(
+    p: &mut Profile,
+    proto: &str,
+    transport: &str,
+    flow: &str,
+    public_key: &str,
+    short_id: &str,
+    fingerprint: &str,
+) -> bool {
+    if !matches!(p.kind, 1 | 3 | 5 | 6) || p.advanced || !p.extra.is_null() || !p.user.is_empty() {
+        return false;
+    }
+    let mut args = json!({"flow":flow,"pbk":public_key,"sid":short_id,"fp":fingerprint});
+    for (is_transport, s) in [(false, proto), (true, transport)] {
+        if matches!(s.trim(), "" | "null") {
+            continue;
+        }
+        let Ok(Value::Object(fields)) = serde_json::from_str::<Value>(s) else {
+            return false;
+        };
+        for (k, val) in fields {
+            if val.is_null() || val == "" {
+                continue;
+            }
+            let target = match (is_transport, p.kind, k.to_ascii_lowercase().as_str()) {
+                (false, 1, "alterid") if val == "0" || val == 0 => continue,
+                (false, 1, "vmesssecurity") | (false, 3, "ssmethod") => "method",
+                (false, 5, "flow") => "flow",
+                (false, 5, "vlessencryption") if val == "none" => continue,
+                (false, 3, "uot") if val == false => continue,
+                (true, _, "rawheadertype") if val == "none" => continue,
+                (true, _, "host") if p.network == "ws" => "host",
+                (true, _, "path") if p.network == "ws" => "path",
+                _ => return false,
+            };
+            if !val.is_string()
+                || (!args[target].is_null() && args[target] != "" && args[target] != val)
+            {
+                return false;
+            }
+            args[target] = val;
+        }
+    }
+    let mut candidate = p.clone();
+    candidate.extra = args;
+    if outbound(&candidate, true).is_err() || outbound(&candidate, false).is_err() {
+        return false;
+    }
+    p.extra = candidate.extra;
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn modern_sqlite_columns() {
+        let mut vm = Profile::demo(1);
+        vm.password = Profile::demo(5).password;
+        vm.network = "ws".into();
+        vm.security = "tls".into();
+        assert!(upgrade(
+            &mut vm,
+            r#"{"VmessSecurity":"auto","AlterId":"0"}"#,
+            r#"{"path":"/ws","host":"example.invalid","XhttpExtra":null}"#,
+            "",
+            "",
+            "",
+            "chrome"
+        ));
+        assert_eq!(vm.extra["path"], "/ws");
+        let mut ss = Profile::demo(3);
+        ss.password = "test".to_owned();
+        assert!(upgrade(
+            &mut ss,
+            r#"{"ssMethod":"aes-256-gcm","uot":false}"#,
+            "{}",
+            "",
+            "",
+            "",
+            ""
+        ));
+        assert_eq!(ss.extra["method"], "aes-256-gcm");
+    }
+    #[test]
+    fn ambiguous_or_new_settings_are_preserved() {
+        let mut p = Profile::demo(5);
+        for input in [
+            r#"{"flow":"unexpected"}"#,
+            r#"{"VlessEncryption":"new"}"#,
+            r#"{"Unknown":true}"#,
+            "{",
+        ] {
+            assert!(!upgrade(&mut p, input, "", "xtls-rprx-vision", "", "", ""));
+            assert!(p.extra.is_null());
+        }
+        assert!(upgrade(
+            &mut p,
+            r#"{"VlessEncryption":"none","Flow":"xtls-rprx-vision"}"#,
+            "",
+            "",
+            "",
+            "",
+            ""
+        ));
+        assert_eq!(p.extra["flow"], "xtls-rprx-vision");
+    }
+}

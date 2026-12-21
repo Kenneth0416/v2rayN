@@ -1,10 +1,14 @@
 [package]
 name="v2rayn-rs"
-version="0.1.0"
+version="0.2.0"
 edition="2024"
 publish=false
 
 [dependencies]
+base64='0.22'
+url='2'
+percent-encoding='2'
+serde={version='1',features=['derive']}
 uuid='1'
 rfd={version='0.15',optional=true}
 tempfile='3'
@@ -13,7 +17,15 @@ rusqlite={version="0.37",features=["bundled"]}
 serde_json="1"
 [features]
 default=["desktop"]
-desktop=["dep:gpui","dep:rfd"]
+desktop=["dep:gpui","dep:rfd","dep:tray-icon"]
 [profile.dev]
 debug=0
+
+
+[target.'cfg(windows)'.dependencies]
+tray-icon={version="0.21",optional=true}
+windows-sys={version="0.61",features=["Win32_Foundation","Win32_System_JobObjects","Win32_Security","Win32_Security_Cryptography","Win32_System_Threading"]}
+[profile.release]
+strip=true
+opt-level=2
 

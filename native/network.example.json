@@ -1,0 +1,7 @@
+{
+  "dns": "1.1.1.1",
+  "direct": ["example.org"],
+  "block": ["ads.example.org"],
+  "http_port": 17809,
+  "tun": false
+}

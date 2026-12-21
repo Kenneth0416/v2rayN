@@ -1,40 +1,60 @@
-# v2rayN-rs · Windows x64 開發預覽
+# v2rayN-rs 0.2.0 · Windows x64 預覽版
 
-非官方 Rust + GPUI 客戶端。此分支保留原版 .NET 原始碼供比對，Rust 工程在 native/。授權沿用倉庫的 GPL-3.0，外部核心依各自授權使用。請勿將個人資料庫、核心設定或訂閱資訊提交至 Git。
+非官方 Rust + GPUI 桌面客戶端。原始碼位於 [rust-native 分支](https://github.com/Kenneth0416/v2rayN/tree/rust-native/native)。保留原版 .NET 程式供比對。倉庫採 GPL-3.0，另附核心原始授權。此為未簽署的測試版本，請保留原版設定備份。
 
-## 本機使用
+## 第一次使用
 
-在 native 目錄以 PowerShell 7 執行，需要 Rust stable MSVC、Visual Studio C++ Build Tools 和 Windows SDK。
+解壓縮整個 ZIP 後執行 v2rayn-rs.exe，保留旁邊的 cores/。從原始碼建置時，執行檔在 dist/。
+
+1. 退出原版後，從「開啟」選擇可信的 guiConfigs/guiNDB.db 副本，或貼上分享連結、匯入 UTF-8 訂閱檔。支援純文字與 Base64，每次最多 8 MiB 或 20,000 筆。只會加入成功解析的項目。重複匯入會附加到現有清單。
+2. 使用「切換協定」篩選。測試延遲時會直接連線可見節點的 TCP 埠並解析其網域，使用最多六個工作執行緒，可取消。延遲無法證明節點認證或外網可用。
+3. 選取節點，點擊右上角核心名稱切換 Xray 或 sing-box，再按啟動。測試應用程式可設定 SOCKS5 127.0.0.1:17808。本機入口不要求認證。程式預設不改系統代理、DNS 或路由。托盤可顯示視窗、啟停或退出。
+4. 按「儲存」將完整清單寫入新的 .v2vault。Windows DPAPI 以目前使用者身分加密，需同一帳號環境才能開啟。未儲存的修改在結束後消失。移除只影響本次清單。原始資料庫不會改動。
+
+[進階說明](scripts/README.md)涵蓋 HTTPS 訂閱更新與回退、域名規則、DNS、HTTP 入口、系統代理備份還原及 TUN。解壓縮版請在執行檔旁運行 scripts/ 內的腳本，將文件中的 ./dist/v2rayn-rs.exe 改為 ./v2rayn-rs.exe。若以腳本啟用系統代理，必須在停止核心前執行 Restore。
+
+## 支援範圍
+
+- 基本 SOCKS5 與 HTTP 可從資料庫匯入。分享連結支援 VLESS、Trojan、VMess 及部分 Shadowsocks。支援 TCP、WS、TLS、部分 VLESS Reality 與 Vision 組合，依協定而異。未實作的傳輸、加密或進階欄位可能使節點被略過或拒絕啟動。
+- 唯讀解析 ProfileItem、ProtoExtra 與 TransportExtra 的已知欄位。只轉換節點。未保留的原版設定包括 guiNConfig.json、訂閱分組、全域分流、DNS、代理鏈和外部自訂設定。加密清單無法還原完整資料庫。
+- 單一核心程序使用標準輸入接收設定，Windows Job Object 在主程式退出時回收子程序。系統代理腳本和 TUN 都需要使用者明確啟用。尚未在真實遠端服務、實機 TUN 或實際系統代理變更下驗證。
+- 核心來源為 [Xray-core](https://github.com/XTLS/Xray-core) 與 [sing-box](https://github.com/SagerNet/sing-box)。版本與 SHA-256 見 compatibility.json。預覽包供本機測試，對外再發行前須核對相應來源、授權、簽章與所需驅動。
+
+## 開發與驗證
+
+在 native 目錄以 PowerShell 7.2+ 執行，需要 Rust stable MSVC、C++ Build Tools 及 Windows SDK。
 
 ~~~powershell
-./build.ps1
-./dist/v2rayn-rs.exe
+./build.ps1 -Release -Package
+./dist/v2rayn-rs.exe --ui-smoke
+./dist/v2rayn-rs.exe --benchmark
+./scripts/network-proxy.ps1 -Action Test
+./scripts/subscription.ps1 -Action Test
+cargo fmt --check
+cargo clippy --all-targets --locked -- -D warnings
 ~~~
 
-首次建置會抓取鎖定版本的官方 Windows x64 壓縮檔，核對 SHA-256，執行單元測試、核心設定檢查及本機雙向傳輸測試。快取存在時可使用 ./build.ps1 -Offline。發行最佳化建置加 -Release。執行檔和旁邊的 cores 目錄須一起保留。
+使用 -Offline 可重用既有核心壓縮檔，Cargo 依賴仍需事先快取。建置會核對核心 ZIP 雜湊、測試 Rust、以兩個核心檢查合成設定、用本機模擬 HTTP CONNECT 上游測試 SOCKS5 雙向傳輸和連接埠回收。全部通過才將暫存目錄換入 dist/。若需回退，先關閉程式再執行 ./build.ps1 -Rollback。它會重新測試最近一次保留的套件再交換目錄，不改原始碼或版本清單。請勿將個人資料放入 dist/ 或 history/。
 
-1. 開啟可信任的 guiConfigs/guiNDB.db 副本。建議退出原程式後複製。只讀取 ProfileItem，無需提供帳密給開發者。
-2. 選取節點，按右上角 Xray 或 sing-box 名稱可切換核心，再按啟動。
-3. 在測試應用程式單獨指定 SOCKS5 127.0.0.1:17808。此埠只監聽本機，無驗證，需確保埠可用。停止後清除該應用程式的代理設定。
+~~~powershell
+./dist/v2rayn-rs.exe --inspect-db ./guiConfigs/guiNDB.db
+./dist/v2rayn-rs.exe --migrate ./guiConfigs/guiNDB.db ./profiles.v2vault
+~~~
 
-支援基本 SOCKS5、HTTP 代理、VLESS UUID TCP+TLS 和 Trojan TCP+TLS。只啟用單節點，不載入原版全域分流、DNS、訂閱、TUN、鏈式代理或系統設定。Reality、WS、Vision、進階傳輸與部分帶額外欄位的節點可能被拒絕。TLS 維持驗證。執行中狀態只表示程序存在。資料庫欄位不符時會拒絕讀取。
+第一行顯示總筆數與可轉換數，第二行會建立新檔並讀回驗證。檔案已存在時拒絕覆寫。請勿將節點與憑證提交至 Git。
 
-核心執行期間，系統暫存目錄會有包含該節點憑證的明文 JSON。正常停止會刪除，異常終止可能留下檔案和核心程序。請先用測試節點。尚未完成正式環境的權限隔離與異常回收。
+## 維護與版本更新
 
-## 持續跟進上游
-
-- origin 指向個人 fork，upstream 指向 2dust/v2rayN。master 保留上游版本，rust-native 上只改 native/ 與獨立 CI。新 clone 若沒有 upstream，先執行 git remote add upstream https://github.com/2dust/v2rayN.git。
-- ./compatibility.ps1 -Audit 比較官方穩定版、master SHA 和兩個核心的最新穩定版。有差異會以非零狀態結束，供維護者檢查。這不會自動安裝新版。GitHub Actions 需在 fork 啟用，工作流程由本分支對應路徑的 push 或 PR 觸發，沒有背景排程。
-- git fetch upstream master --tags 後，在新維護分支比對 compatibility.json 的 head 與 upstream/master。若本機是淺層 clone，合併前先補齊歷史。重點看 ServiceLib 的 EConfigType、ProfileItem、SqliteHelper、CoreInfoManager 和核心設定生成程式。先加入匿名化回歸測試，再調整 profile.rs 與 engine.rs。合併 C# 更新不會自動移植功能。
-- 核心升級一次只改一列 tag、asset、sha256，對照官方發行頁核實雜湊和破壞性變更。執行 ./build.ps1、cargo fmt --check、cargo clippy --all-targets --locked -- -D warnings，在有桌面的電腦執行 ./dist/v2rayn-rs.exe --ui-smoke。新核心須新增獨立設定生成、檢查與啟動命令及測試。驗證完才更新基準並合併。若失敗，回復上一個已驗證提交並重新建置。
-- --check-cores 對四種合成設定各跑 Xray run -test 與 sing-box check。--smoke 在隨機本機埠使用 SOCKS5 用戶端及模擬 HTTP CONNECT 上游，測試兩個核心的 ping/pong 和連接埠回收。此測試並未接入公網節點。
+- origin 為個人 fork，upstream 為 2dust/v2rayN。master 保留原版，rust-native 分支維護 native/ 與獨立 CI。另行 clone 時請先加入 upstream。
+- ./compatibility.ps1 -Audit 分別比對官方穩定版、master SHA、兩核心最新穩定版，差異會觸發非零退出。GitHub Actions 在 fork 啟用後由分支 push 或 PR 觸發。沒有背景排程。
+- ./scripts/update-core.ps1 -Core xray 或 -Core sing-box 預覽最新版和 SHA-256。審閱官方發行說明後加 -Apply，以新版鎖檔重建和測試。無唯一資產或摘要、同版摘要變動、降版都會中止。建置失敗時恢復鎖檔，成功後由維護者提交變更。新增第三方核心仍需另外實作適配和測試。
+- git fetch upstream master --tags 後從維護分支比對 compatibility.json 的 head 與 upstream/master。淺層 clone 合併前先補足歷史。重點審核 ServiceLib 的 EConfigType、ProfileItem、SqliteHelper、CoreInfoManager 及設定生成邏輯。用匿名樣本增加回歸測試，分別修改 profile.rs、protocols/、engine.rs 和 network.rs，再推進基準。合併上游不會自動翻譯 C#。
+- Linux、macOS 的 CI 目標為 cargo test --locked --no-default-features 及 CLI 基準測試。桌面打包、托盤與加密清單只在 Windows 實作或驗證。
 
 ## 研究紀錄
 
-| 對照專案 | 檢查結果與決策 |
+| 來源 | 本次採用的決策 |
 |---|---|
-| [2dust/v2rayN](https://github.com/2dust/v2rayN) 7.25.6 → c7d4106 (8.0.6) | ProfileItem 差異只有 Serializable 標記，EConfigType 沒變。CoreInfoManager 新增 Git refs 來源。分開追蹤資料格式、核心版本與上游開發進度。 |
-| [v2rayN-R](https://github.com/ds0chic/v2rayn-r-flclash-rust) 2a31c9c | Flutter 介面，以 7.25.4 為基準。core_adapters 處理監控，程序管理另置。後續應將 Session 移至獨立服務並加上 Windows Job Object。 |
-| [Xrose](https://github.com/zuoxinyu/xrose) 6ad27d8 | 將 app、core、CLI 分開，使用自帶 GPUI 修訂版，核心有獨立 adapters。此版先用 crates.io GPUI 與虛擬清單，減少需要同步的上游分支。 |
-
-下一階段優先做真實版本的匿名資料庫樣本、ProtoExtra / TransportExtra 解析、Reality 與訂閱匯入，再補分流、DNS、托盤、更新回退和 TUN 權限服務。
+| [2dust/v2rayN](https://github.com/2dust/v2rayN) 7.25.6 → c7d4106 (8.0.6) | ProfileItem 差異只有 Serializable 標記，EConfigType 相同。CoreInfoManager 新增 Git refs 來源。分開追蹤資料格式、核心與開發分支。 |
+| [v2rayN-R](https://github.com/ds0chic/v2rayn-r-flclash-rust) 2a31c9c | 參考其 7.25.4 相容基準與核心程序管理分工，使用獨立 Session 與 Windows Job Object。 |
+| [Xrose](https://github.com/zuoxinyu/xrose) 6ad27d8 | 參考 GPUI 及核心適配分層，使用 crates.io 版本與虛擬清單，將核心功能與 GUI 特性分開編譯。 |

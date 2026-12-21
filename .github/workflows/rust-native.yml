@@ -25,4 +25,24 @@ jobs:
       - run: cargo fmt --check
       - run: ./build.ps1
       - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: ./scripts/network-proxy.ps1 -Action Test
+      - run: ./scripts/subscription.ps1 -Action Test
+      - run: ./dist/v2rayn-rs.exe --benchmark
       - run: ./compatibility.ps1 -Audit
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update
+      - run: cargo test --locked --no-default-features
+      - run: cargo run --locked --no-default-features -- --benchmark

@@ -4,7 +4,6 @@ use std::{
     path::PathBuf,
     process::{Child, Command, Stdio},
 };
-use tempfile::NamedTempFile;
 
 #[derive(Clone, Copy)]
 pub enum Engine {
@@ -20,13 +19,21 @@ impl Engine {
         }
     }
     fn binary(self) -> Result<PathBuf> {
+        #[cfg(windows)]
         let locks: Value = serde_json::from_str(include_str!("../compatibility.json")).unwrap();
+        #[cfg(windows)]
         let entry = locks
             .as_array()
             .unwrap()
             .iter()
             .find(|x| x["exe"] == format!("{}.exe", self.name().to_lowercase()))
             .ok_or("找不到核心版本")?;
+        #[cfg(not(windows))]
+        let exe = std::env::current_exe()
+            .map_err(|_| "找不到程式")?
+            .with_file_name("cores")
+            .join(self.name().to_lowercase());
+        #[cfg(windows)]
         let exe = std::env::current_exe()
             .map_err(|_| "找不到程式")?
             .with_file_name("cores")
@@ -37,7 +44,10 @@ impl Engine {
         }
         Ok(exe)
     }
-    fn config(self, p: &Profile, local: u16) -> Result<Value> {
+    fn outbound(self, p: &Profile) -> Result<Value> {
+        if !p.extra.is_null() {
+            return crate::protocols::outbound(p, matches!(self, Self::Xray));
+        }
         if p.advanced
             || !matches!(p.network.as_str(), "" | "tcp" | "raw")
             || !matches!(
@@ -45,7 +55,7 @@ impl Engine {
                 (4 | 10, "" | "none") | (5 | 6, "tls")
             )
         {
-            return Err("僅支援基本 SOCKS5、HTTP 及 VLESS / Trojan TCP + TLS");
+            return Err("此節點含未支援的協定或進階設定");
         }
         if !(1..=65535).contains(&p.port)
             || p.host.trim().is_empty()
@@ -85,7 +95,7 @@ impl Engine {
                     out["streamSettings"] =
                         json!({"network":"tcp","security":"tls","tlsSettings":{"serverName":sni}})
                 }
-                json!({"inbounds":[{"protocol":"socks","listen":"127.0.0.1","port":local,"settings":{"auth":"noauth","udp":false}}],"outbounds":[out]})
+                out
             }
             Self::Sing => {
                 let mut out = json!({"type":protocol,"server":p.host,"server_port":p.port});
@@ -96,18 +106,29 @@ impl Engine {
                     out["username"] = json!(p.user);
                     out[if p.kind == 5 { "uuid" } else { "password" }] = json!(p.password)
                 }
-                json!({"inbounds":[{"type":"socks","listen":"127.0.0.1","listen_port":local}],"outbounds":[out]})
+                out
             }
         })
     }
-    fn command(self, file: &NamedTempFile, check: bool) -> Result<Command> {
+
+    fn config(self, p: &Profile, local: u16) -> Result<Value> {
+        let out = self.outbound(p)?;
+        let inbound = match self {
+            Self::Xray => {
+                json!({"protocol":"socks","listen":"127.0.0.1","port":local,"settings":{"auth":"noauth","udp":false}})
+            }
+            Self::Sing => json!({"type":"socks","listen":"127.0.0.1","listen_port":local}),
+        };
+        Ok(json!({"inbounds":[inbound],"outbounds":[out]}))
+    }
+    fn spawn(self, cfg: &Value, check: bool) -> Result<Session> {
         let mut cmd = Command::new(self.binary()?);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x08000000);
         }
-        cmd.stdin(Stdio::null())
+        cmd.stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         match (self, check) {
@@ -115,38 +136,60 @@ impl Engine {
             (Self::Sing, true) => cmd.arg("check"),
             _ => cmd.arg("run"),
         };
-        cmd.arg("-c").arg(file.path());
-        Ok(cmd)
-    }
-    pub fn check(self, p: &Profile, local: u16) -> Result<NamedTempFile> {
-        let cfg = self.config(p, local)?;
-        let mut file = tempfile::Builder::new()
-            .suffix(".json")
-            .tempfile()
-            .map_err(|_| "無法建立暫存檔")?;
-        serde_json::to_writer(&mut file, &cfg).map_err(|_| "寫入設定失敗")?;
-        if !self
-            .command(&file, true)?
-            .status()
-            .map_err(|_| "無法執行核心")?
-            .success()
+        match self {
+            Self::Xray => cmd.args(["-c", "stdin:", "-format", "json"]),
+            Self::Sing => cmd.args(["-c", "stdin"]),
+        };
+        let mut session = Session {
+            child: cmd.spawn().map_err(|_| "無法啟動核心")?,
+            #[cfg(windows)]
+            job: None,
+        };
+        #[cfg(windows)]
         {
-            return Err("核心拒絕此設定");
+            session.job = Some(crate::job::attach(&session.child).map_err(|_| "無法隔離核心程序")?);
         }
-        Ok(file)
+        // The core cannot process credentials until attached to its lifetime guard.
+        let input = session.child.stdin.take().ok_or("核心輸入不可用")?;
+        use std::io::Write;
+        let mut writer = std::io::BufWriter::new(input);
+        serde_json::to_writer(&mut writer, cfg).map_err(|_| "寫入設定失敗")?;
+        writer.flush().map_err(|_| "核心輸入失敗")?;
+        drop(writer);
+        Ok(session)
+    }
+    pub fn validate(self, cfg: &Value) -> Result<()> {
+        let mut probe = self.spawn(cfg, true)?;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
+        loop {
+            if let Some(status) = probe.child.try_wait().map_err(|_| "無法查詢核心")? {
+                return if status.success() {
+                    Ok(())
+                } else {
+                    Err("核心拒絕此設定")
+                };
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err("核心檢查逾時");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(15));
+        }
+    }
+    pub fn configured(self, p: &Profile, local: u16, options: &Value) -> Result<Value> {
+        let mut cfg = self.config(p, local)?;
+        crate::network::apply(&mut cfg, matches!(self, Self::Xray), options)?;
+        Ok(cfg)
     }
     pub fn start(self, p: &Profile, local: u16) -> Result<Session> {
-        let file = self.check(p, local)?;
-        let child = self
-            .command(&file, false)?
-            .spawn()
-            .map_err(|_| "無法啟動核心")?;
-        Ok(Session { child, _file: file })
+        let cfg = self.configured(p, local, crate::OPTIONS.get().unwrap_or(&Value::Null))?;
+        self.validate(&cfg)?;
+        self.spawn(&cfg, false)
     }
 }
 pub struct Session {
     child: Child,
-    _file: NamedTempFile,
+    #[cfg(windows)]
+    job: Option<std::os::windows::io::OwnedHandle>,
 }
 impl Session {
     pub fn alive(&mut self) -> bool {

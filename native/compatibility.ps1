@@ -16,13 +16,10 @@ foreach($item in (Get-Content compatibility.json -Raw | ConvertFrom-Json)){
  if($FetchCores -and $item.exe){
   $dir="cores/$($item.tag)"
   New-Item -ItemType Directory -Force $dir | Out-Null
-  Invoke-WebRequest "https://github.com/$repo/releases/download/$($item.tag)/$($item.asset)" -OutFile "$dir/core.zip"
-  if((Get-FileHash "$dir/core.zip").Hash -ne $item.sha256){throw "Digest mismatch $repo"}
-  Expand-Archive "$dir/core.zip" "$dir/package" -Force
-  $binary=Get-ChildItem "$dir/package" -Recurse -File -Filter $item.exe
-  if(@($binary).Count -ne 1){throw "Unexpected archive $repo"}
-  Copy-Item $binary.FullName "$dir/$($item.exe)" -Force
-  & "$dir/$($item.exe)" version | Select-Object -First 1
+  $download="$dir/$([guid]::NewGuid()).zip"
+  Invoke-WebRequest "https://github.com/$repo/releases/download/$($item.tag)/$($item.asset)" -OutFile $download
+  if((Get-FileHash $download).Hash -ne $item.sha256){throw "Digest mismatch $repo"}
+  Move-Item -LiteralPath $download -Destination "$dir/core.zip" -Force
  }
 }
 if($changed){throw 'Compatibility review required'}

@@ -4,3 +4,9 @@
 *.log
 /guiConfigs/
 /dist/
+/history/
+/.stage-*/
+/packages/
+*.v2vault
+*.sub
+/network.json
