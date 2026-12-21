@@ -167,16 +167,27 @@ impl Panel {
             .or_else(|| crate::OPTIONS.get().cloned())
             .unwrap_or_default()
     }
+    pub(super) fn apply_profile_options(
+        &self,
+        i: usize,
+        cfg: &mut serde_json::Value,
+    ) -> Result<(), &'static str> {
+        let p = &self.rows[i];
+        if p.kind == 2 && p.extra["prePort"].as_u64().unwrap_or_default() == 0 {
+            return Ok(());
+        }
+        self.options.apply(cfg, self.engine)
+    }
     pub(super) fn start_node(&mut self, i: usize) -> Result<Session, &'static str> {
         let mut cfg = self
             .engine
             .configured(&self.rows[i], self.options.port(), &self.policy())?;
-        self.options.apply(&mut cfg, self.engine)?;
+        self.apply_profile_options(i, &mut cfg)?;
         self.options
             .traffic
             .configure(&mut cfg, self.engine, &self.rows[i])?;
         self.engine.validate(&cfg)?;
-        self.engine.spawn(&cfg, false)
+        self.engine.spawn_profile(&self.rows[i], &cfg)
     }
     fn interval(&self) -> Duration {
         self.tools
@@ -224,6 +235,7 @@ impl Panel {
             }
         }
         if self.editor.is_none()
+            && self.custom.is_none()
             && !matches!(self.page, "builder" | "pick")
             && self.popup.is_empty()
             && let Some(Ok(res)) = self.tools.feed.as_ref().map(|rx| rx.try_recv())

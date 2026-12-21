@@ -569,6 +569,8 @@ impl Render for Panel {
                 "servers" => inner.child("伺服器").children(
                     [
                         ("new", "新增伺服器"),
+                        ("custom", "自訂完整設定"),
+                        ("outbound", "自訂出站"),
                         ("chain", "新增代理鏈"),
                         ("urltest", "新增測速策略群組"),
                         ("selector", "新增固定順序群組"),
@@ -649,7 +651,9 @@ impl Render for Panel {
                     .child(inner.child(btn("close", "關閉", false, cx))),
             );
         }
-        if self.editor.is_some() {
+        if self.custom.is_some() {
+            root = root.child(custom::render(self, cx))
+        } else if self.editor.is_some() {
             root = root.child(editor::render(self, cx))
         }
         root

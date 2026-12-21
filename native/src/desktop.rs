@@ -1,6 +1,7 @@
 mod actions;
 mod batch;
 mod clash;
+mod custom;
 mod diagnostic;
 mod editor;
 mod group;
@@ -42,6 +43,7 @@ struct Panel {
     marked: std::collections::BTreeSet<usize>,
     active: Option<usize>,
     editing: Option<usize>,
+    custom: Option<custom::Custom>,
     editor: Option<editor::Editor>,
     test: Option<diagnostic::Test>,
     results: HashMap<usize, String>,
@@ -243,7 +245,15 @@ impl Panel {
         };
         if !tun() {
             let p = &self.rows[i];
-            self.engine = if crate::protocols::xray_only(p) {
+            self.engine = if matches!(p.kind, 2 | 13) {
+                if p.extra["engine"] == Engine::Sing.name() {
+                    Engine::Sing
+                } else {
+                    Engine::Xray
+                }
+            } else if p.kind == 101 {
+                Engine::Sing
+            } else if crate::protocols::xray_only(p) {
                 Engine::Xray
             } else {
                 self.options.preferred(p.kind, self.engine)
@@ -346,6 +356,7 @@ pub fn run() {
                         marked: Default::default(),
                         active: None,
                         editing: None,
+                        custom: None,
                         editor: None,
                         test: None,
                         results: Default::default(),

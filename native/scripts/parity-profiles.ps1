@@ -24,3 +24,7 @@ Mark AddServerWindow 'txtHttpHeadersJson' editor 'HTTP 自訂標頭' 'JSON 字�
 Mark AddServerWindow 'txtEchConfigList txtVerifyPeerCertByName txtCertSha256Pinning txtCert' editor '驗證憑證名稱' 'Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先'
 Mark AddServerWindow 'btnFetchCert btnFetchCertChain' editor '取得憑證鏈' '使用平台信任根驗證 TLS，載入葉憑證或伺服器傳送的鏈及指紋'
 Mark AddServerWindow 'txtHy2RealmUrl' editor 'Realm URL' '雙核心 Hysteria2 Realm、重複 STUN 參數、分享與匯入，須與節點位址相符'
+Mark MainWindow 'menuAddCustomServer menuAddCustomOutboundServer' custom '自訂出站' '信任確認後保存 JSON 快照，限 Xray 和 sing-box'
+Mark AddServer2Window 'btnSave btnCancel txtRemarks txtAddress btnBrowse btnEdit cmbCoreType' custom '重新載入' '選取和編輯 JSON 副本，儲存前使用所選核心檢查'
+Mark AddServer2Window 'togDisplayLog txtPreSocksPort' custom '前置 SOCKS 埠' '本機 SOCKS 入站、日誌和隨工作階段關閉的前置服務'
+Mark AddServer2Window 'togSingBoxEndpoint' custom 'Endpoint' '自訂出站可改為 sing-box Endpoint'

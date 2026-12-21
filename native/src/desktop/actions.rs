@@ -41,6 +41,11 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
 }
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.custom.is_some() {
+            custom::key(self, ev, cx);
+            cx.notify();
+            return;
+        }
         if clash::key(self, ev, cx) {
             return;
         }
@@ -167,6 +172,7 @@ impl Panel {
         self.marked.clear();
     }
     pub(super) fn finish_edit(&mut self, p: Profile) {
+        self.custom = None;
         self.editor = None;
         self.reset_metrics();
         let i = if let Some(i) = self.editing.take() {
@@ -202,6 +208,8 @@ impl Panel {
                     | "delete"
                     | "edit"
                     | "new"
+                    | "custom"
+                    | "outbound"
                     | "top"
                     | "up"
                     | "down"
@@ -356,6 +364,15 @@ impl Panel {
             "edit" if i.is_some_and(|n| matches!(self.rows[n].kind, 101 | 102)) => {
                 group::open(self, 0, i)
             }
+            "custom" | "outbound" => {
+                self.editing = None;
+                self.custom = Some(custom::Custom::new(None, act == "outbound"))
+            }
+            "edit" if i.is_some_and(|n| matches!(self.rows[n].kind, 2 | 13)) => {
+                self.editing = i;
+                let p = &self.rows[i.unwrap()];
+                self.custom = Some(custom::Custom::new(Some(p), p.kind == 13))
+            }
             "new" | "edit" => {
                 self.editing = if act == "edit" { i } else { None };
                 self.editor = Some(editor::Editor::new(self.editing.map(|n| &self.rows[n])))
@@ -428,8 +445,7 @@ impl Panel {
                 ) {
                     Ok(mut cfg) => {
                         if let Err(err) = self
-                            .options
-                            .apply(&mut cfg, self.engine)
+                            .apply_profile_options(i.unwrap(), &mut cfg)
                             .and_then(|_| self.engine.validate(&cfg))
                         {
                             self.status = err.into();

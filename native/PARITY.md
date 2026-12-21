@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 37 | 86 | 20 | 143 |
-| 設定與操作 | 86 | 208 | 88 | 382 |
+| 選單 | 37 | 88 | 18 | 143 |
+| 設定與操作 | 86 | 218 | 78 | 382 |
 
 ## 快捷鍵
 
@@ -156,10 +156,10 @@
 | [menuAddServerViaClipboard](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L59) | 從剪貼簿匯入分享連結 · Ctrl+V | 部分 | [actions](src/desktop/actions.rs) · 貼上可解析的分享連結或訂閱內容 |
 | [menuAddServerViaScan](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L64) | 掃描螢幕上的二維碼 · Ctrl+S | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
 | [menuAddServerViaImage](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L69) | 掃描圖片中的二維碼 | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
-| [menuAddCustomServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L74) | 新增自訂節點 | 待做 | — |
+| [menuAddCustomServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L74) | 新增自訂節點 | 部分 | [custom](src/desktop/custom.rs) · 信任確認後保存 JSON 快照，限 Xray 和 sing-box |
 | [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78) | 新增策略組 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
 | [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82) | 新增鏈式代理 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
-| [menuAddCustomOutboundServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L86) | 新增自訂出站 | 待做 | — |
+| [menuAddCustomOutboundServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L86) | 新增自訂出站 | 部分 | [custom](src/desktop/custom.rs) · 信任確認後保存 JSON 快照，限 Xray 和 sing-box |
 | [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91) | 新增 [VMess] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95) | 新增 [VLESS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddShadowsocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L99) | 新增 [Shadowsocks] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
@@ -333,16 +333,16 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L26) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L32) | 取消 | 待做 | — |
-| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L77) | SelectedSource.Remarks | 待做 | — |
-| [txtAddress](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L94) | SelectedSource.Address | 待做 | — |
-| [btnBrowse](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L109) | 瀏覽 | 待做 | — |
-| [btnEdit](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L114) | 編輯 | 待做 | — |
-| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L128) | CoreType | 待做 | — |
-| [togDisplayLog](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L173) | SelectedSource.DisplayLog | 待做 | — |
-| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L188) | SelectedSource.PreSocksPort | 待做 | — |
-| [togSingBoxEndpoint](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L241) | IsSingboxEndpoint | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L26) | 確定 | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L32) | 取消 | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L77) | SelectedSource.Remarks | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
+| [txtAddress](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L94) | SelectedSource.Address | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
+| [btnBrowse](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L109) | 瀏覽 | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
+| [btnEdit](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L114) | 編輯 | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
+| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L128) | CoreType | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
+| [togDisplayLog](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L173) | SelectedSource.DisplayLog | 部分 | [custom](src/desktop/custom.rs) · 本機 SOCKS 入站、日誌和隨工作階段關閉的前置服務 |
+| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L188) | SelectedSource.PreSocksPort | 部分 | [custom](src/desktop/custom.rs) · 本機 SOCKS 入站、日誌和隨工作階段關閉的前置服務 |
+| [togSingBoxEndpoint](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L241) | IsSingboxEndpoint | 部分 | [custom](src/desktop/custom.rs) · 自訂出站可改為 sing-box Endpoint |
 
 ### [AddServerWindow.xaml](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml)
 

@@ -1,3 +1,5 @@
+#[path = "protocols/custom_config.rs"]
+mod custom;
 use crate::profile::Profile;
 use serde_json::{Value, json};
 use std::{
@@ -39,12 +41,23 @@ impl Engine {
             .with_file_name("cores")
             .join(entry["tag"].as_str().unwrap())
             .join(entry["exe"].as_str().unwrap());
+        #[cfg(all(test, windows))]
+        let exe = if let Some(root) = std::env::var_os("V2RAYN_TEST_CORES") {
+            PathBuf::from(root)
+                .join(entry["tag"].as_str().unwrap())
+                .join(entry["exe"].as_str().unwrap())
+        } else {
+            exe
+        };
         if !exe.is_file() {
             return Err("請先執行安裝腳本取得核心");
         }
         Ok(exe)
     }
     pub(crate) fn outbound(self, p: &Profile) -> Result<Value> {
+        if matches!(p.kind, 2 | 13) {
+            return custom::outbound(self, p);
+        }
         if !p.extra.is_null() {
             return crate::protocols::outbound(p, matches!(self, Self::Xray));
         }
@@ -141,6 +154,7 @@ impl Engine {
             Self::Sing => cmd.args(["-c", "stdin"]),
         };
         let mut session = Session {
+            companion: None,
             child: cmd.spawn().map_err(|_| "無法啟動核心")?,
             #[cfg(windows)]
             job: None,
@@ -185,6 +199,9 @@ impl Engine {
         }
     }
     pub fn configured(self, p: &Profile, local: u16, options: &Value) -> Result<Value> {
+        if matches!(p.kind, 2 | 13) {
+            return custom::config(self, p, local, options);
+        }
         if matches!(p.kind, 101 | 102) {
             return crate::groups::config(self, p, local, options);
         }
@@ -195,10 +212,40 @@ impl Engine {
     pub fn start(self, p: &Profile, local: u16) -> Result<Session> {
         let cfg = self.configured(p, local, crate::OPTIONS.get().unwrap_or(&Value::Null))?;
         self.validate(&cfg)?;
-        self.spawn(&cfg, false)
+        self.spawn_profile(p, &cfg)
+    }
+    pub fn spawn_profile(self, p: &Profile, cfg: &Value) -> Result<Session> {
+        let mut companion = None;
+        if p.kind == 2 && custom::port(p)? != 0 {
+            let port = custom::port(p)?;
+            let check = std::net::TcpListener::bind(("127.0.0.1", port))
+                .map_err(|_| "前置連接埠已被使用")?;
+            let original = custom::complete(self, p, port)?;
+            self.validate(&original)?;
+            drop(check);
+            let mut inner = self.spawn(&original, false)?;
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(4);
+            let addr = std::net::SocketAddr::from(([127, 0, 0, 1], custom::port(p)?));
+            loop {
+                if !inner.alive() || std::time::Instant::now() >= deadline {
+                    return Err("自訂核心未就緒");
+                }
+                if std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(80))
+                    .is_ok()
+                {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            companion = Some(Box::new(inner));
+        }
+        let mut session = self.spawn(cfg, false)?;
+        session.companion = companion;
+        Ok(session)
     }
 }
 pub struct Session {
+    companion: Option<Box<Session>>,
     child: Child,
     #[cfg(windows)]
     job: Option<std::os::windows::io::OwnedHandle>,
@@ -231,6 +278,7 @@ impl Session {
     }
     pub fn alive(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))
+            && self.companion.as_mut().is_none_or(|v| v.alive())
     }
 }
 impl Drop for Session {
