@@ -4,6 +4,7 @@ mod lan;
 #[cfg(windows)]
 mod startup;
 pub(super) mod usage;
+mod xstats;
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
@@ -23,8 +24,9 @@ const LOG_LEVEL: [&str; 4] = ["warning", "error", "info", "debug"];
 const TUN_DNS: [&str; 4] = ["預設", "disabled", "native", "hijack"];
 const CERT: [&str; 3] = ["system", "chrome", "mozilla"];
 const CORES: [&str; 3] = ["跟隨目前核心", "Xray", "sing-box"];
-const KINDS: [(usize, &str, &str); 7] = [
+const KINDS: [(usize, &str, &str); 8] = [
     (1, "core1", "VMess"),
+    (2, "core2", "新增自訂設定"),
     (3, "core3", "Shadowsocks"),
     (4, "core4", "SOCKS"),
     (5, "core5", "VLESS"),
@@ -87,6 +89,7 @@ pub(super) struct Settings {
     interface: String,
     send: String,
     history: bool,
+    xstats: bool,
     stats: bool,
     speed: bool,
     logs: bool,
@@ -143,6 +146,7 @@ impl Default for Settings {
             interface: String::new(),
             send: String::new(),
             history: false,
+            xstats: false,
             stats: false,
             speed: true,
             logs: false,
@@ -201,7 +205,7 @@ impl Settings {
         match kind {
             8 | 11 => Engine::Sing,
             9 => Engine::Xray,
-            1 | 3..=7 | 10 => match self.cores[kind as usize] {
+            1..=7 | 10 => match self.cores[kind as usize] {
                 1 => Engine::Xray,
                 2 => Engine::Sing,
                 _ => current,
@@ -687,6 +691,7 @@ fn change(p: &mut Panel, id: &'static str) {
             }
         }
         "history" => d.history = !d.history,
+        "xstats" => d.xstats = !d.xstats,
         "stats" => d.stats = !d.stats,
         "speed" => d.speed = !d.speed,
         "logs" => d.logs = !d.logs,
@@ -954,6 +959,11 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             on(d.fragment.final_enabled),
         ),
         (
+            "xstats",
+            "Xray 統計（本機其他使用者也可讀取或清零）",
+            on(d.xstats),
+        ),
+        (
             "stats",
             "sing-box 工作階段統計（啟用本機認證 API）",
             on(d.stats),
@@ -965,7 +975,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ),
         (
             "history",
-            "依節點儲存本機用量（含分流直連，需統計）",
+            "依節點儲存用量（sing-box 含直連，需統計）",
             on(d.history),
         ),
         (
@@ -1205,7 +1215,7 @@ pub(super) fn sortable(
 pub(super) struct Traffic {
     node: Option<String>,
     endpoint: Option<clash::Endpoint>,
-    pending: Option<(std::net::SocketAddr, String, bool)>,
+    pending: Option<(std::net::SocketAddr, Option<String>, bool)>,
     rx: Option<std::sync::mpsc::Receiver<String>>,
     _stop: Option<std::sync::mpsc::Sender<()>>,
     summary: Option<String>,
@@ -1219,7 +1229,7 @@ impl Traffic {
     ) -> Result<(), &'static str> {
         let s = current();
         self.configure_for(cfg, engine, &s)?;
-        if s.history && self.endpoint.is_some() {
+        if s.history && self.pending.is_some() {
             self.node = Some(usage::key(profile))
         }
         Ok(())
@@ -1231,12 +1241,20 @@ impl Traffic {
         s: &Settings,
     ) -> Result<(), &'static str> {
         *self = Self::default();
-        if !s.stats || !matches!(engine, Engine::Sing) {
+        if !match engine {
+            Engine::Xray => s.xstats,
+            Engine::Sing => s.stats,
+        } {
             return Ok(());
         }
         let addr = std::net::TcpListener::bind("127.0.0.1:0")
             .and_then(|l| l.local_addr())
             .map_err(|_| "無法配置本機統計連接埠")?;
+        if matches!(engine, Engine::Xray) {
+            xstats::configure(cfg, addr)?;
+            self.pending = Some((addr, None, s.speed));
+            return Ok(());
+        }
         let secret = uuid::Uuid::new_v4().to_string();
         cfg["experimental"]["clash_api"] = serde_json::json!({"external_controller":addr.to_string(),"secret":secret,"access_control_allow_origin":["http://127.0.0.1"]});
         if let Some(out) = cfg["outbounds"].as_array_mut().and_then(|o| o.first_mut())
@@ -1248,7 +1266,7 @@ impl Traffic {
             clash::modes(cfg)?;
         }
         self.endpoint = Some(clash::Endpoint::new(addr, secret.clone()));
-        self.pending = Some((addr, secret, s.speed));
+        self.pending = Some((addr, Some(secret), s.speed));
         Ok(())
     }
     pub fn endpoint(&self) -> Option<&clash::Endpoint> {
@@ -1271,10 +1289,16 @@ impl Traffic {
             let node = self.node.take();
             std::thread::spawn(move || {
                 let mut previous = None;
+                let mut previous_direct = Totals::default();
                 let db = node.as_ref().and_then(|_| usage::open());
                 loop {
-                    let report = match sample(addr, &secret) {
-                        Some(totals) => {
+                    let response = if let Some(token) = secret.as_ref() {
+                        sample(addr, token).map(|v| (v, Totals::default()))
+                    } else {
+                        xstats::sample(addr)
+                    };
+                    let report = match response {
+                        Some((totals, direct)) => {
                             let now = std::time::Instant::now();
                             let rates = previous.map(|(last, before)| {
                                 rate_delta(totals, before, now.duration_since(last).as_secs_f64())
@@ -1289,8 +1313,26 @@ impl Traffic {
                                     )
                                 })
                             });
+                            let text = if secret.is_some() {
+                                describe(totals, rates.filter(|_| speed))
+                            } else if speed
+                                && let Some((last, _)) = previous
+                                && let Some(rates) = rates
+                            {
+                                xstats::label(
+                                    rates,
+                                    rate_delta(
+                                        direct,
+                                        previous_direct,
+                                        now.duration_since(last).as_secs_f64(),
+                                    ),
+                                    true,
+                                )
+                            } else {
+                                xstats::label(totals, direct, false)
+                            };
                             previous = Some((now, totals));
-                            let text = describe(totals, rates.filter(|_| speed));
+                            previous_direct = direct;
                             if written {
                                 text
                             } else {
@@ -1320,7 +1362,7 @@ impl Traffic {
         false
     }
 }
-#[derive(Deserialize, Debug, PartialEq, Clone, Copy)]
+#[derive(Deserialize, Debug, PartialEq, Clone, Copy, Default)]
 #[serde(rename_all = "camelCase")]
 struct Totals {
     upload_total: u64,

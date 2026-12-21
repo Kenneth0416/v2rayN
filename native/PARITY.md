@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 102 | 3 | 143 |
-| 設定與操作 | 86 | 278 | 18 | 382 |
+| 設定與操作 | 86 | 281 | 15 | 382 |
 
 ## 快捷鍵
 
@@ -617,8 +617,8 @@
 | [txtmux4RayXudpConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L590) | Mux4RayXudpConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [cmbmux4RayXudpProxyUDP443](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L606) | Mux4RayXudpProxyUDP443 | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [togAutoRun](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L657) | AutoRun | 部分 | [options/startup](src/desktop/options/startup.rs) · Windows 登入時啟動，可在儲存設定時更新本人登錄值，僅 mock 驗證 |
-| [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 部分 | [options](src/desktop/options.rs) · sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，歷史用量另行啟用，未包含 Xray |
-| [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 部分 | [options](src/desktop/options.rs) · sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，歷史用量另行啟用，未包含 Xray |
+| [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 部分 | [options](src/desktop/options.rs) · sing-box 混合與 Xray 分流用量及即時速率，需個別開啟本機統計，Xray 本機 API 沒有認證 |
+| [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 部分 | [options](src/desktop/options.rs) · sing-box 混合與 Xray 分流用量及即時速率，需個別開啟本機統計，Xray 本機 API 沒有認證 |
 | [togKeepOlderDedupl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L707) | KeepOlderDedupl | 部分 | [options](src/desktop/options.rs) · 手動去重可保留首筆或末筆 |
 | [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 部分 | [options](src/desktop/options.rs) · 依篩選結果前 500 筆調整位址欄寬 |
 | [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 部分 | [options](src/desktop/options.rs) · Windows 啟動時隱藏至系統匣，需系統匣可用 |
@@ -657,7 +657,7 @@
 | [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
 | [cmbDnsMode](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1362) | TunDnsMode | 已接上 | [options](src/desktop/options.rs) · TUN DNS 模式支援預設、disabled、native 及 hijack |
 | [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
-| [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 待做 | — |
+| [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 部分 | [options](src/desktop/options.rs) · 新增自訂完整設定可指定預設核心，既有設定沿用原核心 |
 | [cmbCoreType3](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1429) | CoreType3 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType4](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1444) | CoreType4 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType5](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1459) | CoreType5 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
@@ -689,11 +689,11 @@
 | [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 針對目前可見清單執行真實延遲測試 |
 | [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
 | [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
-| [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |
+| [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟核心統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，sing-box 包含直連，取樣間隔約一秒 |
 | [colIpInfo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L355) | IP 資訊 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 依要求經核心查詢出口 IP、國別和城市 |
-| [colTodayDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L362) | 今日下載 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |
-| [colTotalUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L368) | 總上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |
-| [colTotalDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L374) | 總下載 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |
+| [colTodayDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L362) | 今日下載 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟核心統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，sing-box 包含直連，取樣間隔約一秒 |
+| [colTotalUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L368) | 總上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟核心統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，sing-box 包含直連，取樣間隔約一秒 |
+| [colTotalDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L374) | 總下載 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟核心統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，sing-box 包含直連，取樣間隔約一秒 |
 
 ### [QrcodeView.xaml](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml)
 
@@ -752,8 +752,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [txtSpeedProxyDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L27) | SpeedProxyDisplay | 待做 | — |
-| [txtSpeedDirectDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L32) | SpeedDirectDisplay | 待做 | — |
+| [txtSpeedProxyDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L27) | SpeedProxyDisplay | 部分 | [options/xstats](src/desktop/options/xstats.rs) · Xray 代理與直連分開顯示，sing-box 顯示混合計數；只支援預設出站標記 |
+| [txtSpeedDirectDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L32) | SpeedDirectDisplay | 部分 | [options/xstats](src/desktop/options/xstats.rs) · Xray 代理與直連分開顯示，sing-box 顯示混合計數；只支援預設出站標記 |
 | [txtInboundDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L43) | InboundDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
 | [txtInboundLanDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L45) | InboundLanDisplay | 部分 | [options](src/desktop/options.rs) · 本次啟用後顯示 LAN 入口 |
 | [togEnableTun](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L60) | 啟用 Tun | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |

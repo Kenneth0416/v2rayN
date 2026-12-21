@@ -40,7 +40,9 @@ impl Custom {
             source.name.clear()
         }
         let mut state = Self {
-            engine: if source.extra["engine"] == "sing-box" {
+            engine: if p.is_none() && !outbound {
+                options::current().preferred(2, Engine::Xray)
+            } else if source.extra["engine"] == "sing-box" {
                 Engine::Sing
             } else {
                 Engine::Xray
