@@ -41,6 +41,9 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
 }
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if clash::key(self, ev, cx) {
+            return;
+        }
         if logs::key(self, ev, cx) {
             return;
         }

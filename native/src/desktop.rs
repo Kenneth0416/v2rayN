@@ -1,5 +1,6 @@
 mod actions;
 mod batch;
+mod clash;
 mod diagnostic;
 mod editor;
 mod group;
@@ -50,6 +51,7 @@ struct Panel {
     qr: String,
     popup: &'static str,
     page: &'static str,
+    clash: clash::Clash,
     logs: logs::Logs,
     history: Vec<String>,
     rows: Vec<Profile>,
@@ -118,7 +120,13 @@ impl Panel {
         if self.options.traffic.poll(self.session.is_some()) {
             cx.notify()
         }
-        if self.tab == 2 && self.last_check.elapsed() >= Duration::from_secs(2) {
+        if clash::poll(self) {
+            cx.notify()
+        }
+        if self.tab == 2
+            && self.options.traffic.endpoint().is_none()
+            && self.last_check.elapsed() >= Duration::from_secs(2)
+        {
             self.last_check = std::time::Instant::now();
             self.connections = self
                 .session
@@ -345,6 +353,7 @@ pub fn run() {
                         qr: String::new(),
                         popup: "",
                         page: "nodes",
+                        clash: Default::default(),
                         logs: Default::default(),
                         history: vec![],
                         rows: if matches!(

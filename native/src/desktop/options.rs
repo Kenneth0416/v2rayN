@@ -778,6 +778,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
 }
 #[derive(Default)]
 pub(super) struct Traffic {
+    endpoint: Option<clash::Endpoint>,
     pending: Option<(std::net::SocketAddr, String, bool)>,
     rx: Option<std::sync::mpsc::Receiver<String>>,
     _stop: Option<std::sync::mpsc::Sender<()>>,
@@ -806,8 +807,12 @@ impl Traffic {
             .map_err(|_| "無法配置本機統計連接埠")?;
         let secret = uuid::Uuid::new_v4().to_string();
         cfg["experimental"]["clash_api"] = serde_json::json!({"external_controller":addr.to_string(),"secret":secret,"access_control_allow_origin":["http://127.0.0.1"]});
+        self.endpoint = Some(clash::Endpoint::new(addr, secret.clone()));
         self.pending = Some((addr, secret, s.speed));
         Ok(())
+    }
+    pub fn endpoint(&self) -> Option<&clash::Endpoint> {
+        self.endpoint.as_ref()
     }
     pub fn label(&self) -> Option<String> {
         self.summary.clone()

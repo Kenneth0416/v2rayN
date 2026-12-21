@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 10 | 2 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 37 | 75 | 31 | 143 |
-| 設定與操作 | 83 | 152 | 147 | 382 |
+| 選單 | 37 | 77 | 29 | 143 |
+| 設定與操作 | 83 | 157 | 142 | 382 |
 
 ## 快捷鍵
 
@@ -136,8 +136,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuConnectionClose](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L77) | 關閉連線 | 待做 | — |
-| [menuConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L78) | 關閉所有連線 | 待做 | — |
+| [menuConnectionClose](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L77) | 關閉連線 | 部分 | [clash](src/desktop/clash.rs) · 啟用 sing-box 本機統計 API 後可中斷單一連線或確認後中斷全部 |
+| [menuConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L78) | 關閉所有連線 | 部分 | [clash](src/desktop/clash.rs) · 啟用 sing-box 本機統計 API 後可中斷單一連線或確認後中斷全部 |
 
 ### [ClashProxiesView.xaml](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml)
 
@@ -477,11 +477,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [txtHostFilter](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L24) | 主機過濾 | 待做 | — |
-| [btnConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L33) | 關閉所有連線 | 待做 | — |
-| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L43) | 自動調整列寬 | 待做 | — |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L58) | AutoRefresh | 待做 | — |
-| [lstConnections](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L64) | SelectedSource | 待做 | — |
+| [txtHostFilter](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L24) | 主機過濾 | 部分 | [clash](src/desktop/clash.rs) · sing-box 連線、主機篩選、欄寬及自動更新，可見前 500 筆，未顯示完整欄位 |
+| [btnConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L33) | 關閉所有連線 | 部分 | [clash](src/desktop/clash.rs) · 啟用 sing-box 本機統計 API 後可中斷單一連線或確認後中斷全部 |
+| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L43) | 自動調整列寬 | 部分 | [clash](src/desktop/clash.rs) · sing-box 連線、主機篩選、欄寬及自動更新，可見前 500 筆，未顯示完整欄位 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L58) | AutoRefresh | 部分 | [clash](src/desktop/clash.rs) · sing-box 連線、主機篩選、欄寬及自動更新，可見前 500 筆，未顯示完整欄位 |
+| [lstConnections](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L64) | SelectedSource | 部分 | [clash](src/desktop/clash.rs) · sing-box 連線、主機篩選、欄寬及自動更新，可見前 500 筆，未顯示完整欄位 |
 
 ### [ClashProxiesView.xaml](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml)
 
