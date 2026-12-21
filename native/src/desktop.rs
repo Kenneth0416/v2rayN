@@ -5,6 +5,7 @@ mod editor;
 #[cfg(windows)]
 mod hotkeys;
 mod options;
+mod rules;
 mod tools;
 #[cfg(windows)]
 mod tray;
@@ -21,6 +22,7 @@ fn tun() -> bool {
     crate::OPTIONS.get().is_some_and(|o| o["tun"] == true)
 }
 struct Panel {
+    rules: rules::Rules,
     options: options::Options,
     #[cfg(windows)]
     keys: Option<hotkeys::Hotkeys>,
@@ -301,6 +303,7 @@ pub fn run() {
                         #[cfg(windows)]
                         keys: None,
                         tools: tools::Tools::default(),
+                        rules: Default::default(),
                         options: Default::default(),
                         group: 0,
                         layout: 0,
@@ -348,6 +351,9 @@ pub fn run() {
                         status: "待命".into(),
                     };
                     panel.layout = panel.options.layout();
+                    if panel.layout == 2 {
+                        panel.tab = 3
+                    }
                     panel.resume(false);
                     panel
                 })

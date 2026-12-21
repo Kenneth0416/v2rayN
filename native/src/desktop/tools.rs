@@ -140,9 +140,10 @@ impl Panel {
             .unwrap_or_default()
     }
     pub(super) fn start_node(&self, i: usize) -> Result<Session, &'static str> {
-        let cfg = self
+        let mut cfg = self
             .engine
             .configured(&self.rows[i], self.options.port(), &self.policy())?;
+        self.options.apply(&mut cfg, self.engine)?;
         self.engine.validate(&cfg)?;
         self.engine.spawn(&cfg, false)
     }

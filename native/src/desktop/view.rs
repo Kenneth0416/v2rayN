@@ -324,12 +324,14 @@ impl Panel {
                     "feeds" => "訂閱管理",
                     "network" => "網路設定",
                     "options" => "參數設定",
+                    "rules" => "路由規則與 DNS",
                     "logs" => "活動日誌",
                     _ => "快捷鍵",
                 }),
         );
         match self.page {
             "options" => view = view.child(options::render(self, cx)),
+            "rules" => view = view.child(rules::render(self, cx)),
             "help" => {
                 view = view.child(div().id("keys").overflow_y_scroll().flex_1().children(
                     actions::KEYS.iter().map(|(key, text, _)| {
@@ -399,6 +401,7 @@ impl Render for Panel {
                     ("feeds", "訂閱群組"),
                     ("options", "設定"),
                     ("network", "網路"),
+                    ("rules", "路由"),
                     ("help", "說明"),
                     ("reload", "重新載入"),
                 ]

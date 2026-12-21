@@ -1,0 +1,470 @@
+use super::Panel;
+use gpui::{ClipboardItem, Context, Div, KeyDownEvent, div, prelude::*, px, rgb};
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+type Result<T> = std::result::Result<T, &'static str>;
+#[derive(Default)]
+pub struct Rules {
+    rows: Vec<Value>,
+    selected: BTreeSet<usize>,
+    editing: Option<Value>,
+    field: &'static str,
+    final_tag: String,
+    dns: String,
+}
+pub fn open(p: &mut Panel) {
+    let o = p.policy();
+    p.rules = Rules {
+        rows: o["rules"].as_array().cloned().unwrap_or_default(),
+        final_tag: o["final"].as_str().unwrap_or("proxy").into(),
+        dns: o["dns"].as_str().unwrap_or("").into(),
+        ..Default::default()
+    };
+}
+fn next(s: &str) -> &'static str {
+    match s {
+        "proxy" => "direct",
+        "direct" => "block",
+        _ => "proxy",
+    }
+}
+fn split(s: &str) -> Vec<&str> {
+    s.split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|t| !t.is_empty())
+        .collect()
+}
+fn validate(v: &Value) -> Result<()> {
+    let mut active = v.clone();
+    if !active.is_object() {
+        return Err("需要 JSON 規則物件");
+    }
+    active["enabled"] = json!(true);
+    for x in [false, true] {
+        crate::network::convert(&active, x)?;
+    }
+    Ok(())
+}
+fn import(raw: &str) -> Result<Vec<Value>> {
+    if raw.len() > 4 * 1024 * 1024 {
+        return Err("檔案超過 4 MiB");
+    }
+    let data: Vec<Value> = serde_json::from_str(raw.trim_start_matches('\u{feff}'))
+        .map_err(|_| "需要 v2rayN JSON 規則陣列")?;
+    if data.is_empty() || data.len() > 4096 {
+        return Err("規則筆數須為 1 到 4096");
+    }
+    for v in &data {
+        validate(v)?;
+    }
+    Ok(data)
+}
+impl Rules {
+    fn text(&self, k: &str) -> String {
+        if k == "dns" {
+            return self.dns.clone();
+        }
+        let Some(v) = &self.editing else {
+            return String::new();
+        };
+        v[k].as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|t| t.as_str())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            })
+            .unwrap_or_else(|| v[k].as_str().unwrap_or("").into())
+    }
+    fn set(&mut self, s: String) {
+        if self.field == "dns" {
+            self.dns = s;
+            return;
+        }
+        if let Some(v) = &mut self.editing {
+            v[self.field] = json!(s)
+        }
+    }
+    fn commit(&mut self) -> Result<()> {
+        let mut v = self.editing.clone().ok_or("請先編輯")?;
+        for k in ["domain", "ip"] {
+            v[k] = json!(split(&self.text(k)))
+        }
+        validate(&v)?;
+        if let Some(&i) = self.selected.first() {
+            self.rows[i] = v
+        } else {
+            self.rows.push(v);
+            self.selected.insert(self.rows.len() - 1);
+        }
+        self.editing = None;
+        self.field = "";
+        Ok(())
+    }
+    fn shift(&mut self, k: &str) {
+        if self.rows.is_empty() || self.selected.is_empty() {
+            return;
+        }
+        let n = self.rows.len();
+        let mut order: Vec<_> = (0..n).collect();
+        match k {
+            "t" => order.sort_by_key(|i| !self.selected.contains(i)),
+            "b" => order.sort_by_key(|i| self.selected.contains(i)),
+            "u" => {
+                for i in 1..n {
+                    if self.selected.contains(&order[i]) && !self.selected.contains(&order[i - 1]) {
+                        order.swap(i, i - 1)
+                    }
+                }
+            }
+            "d" => {
+                for i in (0..n - 1).rev() {
+                    if self.selected.contains(&order[i]) && !self.selected.contains(&order[i + 1]) {
+                        order.swap(i, i + 1)
+                    }
+                }
+            }
+            _ => return,
+        }
+        let mut selected = BTreeSet::new();
+        self.rows = order
+            .into_iter()
+            .enumerate()
+            .map(|(target, i)| {
+                if self.selected.contains(&i) {
+                    selected.insert(target);
+                }
+                self.rows[i].take()
+            })
+            .collect();
+        self.selected = selected
+    }
+}
+fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
+    let s = &mut p.rules;
+    match k {
+        "add" => {
+            s.selected.clear();
+            s.editing = Some(json!({"enabled":true,"outboundTag":"proxy","ruleType":1}));
+            s.field = "remarks"
+        }
+        "edit" => {
+            if s.selected.len() != 1 {
+                return Err("請選取一條規則");
+            }
+            s.editing = Some(s.rows[*s.selected.first().unwrap()].clone());
+            s.field = "remarks"
+        }
+        "enabled" => {
+            if let Some(ref mut v) = s.editing {
+                v["enabled"] = json!(v["enabled"] == false)
+            }
+        }
+        "target" => {
+            if let Some(ref mut v) = s.editing {
+                v["outboundTag"] = json!(next(v["outboundTag"].as_str().unwrap_or("")))
+            }
+        }
+        "net" => {
+            if let Some(ref mut v) = s.editing {
+                v["network"] = json!(match v["network"].as_str() {
+                    Some("tcp") => "udp",
+                    Some("udp") => "",
+                    _ => "tcp",
+                })
+            }
+        }
+        "final" => s.final_tag = next(&s.final_tag).into(),
+        "t" | "u" | "d" | "b" => {
+            s.shift(k);
+            s.field = ""
+        }
+        "all" => {
+            s.selected = (0..s.rows.len()).collect();
+            s.field = ""
+        }
+        "delete" => {
+            for i in std::mem::take(&mut s.selected).into_iter().rev() {
+                s.rows.remove(i);
+            }
+            s.field = ""
+        }
+        "copy" => {
+            if s.selected.is_empty() {
+                return Err("未選取規則");
+            }
+            let data = s.selected.iter().map(|&i| &s.rows[i]).collect::<Vec<_>>();
+            cx.write_to_clipboard(ClipboardItem::new_string(
+                serde_json::to_string_pretty(&data).unwrap(),
+            ));
+            p.status = "已複製選取的規則".into()
+        }
+        "paste" | "file" => {
+            let raw = if k == "file" {
+                let Some(path) = rfd::FileDialog::new()
+                    .add_filter("JSON", &["json"])
+                    .pick_file()
+                else {
+                    return Ok(());
+                };
+                use std::io::Read;
+                let mut raw = String::new();
+                std::fs::File::open(path)
+                    .and_then(|f| f.take(4194305).read_to_string(&mut raw))
+                    .map_err(|_| "無法讀取 JSON 檔案")?;
+                raw
+            } else {
+                cx.read_from_clipboard()
+                    .and_then(|v| v.text())
+                    .ok_or("剪貼簿沒有文字")?
+            };
+            let list = import(&raw)?;
+            if s.rows.len() + list.len() > 4096 {
+                return Err("規則筆數超限");
+            }
+            s.rows.extend(list);
+            s.field = "";
+            p.status = "已加入規則草稿，請套用".into()
+        }
+        "commit" => s.commit()?,
+        "close" => {
+            s.editing = None;
+            s.field = ""
+        }
+        "cancel" => {
+            open(p);
+            p.status = "已重設草稿".into()
+        }
+        "save" => {
+            if p.session.is_some() {
+                return Err("請先停止核心");
+            }
+            let mut v = p.policy();
+            v["rules"] = json!(p.rules.rows);
+            v["final"] = json!(p.rules.final_tag);
+            if p.rules.dns.trim().is_empty() {
+                v.as_object_mut().unwrap().remove("dns");
+            } else {
+                v["dns"] = json!(p.rules.dns.trim())
+            }
+            p.engine
+                .configured(&crate::Profile::demo(6), p.options.port(), &v)?;
+            p.tools.policy = Some(v);
+            p.rules.field = "";
+            p.status = "已套用本次設定，下次啟動核心生效".into();
+        }
+        _ => s.field = k,
+    }
+    Ok(())
+}
+fn dispatch(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) {
+    if let Err(e) = run(p, k, cx) {
+        p.status = e.into()
+    }
+    cx.notify()
+}
+pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
+    let k = &ev.keystroke;
+    let name = k.key.as_str();
+    if name == "escape" {
+        dispatch(p, "close", cx);
+        return;
+    }
+    if !p.rules.field.is_empty() {
+        let mut val = p.rules.text(p.rules.field);
+        match name {
+            "enter" => {
+                if p.rules.editing.is_some() {
+                    dispatch(p, "commit", cx);
+                    return;
+                }
+                p.rules.field = "";
+                cx.notify();
+                return;
+            }
+            "backspace" => {
+                val.pop();
+            }
+            "delete" => val.clear(),
+            "v" if k.modifiers.control => val.push_str(
+                &cx.read_from_clipboard()
+                    .and_then(|v| v.text())
+                    .unwrap_or_default(),
+            ),
+            _ if !k.modifiers.control && !k.modifiers.alt => {
+                if let Some(text) = &k.key_char {
+                    val.push_str(text)
+                }
+            }
+            _ => return,
+        }
+        if val.len() < 65536 {
+            p.rules.set(val)
+        }
+        cx.notify();
+        return;
+    }
+    if p.rules.editing.is_some() {
+        return;
+    }
+    let action = match (k.modifiers.control, name) {
+        (true, "a") => "all",
+        (true, "c") => "copy",
+        (false, "t") => "t",
+        (false, "u") => "u",
+        (false, "d") => "d",
+        (false, "b") => "b",
+        (false, "delete" | "backspace") => "delete",
+        (false, "enter") => "edit",
+        _ => return,
+    };
+    dispatch(p, action, cx);
+}
+fn button(
+    cx: &Context<Panel>,
+    k: &'static str,
+    l: impl Into<gpui::SharedString>,
+    on: bool,
+) -> gpui::Stateful<Div> {
+    div()
+        .id(k)
+        .rounded_md()
+        .cursor_pointer()
+        .px_3()
+        .py_2()
+        .bg(rgb(if on { 0x1464ea } else { 0xedf3fc }))
+        .text_color(rgb(if on { 0xffffff } else { 0x24395b }))
+        .child(l.into())
+        .hover(|s| s.opacity(0.8))
+        .on_click(cx.listener(move |p, _, _, cx| dispatch(p, k, cx)))
+}
+pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static {
+    let s = &p.rules;
+    let row = || div().flex().gap_2().items_center();
+    let b = |k, l: &'static str| button(cx, k, l, false);
+    let field = |k, l: &str| {
+        button(
+            cx,
+            k,
+            format!(
+                "{l}    {}{}",
+                s.text(k),
+                if k == s.field { "│" } else { "" }
+            ),
+            k == s.field,
+        )
+        .truncate()
+    };
+    let view = div()
+        .size_full()
+        .p_4()
+        .bg(rgb(0xffffff))
+        .rounded_lg()
+        .flex()
+        .flex_col()
+        .gap_3();
+    if let Some(v) = &s.editing {
+        return view.child("編輯路由條件").child(row().child(button(cx,"enabled",if v["enabled"]==false{"已停用"}else{"已啟用"},v["enabled"]!=false)).child(button(cx,"target",format!("出口  {}",v["outboundTag"]),false)).child(button(cx,"net",format!("網路  {}",v["network"].as_str().filter(|n|!n.is_empty()).unwrap_or("全部")),false)))
+ .child(field("remarks","備註")).child(field("domain","網域")).child(field("ip","IP / CIDR")).child(field("port","連接埠"))
+ .child("網域：domain:example.org、full:example.org 或 keyword:example。相同類型以逗號分隔。")
+ .child("連接埠：80,443,8000-8010。Delete 清空欄位，Ctrl+V 貼上。")
+ .child(row().child(button(cx,"commit","儲存至草稿",true)).child(b("close","取消")));
+    }
+    view.child(
+        row()
+            .child(button(cx, "add", "新增", true))
+            .child(b("edit", "編輯"))
+            .child(b("delete", "移除"))
+            .child(b("all", "全選"))
+            .child(b("file", "匯入 JSON"))
+            .child(b("paste", "貼上規則"))
+            .child(b("copy", "複製所選")),
+    )
+    .child(
+        row()
+            .child(b("t", "置頂 T"))
+            .child(b("u", "上移 U"))
+            .child(b("d", "下移 D"))
+            .child(b("b", "置底 B"))
+            .child(button(
+                cx,
+                "final",
+                format!("預設出口  {}", s.final_tag),
+                false,
+            ))
+            .child(field("dns", "DNS IP").flex_1()),
+    )
+    .child("優先順序由上至下，先於簡易網域規則。Ctrl 點選多筆，雙擊編輯。")
+    .child(
+        div()
+            .id("routes-list")
+            .overflow_y_scroll()
+            .flex_1()
+            .children(s.rows.iter().enumerate().map(|(i, v)| {
+                let info = ["domain", "ip", "network", "port"]
+                    .iter()
+                    .filter(|&&k| !v[k].is_null() && v[k] != "" && v[k] != json!([]))
+                    .map(|&k| v[k].to_string())
+                    .collect::<Vec<_>>()
+                    .join("   ");
+                row()
+                    .id(i)
+                    .cursor_pointer()
+                    .p_2()
+                    .rounded_md()
+                    .bg(rgb(if s.selected.contains(&i) {
+                        0xddecff
+                    } else {
+                        0xf6f9fc
+                    }))
+                    .child(format!(
+                        "{:03}     {}     {}",
+                        i + 1,
+                        if v["enabled"] == false {
+                            "停用"
+                        } else {
+                            "啟用"
+                        },
+                        v["outboundTag"].as_str().unwrap_or("")
+                    ))
+                    .child(
+                        div()
+                            .w(px(160.))
+                            .truncate()
+                            .child(v["remarks"].as_str().unwrap_or("").to_owned()),
+                    )
+                    .child(div().flex_1().truncate().child(info))
+                    .on_click(cx.listener(move |p, e: &gpui::ClickEvent, _, cx| {
+                        p.rules.field = "";
+                        if !e.modifiers().control {
+                            p.rules.selected.clear()
+                        }
+                        if !p.rules.selected.insert(i) {
+                            p.rules.selected.remove(&i);
+                        }
+                        if e.click_count() == 2 {
+                            dispatch(p, "edit", cx)
+                        }
+                        cx.notify()
+                    }))
+            })),
+    )
+    .child(
+        row()
+            .child(button(cx, "save", "套用本次設定", true))
+            .child(b("cancel", "重設草稿")),
+    )
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn import_and_reorder() {
+        let mut r=Rules{rows:import(r#"[{"domain":["domain:one.test"],"outboundTag":"direct"},{"network":"tcp","outboundTag":"proxy"},{"port":"443","outboundTag":"block"}]"#).unwrap(),selected:[1,2].into(),..Default::default()};
+        r.shift("u");
+        assert_eq!(r.selected, [0, 1].into());
+        assert_eq!(r.rows[0]["network"], "tcp");
+        r.shift("b");
+        assert_eq!(r.rows[2]["port"], "443");
+        assert!(import(r#"[{"outboundTag":"direct","process":["test"]}]"#).is_err())
+    }
+}

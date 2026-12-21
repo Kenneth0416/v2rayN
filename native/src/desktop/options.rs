@@ -5,6 +5,13 @@ use std::{
     sync::{OnceLock, RwLock},
 };
 
+const STACKS: [&str; 4] = ["預設", "system", "mixed", "gvisor"];
+const MTUS: [u16; 6] = [0, 1280, 1400, 1500, 4000, 9000];
+const DEST: [&str; 4] = ["HTTP、TLS、QUIC", "HTTP、TLS", "HTTP", "TLS"];
+const FP: [&str; 5] = ["預設", "chrome", "firefox", "safari", "edge"];
+fn on(v: bool) -> String {
+    if v { "開啟" } else { "關閉" }.to_owned()
+}
 const FONTS: [&str; 4] = [
     "Microsoft JhengHei UI",
     "Microsoft YaHei UI",
@@ -28,6 +35,16 @@ const PING: [&str; 4] = [
 #[serde(default)]
 pub(super) struct Settings {
     port: u16,
+    udp: bool,
+    sniff: bool,
+    route_only: bool,
+    dest: usize,
+    stack: usize,
+    mtu: usize,
+    auto_route: bool,
+    strict: bool,
+    ipv6: bool,
+    fp: usize,
     layout: u8,
     font: usize,
     activate: bool,
@@ -40,6 +57,16 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             port: 17808,
+            udp: false,
+            sniff: false,
+            route_only: true,
+            dest: 0,
+            stack: 0,
+            mtu: 0,
+            auto_route: true,
+            strict: true,
+            ipv6: true,
+            fp: 0,
             layout: 0,
             font: 0,
             activate: false,
@@ -53,6 +80,10 @@ impl Default for Settings {
 impl Settings {
     fn valid(&self) -> bool {
         self.port > 0
+            && self.stack < STACKS.len()
+            && self.mtu < MTUS.len()
+            && self.dest < DEST.len()
+            && self.fp < FP.len()
             && self.font < FONTS.len()
             && (self.layout as usize) < LAYOUTS.len()
             && (1..=12).contains(&self.workers)
@@ -126,6 +157,9 @@ impl Default for Options {
     }
 }
 impl Options {
+    pub fn apply(&self, cfg: &mut serde_json::Value, engine: Engine) -> Result<(), &'static str> {
+        apply_saved(&self.saved, cfg, engine)
+    }
     pub fn port(&self) -> u16 {
         self.saved.port
     }
@@ -150,6 +184,73 @@ impl Options {
         }
     }
 }
+fn apply_saved(
+    d: &Settings,
+    cfg: &mut serde_json::Value,
+    engine: Engine,
+) -> Result<(), &'static str> {
+    use serde_json::json;
+    let ins = cfg["inbounds"].as_array_mut().ok_or("找不到核心入站設定")?;
+    for input in ins {
+        match engine {
+            Engine::Xray => {
+                if input["protocol"] == "socks" {
+                    input["settings"]["udp"] = json!(d.udp)
+                }
+                if d.sniff && (input["protocol"] == "socks" || input["protocol"] == "http") {
+                    let target = match d.dest {
+                        1 => json!(["http", "tls"]),
+                        2 => json!(["http"]),
+                        3 => json!(["tls"]),
+                        _ => json!(["http", "tls", "quic"]),
+                    };
+                    input["sniffing"] =
+                        json!({"enabled":true,"destOverride":target,"routeOnly":d.route_only});
+                }
+            }
+            Engine::Sing if input["type"] == "tun" => {
+                if d.stack != 0 {
+                    input["stack"] = json!(STACKS[d.stack])
+                }
+                if d.mtu != 0 {
+                    input["mtu"] = json!(MTUS[d.mtu])
+                }
+                input["auto_route"] = json!(d.auto_route);
+                input["strict_route"] = json!(d.strict && d.auto_route);
+                if !d.ipv6
+                    && let Some(addresses) = input["address"].as_array_mut()
+                {
+                    addresses.retain(|v| v.as_str().is_some_and(|s| !s.contains(':')));
+                    if addresses.is_empty() {
+                        return Err("TUN 需要有效 IPv4 位址");
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if d.fp > 0
+        && let Some(out) = cfg["outbounds"].as_array_mut().and_then(|a| a.first_mut())
+    {
+        if matches!(engine, Engine::Xray) {
+            for key in ["tlsSettings", "realitySettings"] {
+                if out["streamSettings"][key].is_object()
+                    && out["streamSettings"][key]["fingerprint"].is_null()
+                {
+                    out["streamSettings"][key]["fingerprint"] = json!(FP[d.fp]);
+                }
+            }
+        } else if matches!(
+            out["type"].as_str(),
+            Some("trojan" | "vmess" | "vless" | "anytls")
+        ) && out["tls"]["enabled"] == true
+            && out["tls"]["utls"].is_null()
+        {
+            out["tls"]["utls"] = json!({"enabled":true,"fingerprint":FP[d.fp]})
+        }
+    }
+    Ok(())
+}
 fn change(p: &mut Panel, id: &str) {
     let o = &mut p.options;
     o.editing = false;
@@ -159,6 +260,16 @@ fn change(p: &mut Panel, id: &str) {
             o.editing = true;
             o.replace = true
         }
+        "udp" => d.udp = !d.udp,
+        "sniff" => d.sniff = !d.sniff,
+        "dest" => d.dest = (d.dest + 1) % DEST.len(),
+        "route_only" => d.route_only = !d.route_only,
+        "stack" => d.stack = (d.stack + 1) % STACKS.len(),
+        "mtu" => d.mtu = (d.mtu + 1) % MTUS.len(),
+        "auto_route" => d.auto_route = !d.auto_route,
+        "strict" => d.strict = !d.strict,
+        "ipv6" => d.ipv6 = !d.ipv6,
+        "fp" => d.fp = (d.fp + 1) % FP.len(),
         "layout" => d.layout = (d.layout + 1) % 3,
         "font" => d.font = (d.font + 1) % FONTS.len(),
         "activation" => d.activate = !d.activate,
@@ -273,6 +384,24 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             "雙擊節點",
             if d.activate { "啟動" } else { "編輯" }.into(),
         ),
+        ("udp", "Xray SOCKS UDP", on(d.udp)),
+        ("sniff", "Xray 流量嗅探", on(d.sniff)),
+        ("dest", "Xray 嗅探協定", DEST[d.dest].to_string()),
+        ("route_only", "Xray 嗅探僅供路由", on(d.route_only)),
+        ("fp", "預設 TLS 指紋（節點未指定時）", FP[d.fp].to_string()),
+        ("stack", "TUN 協定棧", STACKS[d.stack].to_string()),
+        (
+            "mtu",
+            "TUN MTU",
+            if d.mtu == 0 {
+                "預設".to_string()
+            } else {
+                MTUS[d.mtu].to_string()
+            },
+        ),
+        ("auto_route", "TUN 自動路由", on(d.auto_route)),
+        ("strict", "TUN 嚴格路由（需啟用自動路由）", on(d.strict)),
+        ("ipv6", "TUN IPv6 位址", on(d.ipv6)),
         ("workers", "測試併發數", d.workers.to_string()),
         ("timeout", "測速逾時", format!("{} 秒", d.timeout)),
         ("ping", "真實延遲網址", d.target(false).into()),
@@ -314,6 +443,45 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn core_options() {
+        let mut s = Settings {
+            sniff: true,
+            udp: true,
+            fp: 1,
+            mtu: 2,
+            stack: 2,
+            ipv6: false,
+            ..Default::default()
+        };
+        let mut cfg = Engine::Xray
+            .configured(&Profile::demo(6), 17808, &serde_json::Value::Null)
+            .unwrap();
+        apply_saved(&s, &mut cfg, Engine::Xray).unwrap();
+        assert_eq!(cfg["inbounds"][0]["settings"]["udp"], true);
+        assert_eq!(cfg["inbounds"][0]["sniffing"]["routeOnly"], true);
+        assert_eq!(
+            cfg["outbounds"][0]["streamSettings"]["tlsSettings"]["fingerprint"],
+            "chrome"
+        );
+        s.fp = 2;
+        apply_saved(&s, &mut cfg, Engine::Xray).unwrap();
+        assert_eq!(
+            cfg["outbounds"][0]["streamSettings"]["tlsSettings"]["fingerprint"],
+            "chrome"
+        );
+        let mut cfg = Engine::Sing
+            .configured(
+                &Profile::demo(6),
+                17808,
+                &serde_json::json!({"tun":true,"dns":"1.1.1.1"}),
+            )
+            .unwrap();
+        apply_saved(&s, &mut cfg, Engine::Sing).unwrap();
+        assert_eq!(cfg["inbounds"][1]["address"].as_array().unwrap().len(), 1);
+        assert_eq!(cfg["inbounds"][1]["mtu"], 1400);
+        assert_eq!(cfg["outbounds"][0]["tls"]["utls"]["fingerprint"], "firefox");
+    }
     #[test]
     fn roundtrip() {
         let dir = tempfile::tempdir().unwrap();

@@ -10,10 +10,10 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 11 | 9 | 24 | 44 |
+| 快捷鍵 | 19 | 9 | 16 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 14 | 58 | 71 | 143 |
-| 設定與操作 | 38 | 48 | 296 | 382 |
+| 選單 | 23 | 60 | 60 | 143 |
+| 設定與操作 | 45 | 61 | 276 | 382 |
 
 ## 快捷鍵
 
@@ -78,14 +78,14 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L98) | RoutingRuleSettingWindow_PreviewKeyDown · lstRules.SelectAll() | 待做 | — |
-| [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L102) | RoutingRuleSettingWindow_PreviewKeyDown · RuleExportSelectedAsync() | 待做 | — |
-| [t (Key.T)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L111) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Top) | 待做 | — |
-| [u (Key.U)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L115) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Up) | 待做 | — |
-| [d (Key.D)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L119) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Down) | 待做 | — |
-| [b (Key.B)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L123) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Bottom) | 待做 | — |
-| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L127) | RoutingRuleSettingWindow_PreviewKeyDown · RuleRemoveAsync() | 待做 | — |
-| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L128) | RoutingRuleSettingWindow_PreviewKeyDown · RuleRemoveAsync() | 待做 | — |
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L98) | RoutingRuleSettingWindow_PreviewKeyDown · lstRules.SelectAll() | 已接上 | [rules](src/desktop/rules.rs) · 規則清單快捷鍵 |
+| [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L102) | RoutingRuleSettingWindow_PreviewKeyDown · RuleExportSelectedAsync() | 已接上 | [rules](src/desktop/rules.rs) · 規則清單快捷鍵 |
+| [t (Key.T)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L111) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Top) | 已接上 | [rules](src/desktop/rules.rs) · 規則清單快捷鍵 |
+| [u (Key.U)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L115) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Up) | 已接上 | [rules](src/desktop/rules.rs) · 規則清單快捷鍵 |
+| [d (Key.D)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L119) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Down) | 已接上 | [rules](src/desktop/rules.rs) · 規則清單快捷鍵 |
+| [b (Key.B)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L123) | RoutingRuleSettingWindow_PreviewKeyDown · MoveRule(EMove.Bottom) | 已接上 | [rules](src/desktop/rules.rs) · 規則清單快捷鍵 |
+| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L127) | RoutingRuleSettingWindow_PreviewKeyDown · RuleRemoveAsync() | 已接上 | [rules](src/desktop/rules.rs) · 規則清單快捷鍵 |
+| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs#L128) | RoutingRuleSettingWindow_PreviewKeyDown · RuleRemoveAsync() | 已接上 | [rules](src/desktop/rules.rs) · 規則清單快捷鍵 |
 
 ### [RoutingSettingWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs)
 
@@ -181,7 +181,7 @@
 | [menuSubscriptionWorkflow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L176) | 訂閱更新工作流程 | 待做 | — |
 | [menuSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L184) | 設定 | 部分 | [view](src/desktop/view.rs) · 頂部選單及工具列 |
 | [menuOptionSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L194) | 參數設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
-| [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
+| [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [rules](src/desktop/rules.rs) · 本次原生路由、預設出口及 DNS IP |
 | [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
 | [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 待做 | — |
 | [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 三組自訂熱鍵，本次執行有效 |
@@ -255,18 +255,18 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuRuleAdd](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L28) | RuleAddCmd | 待做 | — |
-| [menuImportRulesFromFile](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L38) | ImportRulesFromFileCmd | 待做 | — |
-| [menuImportRulesFromClipboard](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L48) | ImportRulesFromClipboardCmd | 待做 | — |
+| [menuRuleAdd](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L28) | RuleAddCmd | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
+| [menuImportRulesFromFile](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L38) | ImportRulesFromFileCmd | 部分 | [rules](src/desktop/rules.rs) · 支援 JSON 陣列的網域、IP、連接埠與網路條件，其他條件拒絕 |
+| [menuImportRulesFromClipboard](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L48) | ImportRulesFromClipboardCmd | 部分 | [rules](src/desktop/rules.rs) · 支援 JSON 陣列的網域、IP、連接埠與網路條件，其他條件拒絕 |
 | [menuImportRulesFromUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L58) | ImportRulesFromUrlCmd | 待做 | — |
-| [menuRuleAdd2](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L284) | 新增規則 | 待做 | — |
-| [menuRuleRemove](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L288) | 移除所選規則 · Back | 待做 | — |
-| [menuRuleSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L293) | 全選 · Ctrl+A | 待做 | — |
-| [menuRuleExportSelected](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L298) | 匯出所選規則至剪貼簿 | 待做 | — |
-| [menuMoveTop](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L303) | 上移至頂部 · T | 待做 | — |
-| [menuMoveUp](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L308) | 上移 · U | 待做 | — |
-| [menuMoveDown](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L313) | 下移 · D | 待做 | — |
-| [menuMoveBottom](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L318) | 下移至底部 · B | 待做 | — |
+| [menuRuleAdd2](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L284) | 新增規則 | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
+| [menuRuleRemove](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L288) | 移除所選規則 · Back | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
+| [menuRuleSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L293) | 全選 · Ctrl+A | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
+| [menuRuleExportSelected](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L298) | 匯出所選規則至剪貼簿 | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
+| [menuMoveTop](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L303) | 上移至頂部 · T | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
+| [menuMoveUp](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L308) | 上移 · U | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
+| [menuMoveDown](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L313) | 下移 · D | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
+| [menuMoveBottom](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L318) | 下移至底部 · B | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
 
 ### [RoutingSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml)
 
@@ -589,17 +589,17 @@
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L39) | 取消 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [txtlocalPort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L92) | LocalPort | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [togSecondLocalPortEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L115) | SecondLocalPortEnabled | 部分 | [tools](src/desktop/tools.rs) · 可切換 HTTP 入口 |
-| [togudpEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L129) | UdpEnabled | 待做 | — |
-| [togsniffingEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L143) | SniffingEnabled | 待做 | — |
-| [clbdestOverride](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L157) | ListBox | 待做 | — |
-| [togrouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L174) | RouteOnly | 待做 | — |
+| [togudpEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L129) | UdpEnabled | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
+| [togsniffingEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L143) | SniffingEnabled | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
+| [clbdestOverride](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L157) | ListBox | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
+| [togrouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L174) | RouteOnly | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
 | [togAllowLANConn](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L188) | AllowLANConn | 待做 | — |
 | [togNewPort4LAN](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L202) | NewPort4LAN | 待做 | — |
 | [txtuser](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L216) | User | 待做 | — |
 | [txtpass](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L231) | Pass | 待做 | — |
 | [toglogEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L246) | LogEnabled | 待做 | — |
 | [cmbloglevel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L260) | Loglevel | 待做 | — |
-| [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 待做 | — |
+| [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 部分 | [options](src/desktop/options.rs) · 套用至未指定指紋的支援 TLS 節點 |
 | [cmbdefUserAgent](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L292) | DefUserAgent | 待做 | — |
 | [cmbmux4SboxProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L314) | Mux4SboxProtocol | 待做 | — |
 | [togenableCacheFile4Sbox](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L329) | EnableCacheFile4Sbox | 待做 | — |
@@ -644,13 +644,13 @@
 | [txtCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1106) | CustomSystemProxyPacPath | 待做 | — |
 | [btnBrowseCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1114) | 瀏覽 | 待做 | — |
 | [txtsystemProxyExceptions](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1129) | SystemProxyExceptions | 待做 | — |
-| [togXrayRouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1174) | XrayRouteOnly | 待做 | — |
-| [togAutoRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1188) | TunAutoRoute | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
-| [togStrictRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1202) | TunStrictRoute | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
-| [cmbStack](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1216) | TunStack | 待做 | — |
-| [cmbMtu](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1232) | TunMtu | 待做 | — |
+| [togXrayRouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1174) | XrayRouteOnly | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
+| [togAutoRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1188) | TunAutoRoute | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
+| [togStrictRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1202) | TunStrictRoute | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
+| [cmbStack](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1216) | TunStack | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
+| [cmbMtu](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1232) | TunMtu | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
 | [cmbIcmpRoutingPolicy](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1249) | TunIcmpRouting | 待做 | — |
-| [togEnableIPv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1265) | TunEnableIPv6Address | 待做 | — |
+| [togEnableIPv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1265) | TunEnableIPv6Address | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
 | [togEnableLegacyProtect](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1279) | TunEnableLegacyProtect | 待做 | — |
 | [txtRouteExcludeAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1302) | TunRouteExcludeAddress | 待做 | — |
 | [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
@@ -706,28 +706,28 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L44) | Remarks | 待做 | — |
-| [togEnabled](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L59) | Enabled | 待做 | — |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L44) | Remarks | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
+| [togEnabled](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L59) | Enabled | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [cmbRuleType](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L73) | RuleType | 待做 | — |
-| [cmbOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L97) | OutboundTag | 部分 | [tools](src/desktop/tools.rs) · 僅網域直連及封鎖清單 |
+| [cmbOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L97) | OutboundTag | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
 | [btnSelectProfile](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L113) | 選擇節點 | 待做 | — |
-| [txtPort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L132) | Port | 待做 | — |
+| [txtPort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L132) | Port | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [clbProtocol](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L156) | ListBox | 待做 | — |
 | [clbInboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L183) | ListBox | 待做 | — |
-| [cmbNetwork](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L206) | Network | 待做 | — |
+| [cmbNetwork](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L206) | Network | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [chkAutoSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L234) | AutoSort | 待做 | — |
-| [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L238) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L244) | 取消 | 待做 | — |
-| [txtDomain](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L265) | Domain | 部分 | [tools](src/desktop/tools.rs) · 僅網域直連及封鎖清單 |
-| [txtIP](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L277) | IP | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L238) | 確定 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L244) | 取消 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
+| [txtDomain](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L265) | Domain | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
+| [txtIP](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L277) | IP | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
 | [txtProcess](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L289) | Process | 待做 | — |
 
 ### [RoutingRuleSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml)
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L75) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L81) | 取消 | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L75) | 確定 | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L81) | 取消 | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L116) | SelectedRouting.Remarks | 待做 | — |
 | [txtSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L133) | SelectedRouting.Sort | 待做 | — |
 | [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L153) | SelectedRouting.DomainStrategy | 待做 | — |
@@ -737,8 +737,8 @@
 | [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 待做 | — |
 | [txtCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L224) | SelectedRouting.CustomRulesetPath4Singbox | 待做 | — |
 | [btnBrowseCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L234) | 瀏覽 | 待做 | — |
-| [cmbFinalOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L253) | FinalOutboundTag | 待做 | — |
-| [lstRules](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L270) | SelectedSource | 待做 | — |
+| [cmbFinalOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L253) | FinalOutboundTag | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |
+| [lstRules](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L270) | SelectedSource | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
 
 ### [RoutingSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml)
 

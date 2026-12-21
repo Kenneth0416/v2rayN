@@ -41,6 +41,10 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
 }
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.page == "rules" && self.popup.is_empty() && self.editor.is_none() {
+            rules::key(self, ev, cx);
+            return;
+        }
         if self.page == "options" && self.popup.is_empty() && self.editor.is_none() {
             options::key(self, ev, cx);
             return;
@@ -282,7 +286,11 @@ impl Panel {
                 self.refresh()
             }
             "filter" => self.filter_next(),
-            "sysproxy" | "policy" => self.page = "network",
+            "sysproxy" => self.page = "network",
+            "policy" | "rules" => {
+                rules::open(self);
+                self.page = "rules"
+            }
             "toggle" => self.toggle(),
             "layout" => {
                 self.layout = (self.layout + 1) % 3;
