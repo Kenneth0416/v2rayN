@@ -5,8 +5,8 @@ Mark AddServerWindow 'cmbHeaderTypeXhttp txtRequestHostXhttp txtPathXhttp' edito
 Mark AddServerWindow 'cmbHeaderTypeKcp txtKcpMtu txtKcpSeed' editor 'KCP 標頭' 'Xray KCP 的 MTU、Seed 與封包標頭'
 Mark AddServerWindow 'cmbHeaderTypeGrpc txtRequestHostGrpc txtPathGrpc' editor 'gRPC 模式' 'gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray'
 Mark AddServerWindow 'txtRequestHostHttpupgrade txtPathHttpupgrade' editor 'HTTPUpgrade Host' '雙核心 HTTPUpgrade 設定' $true
-Mark MainWindow 'menuAddWireguardServer' editor 'WireGuard' '由節點編輯器新增 WireGuard，限 Xray'
-Mark AddServerWindow 'txtId9 txtPublicKey9 txtPreSharedKey9 txtPath9 txtRequestHost9 txtShortId9 txtDns' editor 'WireGuard MTU' 'Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS'
+Mark MainWindow 'menuAddWireguardServer' editor 'WireGuard' 'WireGuard 支援 Xray 與 sing-box Endpoint'
+Mark AddServerWindow 'txtId9 txtPublicKey9 txtPreSharedKey9 txtPath9 txtRequestHost9 txtShortId9 txtDns' editor 'WireGuard MTU' '雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray'
 Mark AddServerWindow 'txtPath7 txtMinGeckoPacketSize txtMaxGeckoPacketSize txtPorts7 txtHopInt7 txtUpMbps7 txtDownMbps7' editor 'Gecko 最小封包' '雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒'
 Mark AddServerWindow 'txtSpiderX txtMldsa65Verify' editor 'SpiderX' 'Reality 路徑及 ML-DSA-65 驗證金鑰，限 Xray'
 Mark MainWindow 'menuAddMasqueServer' editor 'MASQUE' '由編輯器建立 MASQUE，限 Xray'

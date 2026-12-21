@@ -1,6 +1,7 @@
 use super::{Profile, Value, json};
 pub fn xray_only(p: &Profile) -> bool {
-    matches!(p.kind, 9 | 14)
+    p.kind == 14
+        || (p.kind == 9 && p.extra["dns"].as_str().is_some_and(|v| !v.is_empty()))
         || p.extra["encryption"]
             .as_str()
             .is_some_and(|s| !matches!(s, "" | "none"))

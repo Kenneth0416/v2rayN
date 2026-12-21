@@ -91,7 +91,14 @@ pub(super) fn config(engine: Engine, p: &Profile, local: u16, options: &Value) -
     if !matches!(engine, Engine::Sing) {
         return Err("Endpoint 僅適用 sing-box");
     }
-    let mut endpoint = source(engine, p)?;
+    endpoint_config(engine, source(engine, p)?, local, options)
+}
+pub(super) fn endpoint_config(
+    engine: Engine,
+    mut endpoint: Value,
+    local: u16,
+    options: &Value,
+) -> Result<Value> {
     if endpoint["type"].as_str().is_none_or(str::is_empty) {
         return Err("Endpoint 缺少 type");
     }
@@ -104,7 +111,9 @@ pub(super) fn config(engine: Engine, p: &Profile, local: u16, options: &Value) -
     let tag = out.remove(0)["tag"].as_str().unwrap_or("proxy").to_owned();
     endpoint["tag"] = json!(tag);
     cfg["endpoints"] = json!([endpoint]);
-    cfg["route"]["final"] = json!(tag);
+    if cfg["route"]["final"].is_null() {
+        cfg["route"]["final"] = json!(tag);
+    }
     Ok(cfg)
 }
 

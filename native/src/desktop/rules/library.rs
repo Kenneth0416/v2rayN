@@ -15,6 +15,8 @@ pub(super) struct Bundle {
     #[serde(default)]
     srs_dir: String,
     #[serde(default)]
+    region: String,
+    #[serde(default)]
     icon: String,
     #[serde(default = "as_is")]
     domain_strategy: String,
@@ -183,6 +185,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                 policy["rules"] = json!(item.rules);
                 policy["final"] = json!(item.final_tag);
                 policy["srs_dir"] = json!(item.srs_dir);
+                policy["region"] = json!(item.region);
                 policy["domain_strategy"] = json!(item.domain_strategy);
                 policy["resolve_strategy"] = json!(item.resolve_strategy);
                 crate::network::bind_profiles(&mut policy, &p.rows)?;
@@ -201,6 +204,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                 s.rows = item.rules.clone();
                 s.final_tag = item.final_tag.clone();
                 s.srs_dir = item.srs_dir.clone();
+                s.region.code = item.region.clone();
                 s.domain_strategy = item.domain_strategy.clone();
                 s.resolve_strategy = item.resolve_strategy.clone();
                 s.selected.clear();
@@ -238,6 +242,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                             domain_strategy: as_is(),
                             resolve_strategy: automatic(),
                             srs_dir: s.srs_dir.clone(),
+                            region: s.region.code.clone(),
                             icon: String::new(),
                         })
                     }
@@ -253,6 +258,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                                 rules: vec![],
                                 final_tag: tag.into(),
                                 srs_dir: String::new(),
+                                region: String::new(),
                                 icon: String::new(),
                                 domain_strategy: as_is(),
                                 resolve_strategy: automatic(),
@@ -268,6 +274,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                         final_tag: s.final_tag.clone(),
                         icon: l.icon.clone(),
                         srs_dir: s.srs_dir.clone(),
+                        region: s.region.code.clone(),
                         domain_strategy: s.domain_strategy.clone(),
                         resolve_strategy: s.resolve_strategy.clone(),
                     };
@@ -352,6 +359,7 @@ mod tests {
             rules: vec![json!({"network":"udp","outboundTag":"proxy"})],
             final_tag: "direct".into(),
             srs_dir: String::new(),
+            region: String::new(),
             icon: String::new(),
             domain_strategy: as_is(),
             resolve_strategy: automatic(),
@@ -371,7 +379,7 @@ mod tests {
     }
 }
 
-const PRESETS: [(&str, &str); 3] = [
+pub(super) const PRESETS: [(&str, &str); 3] = [
     (
         "V4-繞過大陸 (Whitelist)",
         include_str!("../../../../v2rayN/ServiceLib/Sample/custom_routing_white"),
@@ -385,7 +393,7 @@ const PRESETS: [(&str, &str); 3] = [
         include_str!("../../../../v2rayN/ServiceLib/Sample/custom_routing_global"),
     ),
 ];
-fn preset(raw: &str) -> Result<(Vec<Value>, String)> {
+pub(super) fn preset(raw: &str) -> Result<(Vec<Value>, String)> {
     let mut rows: Vec<Value> = serde_json::from_str(raw).map_err(|_| "上游規則格式不支援")?;
     let mut tag = String::from("proxy");
     if let Some(last) = rows.pop_if(|row| {

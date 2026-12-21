@@ -78,7 +78,13 @@ fn measure(
     prefs: &options::Settings,
 ) -> Option<String> {
     let addr = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?;
-    let e = if crate::protocols::xray_only(p) {
+    let e = if matches!(p.kind, 2 | 13 | 101 | 102) && p.extra["engine"].is_string() {
+        if p.extra["engine"] == "sing-box" {
+            Engine::Sing
+        } else {
+            Engine::Xray
+        }
+    } else if crate::protocols::xray_only(p) {
         Engine::Xray
     } else {
         prefs.preferred(p.kind, e)

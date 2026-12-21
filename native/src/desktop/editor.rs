@@ -269,7 +269,11 @@ impl Editor {
                 (Addresses, "介面位址", "CIDR，以逗號分隔"),
                 (Reserved, "保留位", "例如 1,2,3"),
                 (Mtu, "WireGuard MTU", "1420"),
-                (Dns, "WireGuard DNS", "IP，以逗號分隔"),
+                (
+                    Dns,
+                    "WireGuard DNS · Xray",
+                    "IP，以逗號分隔；sing-box 請留空",
+                ),
             ])
         }
         list.push(if matches!(n.kind, 1 | 5) {

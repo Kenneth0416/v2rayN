@@ -1,6 +1,9 @@
 //! Optional network policy. Domain rules apply to names visible to the core.
 //! DNS config affects core lookups, not the system resolver. Explicit TUN
 //! requires a DNS IP and privileges. Never enable it during startup probes.
+#[cfg(feature = "desktop")]
+#[path = "desktop/rules/region_assets.rs"]
+pub mod region_assets;
 use serde_json::{Value, json};
 use std::net::IpAddr;
 type Result<T> = std::result::Result<T, &'static str>;
@@ -50,6 +53,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             "domain_strategy"
                 | "resolve_strategy"
                 | "srs_dir"
+                | "region"
                 | "dns_strategy"
                 | "dns_tcp"
                 | "x_dns"
@@ -232,6 +236,14 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
     let needs_direct = uses("direct") || split_dns;
     let needs_block = uses("block");
     let mut next = cfg.clone();
+    let regional = match obj.get("region").map(Value::as_str) {
+        None | Some(Some("")) => false,
+        Some(Some(code @ ("default" | "ru" | "ir"))) if cfg!(feature = "desktop") => {
+            next["__region_assets"] = json!(code);
+            true
+        }
+        _ => return Err("需要桌面版及有效區域代碼"),
+    };
     let inbound = next["inbounds"].as_array_mut().ok_or("缺少入站設定")?;
     if let Some(port) = obj.get("http_port") {
         let port = port
@@ -345,23 +357,35 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                         .into_iter()
                         .flatten(),
                 )
+                .flat_map(|r| std::iter::once(r).chain(r["rules"].as_array().into_iter().flatten()))
                 .filter_map(|r| r["rule_set"].as_array())
                 .flatten()
                 .filter_map(Value::as_str)
                 .collect::<std::collections::BTreeSet<_>>();
             if !tags.is_empty() {
-                let path = options["srs_dir"]
-                    .as_str()
-                    .filter(|s| !s.is_empty())
-                    .ok_or("請選取含 geoip-*.srs 與 geosite-*.srs 的目錄")?;
+                let path = options["srs_dir"].as_str().unwrap_or("");
                 let root = std::path::Path::new(path);
-                if !root.is_absolute() || path.starts_with(['\\', '/']) && cfg!(windows) {
-                    return Err("規則目錄須為本機絕對路徑");
+                if !regional
+                    && (!root.is_absolute() || path.starts_with(['\\', '/']) && cfg!(windows))
+                {
+                    return Err("請選取本機 geoip、geosite 規則目錄");
                 }
                 let mut files = vec![];
                 for tag in tags {
-                    let file = root.join(format!("{tag}.srs"));
-                    if !file.is_file() {
+                    if tag.len() > 128
+                        || !tag
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+                    {
+                        return Err("無效的規則集名稱");
+                    }
+                    let name = format!("{tag}.srs");
+                    let file = if regional {
+                        std::path::PathBuf::from(name)
+                    } else {
+                        root.join(name)
+                    };
+                    if !regional && !file.is_file() {
                         return Err("選定的目錄缺少對應的 geoip 或 geosite .srs 檔案");
                     }
                     files.push(json!({"tag":tag,"type":"local","format":"binary","path":file}));
@@ -554,6 +578,31 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
         .ok_or("出口無效")?;
     if item["ruleType"] == 2 && profile_name(item).is_some() {
         return Err("僅 DNS 規則不支援指定節點");
+    }
+    if !x
+        && item["domain"].as_array().is_some_and(|a| {
+            a.iter()
+                .any(|v| v.as_str().is_some_and(|s| s.starts_with("geosite:")))
+        })
+        && item["ip"].as_array().is_some_and(|a| !a.is_empty())
+    {
+        let mut domain = item.clone();
+        domain["ip"] = Value::Null;
+        let mut domains = convert(&domain, false)?.ok_or("缺少區域條件")?;
+        domains.as_object_mut().unwrap().remove("action");
+        domains.as_object_mut().unwrap().remove("outbound");
+        let mut ip =
+            convert(&json!({"ip":item["ip"],"outboundTag":tag}), false)?.ok_or("缺少 IP 條件")?;
+        ip.as_object_mut().unwrap().remove("action");
+        ip.as_object_mut().unwrap().remove("outbound");
+        let mut rule = json!({"type":"logical","mode":"and","rules":[domains,ip]});
+        if tag == "block" {
+            rule["action"] = json!("reject")
+        } else {
+            rule["action"] = json!("route");
+            rule["outbound"] = json!(tag)
+        }
+        return Ok(Some(rule));
     }
     let mut r = json!({});
     for key in ["domain", "ip"] {

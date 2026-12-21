@@ -1,0 +1,461 @@
+{
+  "default": {
+    "assets": {
+      "geoip-cn.srs": {
+        "sha256": "febedef370a65dab61f815c76a5d911e4278247835ce0f8131c897893a6da35b",
+        "size": 20162,
+        "url": "https://raw.githubusercontent.com/2dust/sing-box-rules/9a6218992d5b39703f59799500404f6f03d0f441/geoip-cn.srs"
+      },
+      "geoip-private.srs": {
+        "sha256": "054f6dc11fd80096abeaa5c537b4c768ab297e4c68fac10722d9a0b906a441de",
+        "size": 220,
+        "url": "https://raw.githubusercontent.com/2dust/sing-box-rules/9a6218992d5b39703f59799500404f6f03d0f441/geoip-private.srs"
+      },
+      "geosite-cn.srs": {
+        "sha256": "df9ec50a20e14a3aa83e3c78c008931f85b778cd6ba3488b38a4023ef117e87c",
+        "size": 504263,
+        "url": "https://raw.githubusercontent.com/2dust/sing-box-rules/5a84254ffef60f106f46e21c7430663a44c11100/geosite-cn.srs"
+      },
+      "geosite-google.srs": {
+        "sha256": "1265e08c799977f46476cc23e0a89870d22990d39550a64d83f1899edb7ab1b8",
+        "size": 7856,
+        "url": "https://raw.githubusercontent.com/2dust/sing-box-rules/5a84254ffef60f106f46e21c7430663a44c11100/geosite-google.srs"
+      },
+      "geosite-private.srs": {
+        "sha256": "43030dcf87e601d490c03b7e7db768eab71b188643bccf9c568c9ab976d0d4f6",
+        "size": 788,
+        "url": "https://raw.githubusercontent.com/2dust/sing-box-rules/5a84254ffef60f106f46e21c7430663a44c11100/geosite-private.srs"
+      }
+    }
+  },
+  "ir": {
+    "assets": {
+      "geoip-ir.srs": {
+        "sha256": "3056bf3d012feb226d7a59514c30bc329cf028c1ac6c7c027a0f276cec726f76",
+        "size": 14373,
+        "url": "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/b3fc1236f6ad32b7d4096cd6c67311c4dc24a3ed/geoip-ir.srs"
+      },
+      "geoip-private.srs": {
+        "sha256": "67718b59769f6bee5ec5debcd08c0e4175d7faeff4d3b13cc572aaa4c2471bed",
+        "size": 141,
+        "url": "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/b3fc1236f6ad32b7d4096cd6c67311c4dc24a3ed/geoip-private.srs"
+      },
+      "geoip.dat": {
+        "sha256": "470942f98658a45e7fb89b1569e0e0234e6d9b9121b109f4dcb24b01c5054f40",
+        "size": 16996570,
+        "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612211214/geoip.dat"
+      },
+      "geosite-category-ads-all.srs": {
+        "sha256": "5a1647714b4289e65ee66cc96e2a2757f1a186eeed6a7f8a1d743279de040140",
+        "size": 939244,
+        "url": "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/b3fc1236f6ad32b7d4096cd6c67311c4dc24a3ed/geosite-category-ads-all.srs"
+      },
+      "geosite-ir.srs": {
+        "sha256": "59ad4f15d78b27017315da1de79ebb3250ad1ba7a870b2424319285f7864cbe0",
+        "size": 310185,
+        "url": "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/b3fc1236f6ad32b7d4096cd6c67311c4dc24a3ed/geosite-ir.srs"
+      },
+      "geosite-private.srs": {
+        "sha256": "43030dcf87e601d490c03b7e7db768eab71b188643bccf9c568c9ab976d0d4f6",
+        "size": 788,
+        "url": "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/b3fc1236f6ad32b7d4096cd6c67311c4dc24a3ed/geosite-private.srs"
+      },
+      "geosite.dat": {
+        "sha256": "85de7bbac8fe947317ebc2b666d2ae1564e9962d84e09e7ae4364a1cd0fe926c",
+        "size": 13548484,
+        "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612211214/geosite.dat"
+      }
+    },
+    "routes": [
+      {
+        "domainStrategy": "IPOnDemand",
+        "remarks": "ایران مستقیم، بقیه پراکسی",
+        "rules": [
+          {
+            "ip": [
+              "8.8.8.8"
+            ],
+            "outboundTag": "direct",
+            "remarks": "تبدیل نام دامنه های ایران - مستقیم"
+          },
+          {
+            "network": "udp",
+            "outboundTag": "block",
+            "port": "443",
+            "remarks": "udp443 - مسدود"
+          },
+          {
+            "outboundTag": "direct",
+            "protocol": [
+              "bittorrent"
+            ],
+            "remarks": "تورنت - مستقیم"
+          },
+          {
+            "domain": [
+              "geosite:category-ads-all"
+            ],
+            "outboundTag": "block",
+            "remarks": "تبلیغات - مسدود"
+          },
+          {
+            "ip": [
+              "geoip:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "آی پی های محلی - مستقیم"
+          },
+          {
+            "domain": [
+              "geosite:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "دامنه های محلی - مستقیم"
+          },
+          {
+            "domain": [
+              "geosite:ir"
+            ],
+            "outboundTag": "direct",
+            "remarks": "دامنه های ایران - مستقیم"
+          },
+          {
+            "ip": [
+              "geoip:ir"
+            ],
+            "outboundTag": "direct",
+            "remarks": "آی پی های ایران - مستقیم"
+          },
+          {
+            "outboundTag": "proxy",
+            "port": "0-65535",
+            "remarks": "سایر موارد - پراکسی"
+          }
+        ],
+        "url": "https://cdn.jsdelivr.net/gh/FDeghy/Iran-v2ray-rules@main/v2rayN/all_except_ir.json"
+      },
+      {
+        "remarks": "پراکسی سراسری",
+        "rules": [
+          {
+            "network": "udp",
+            "outboundTag": "block",
+            "port": "443",
+            "remarks": "udp443 - مسدود"
+          },
+          {
+            "outboundTag": "direct",
+            "protocol": [
+              "bittorrent"
+            ],
+            "remarks": "تورنت - مستقیم"
+          },
+          {
+            "domain": [
+              "geosite:category-ads-all"
+            ],
+            "outboundTag": "block",
+            "remarks": "تبلیغات - مسدود"
+          },
+          {
+            "ip": [
+              "geoip:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "آی پی های محلی - مستقیم"
+          },
+          {
+            "domain": [
+              "geosite:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "دامنه های محلی - مستقیم"
+          },
+          {
+            "outboundTag": "proxy",
+            "port": "0-65535",
+            "remarks": "سایر موارد - پراکسی"
+          }
+        ],
+        "url": "https://cdn.jsdelivr.net/gh/FDeghy/Iran-v2ray-rules@main/v2rayN/all.json"
+      }
+    ],
+    "sing_box": {
+      "final": "remote",
+      "rules": [
+        {
+          "action": "predefined",
+          "rcode": "NOERROR",
+          "rule_set": [
+            "geosite-category-ads-all"
+          ]
+        },
+        {
+          "action": "route",
+          "rule_set": [
+            "geosite-ir"
+          ],
+          "server": "local"
+        }
+      ],
+      "servers": [
+        {
+          "detour": "proxy",
+          "server": "1.1.1.1",
+          "tag": "remote",
+          "type": "udp"
+        },
+        {
+          "server": "8.8.8.8",
+          "tag": "local",
+          "type": "udp"
+        }
+      ],
+      "strategy": "prefer_ipv4"
+    },
+    "source": "https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/template.json",
+    "v2ray": {
+      "hosts": {
+        "geosite:category-ads-all": "127.0.0.1"
+      },
+      "servers": [
+        "1.1.1.1",
+        "9.9.9.10",
+        {
+          "address": "8.8.8.8",
+          "domains": [
+            "domain:ir",
+            "geosite:ir"
+          ],
+          "expectIPs": [
+            "geoip:ir"
+          ]
+        }
+      ]
+    },
+    "version": "IR"
+  },
+  "ru": {
+    "assets": {
+      "geoip-private.srs": {
+        "sha256": "42b28991518a0e9dd45a1ba189c209abec3d00bb3746e7c7dfca4a193826bc7a",
+        "size": 225,
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/2c80519d25dfb7137e515406a66c90d7ac62fa0a/sing-box/rule-set-geoip/geoip-private.srs"
+      },
+      "geoip-ru-blocked.srs": {
+        "sha256": "6b82eee496182af271aaddbc7e638eeadfd796956974fd1b93b588b40cc28933",
+        "size": 200987,
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/2c80519d25dfb7137e515406a66c90d7ac62fa0a/sing-box/rule-set-geoip/geoip-ru-blocked.srs"
+      },
+      "geoip-ru.srs": {
+        "sha256": "6e757f90b4ba77b531759a33ac46a79eb3f0dfaed98e50141932f8795d9a9e88",
+        "size": 107051,
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/2c80519d25dfb7137e515406a66c90d7ac62fa0a/sing-box/rule-set-geoip/geoip-ru.srs"
+      },
+      "geoip.dat": {
+        "sha256": "31ceabbf958c006ba8f020d599dfff55e4a32ed700687fd27501aae531c988c7",
+        "size": 18146420,
+        "url": "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/download/202612211102/geoip.dat"
+      },
+      "geosite-category-ads-all.srs": {
+        "sha256": "1d9b10504ef853d12e90e2cb9206638a0d380db9fbb3f78cdc3017bc74e1aa72",
+        "size": 1936953,
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/2c80519d25dfb7137e515406a66c90d7ac62fa0a/sing-box/rule-set-geosite/geosite-category-ads-all.srs"
+      },
+      "geosite-private.srs": {
+        "sha256": "43030dcf87e601d490c03b7e7db768eab71b188643bccf9c568c9ab976d0d4f6",
+        "size": 788,
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/2c80519d25dfb7137e515406a66c90d7ac62fa0a/sing-box/rule-set-geosite/geosite-private.srs"
+      },
+      "geosite-ru-available-only-inside.srs": {
+        "sha256": "367afcc91be1290d80c0fd346a166fe6ea31e8050f3567362bf7aad361fbbef1",
+        "size": 3249,
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/2c80519d25dfb7137e515406a66c90d7ac62fa0a/sing-box/rule-set-geosite/geosite-ru-available-only-inside.srs"
+      },
+      "geosite-ru-blocked.srs": {
+        "sha256": "a57d3e5262ed42a46e0925f9d660b44649960e0c1b3561a1a1b7a41bd7ebc642",
+        "size": 516952,
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/2c80519d25dfb7137e515406a66c90d7ac62fa0a/sing-box/rule-set-geosite/geosite-ru-blocked.srs"
+      },
+      "geosite.dat": {
+        "sha256": "35abed6d5668d7d12e2fe163ff05cb305e8b2ea876798e02188323807544f7e1",
+        "size": 95006939,
+        "url": "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/download/202612211102/geosite.dat"
+      }
+    },
+    "routes": [
+      {
+        "remarks": "Всё",
+        "rules": [
+          {
+            "domain": [
+              "geosite:category-ads-all"
+            ],
+            "outboundTag": "block",
+            "remarks": "Блокировка рекламы"
+          },
+          {
+            "ip": [
+              "geoip:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "Приватные сети напрямую"
+          },
+          {
+            "domain": [
+              "geosite:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "Приватные домены напрямую"
+          },
+          {
+            "outboundTag": "proxy",
+            "port": "0-65535",
+            "remarks": "Остальное в прокси"
+          }
+        ],
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/refs/heads/main/v2rayN/all.json"
+      },
+      {
+        "domainStrategy": "IPOnDemand",
+        "remarks": "Всё, кроме РФ",
+        "rules": [
+          {
+            "outboundTag": "direct",
+            "port": "",
+            "protocol": [
+              "bittorrent"
+            ],
+            "remarks": "Торрент напрямую"
+          },
+          {
+            "domain": [
+              "geosite:category-ads-all"
+            ],
+            "outboundTag": "block",
+            "port": "",
+            "remarks": "Блокировка рекламы"
+          },
+          {
+            "ip": [
+              "geoip:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "Приватные сети напрямую"
+          },
+          {
+            "domain": [
+              "geosite:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "Приватные домены напрямую"
+          },
+          {
+            "domain": [
+              "geosite:ru-available-only-inside"
+            ],
+            "ip": [
+              "geoip:ru"
+            ],
+            "outboundTag": "direct",
+            "remarks": "Доступные только в России напрямую"
+          },
+          {
+            "outboundTag": "proxy",
+            "port": "0-65535",
+            "remarks": "Остальное в прокси"
+          }
+        ],
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/refs/heads/main/v2rayN/all_except_ru.json"
+      },
+      {
+        "domainStrategy": "IPOnDemand",
+        "remarks": "Заблокированное",
+        "rules": [
+          {
+            "outboundTag": "direct",
+            "protocol": [
+              "bittorrent"
+            ],
+            "remarks": "Торрент напрямую"
+          },
+          {
+            "domain": [
+              "geosite:category-ads-all"
+            ],
+            "outboundTag": "block",
+            "remarks": "Блокировка рекламы"
+          },
+          {
+            "ip": [
+              "geoip:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "Приватные сети напрямую"
+          },
+          {
+            "domain": [
+              "geosite:private"
+            ],
+            "outboundTag": "direct",
+            "remarks": "Приватные домены напрямую"
+          },
+          {
+            "ip": [
+              "1.0.0.1",
+              "1.1.1.1",
+              "8.8.8.8",
+              "8.8.4.4"
+            ],
+            "outboundTag": "proxy",
+            "remarks": "DNS в прокси"
+          },
+          {
+            "network": "udp",
+            "outboundTag": "proxy",
+            "port": "50000-65535",
+            "remarks": "Дискорд (войс) в прокси"
+          },
+          {
+            "ip": [
+              "geoip:ru-blocked"
+            ],
+            "outboundTag": "proxy",
+            "remarks": "Заблокированные сети в прокси"
+          },
+          {
+            "domain": [
+              "geosite:ru-blocked"
+            ],
+            "outboundTag": "proxy",
+            "remarks": "Заблокированные домены в прокси"
+          },
+          {
+            "outboundTag": "direct",
+            "port": "0-65535",
+            "remarks": "Остальное напрямую"
+          }
+        ],
+        "url": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/refs/heads/main/v2rayN/only_blocked.json"
+      }
+    ],
+    "simple": {
+      "AddCommonHosts": true,
+      "BlockBindingQuery": true,
+      "BootstrapDNS": "77.88.8.8",
+      "DirectDNS": "77.88.8.8",
+      "DirectExpectedIPs": null,
+      "FakeIP": false,
+      "GlobalFakeIp": true,
+      "Hosts": "",
+      "ParallelQuery": false,
+      "RemoteDNS": "8.8.8.8,https://dns.google/dns-query,1.1.1.1",
+      "ServeStale": false,
+      "Strategy4Freedom": "",
+      "Strategy4Proxy": "",
+      "UseSystemHosts": false
+    },
+    "source": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/template.json",
+    "version": "RUv1"
+  }
+}

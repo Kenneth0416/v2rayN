@@ -129,11 +129,17 @@ pub fn config(e: Engine, p: &Profile, local: u16, options: &Value) -> Result<Val
     {
         return Err("此策略群組需要 Xray");
     }
-    let mut cfg = e.configured(rows.last().unwrap(), local, options)?;
+    let mut cfg = e.configured(&Profile::demo(4), local, options)?;
+    let mut endpoints = vec![];
     let mut entries = vec![];
     let mut tags = vec![];
     for (i, node) in rows.iter().enumerate() {
-        let mut out = e.outbound(node)?;
+        let endpoint = matches!(e, Engine::Sing) && node.kind == 9;
+        let mut out = if endpoint {
+            crate::protocols::outbound(node, false)?
+        } else {
+            e.outbound(node)?
+        };
         let tag = format!("member-{i}");
         if chain && i > 0 {
             match e {
@@ -146,7 +152,27 @@ pub fn config(e: Engine, p: &Profile, local: u16, options: &Value) -> Result<Val
         }
         out["tag"] = json!(tag);
         tags.push(tag);
-        entries.push(out)
+        if endpoint {
+            endpoints.push(out)
+        } else {
+            entries.push(out)
+        }
+    }
+    if !endpoints.is_empty() {
+        let exit = chain && rows.last().unwrap().kind == 9;
+        if exit {
+            endpoints.last_mut().unwrap()["tag"] = json!("proxy")
+        }
+        cfg["endpoints"] = json!(endpoints);
+        if exit {
+            let out = cfg["outbounds"].as_array_mut().unwrap();
+            out.remove(0);
+            out.extend(entries);
+            if cfg["route"]["final"].is_null() {
+                cfg["route"]["final"] = json!("proxy")
+            }
+            return Ok(cfg);
+        }
     }
     if !chain && matches!(e, Engine::Xray) {
         balance(&mut cfg, &p.network, entries, options)?;
@@ -219,4 +245,28 @@ fn live_xray_balancers() {
             assert!(Engine::Xray.validate(&cfg).is_ok(), "{mode}");
         }
     }
+}
+
+#[test]
+#[ignore = "requires V2RAYN_TEST_CORES"]
+fn live_sing_wireguard() {
+    let e = Engine::Sing;
+    let wg = crate::protocols::advanced_samples()
+        .into_iter()
+        .find(|(p, x)| p.kind == 9 && !x)
+        .unwrap()
+        .0;
+    for (kind, mode) in [(102, "chain"), (101, "selector"), (101, "urltest")] {
+        for rows in [
+            [Profile::demo(4), wg.clone()],
+            [wg.clone(), Profile::demo(4)],
+        ] {
+            let p = create("test", kind, mode, &rows).unwrap();
+            let cfg = e.configured(&p, 17808, &Value::Null).unwrap();
+            assert_eq!(cfg["endpoints"][0]["type"], "wireguard");
+            assert!(e.validate(&cfg).is_ok(), "{mode}");
+        }
+    }
+    let cfg = e.configured(&wg, 17808, &crate::network::sample()).unwrap();
+    e.validate(&cfg).unwrap()
 }

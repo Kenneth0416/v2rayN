@@ -1,5 +1,6 @@
 mod compat;
 mod library;
+mod region;
 mod remote;
 use super::Panel;
 use gpui::{ClipboardItem, Context, Div, KeyDownEvent, div, prelude::*, px, rgb};
@@ -10,6 +11,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 pub struct Rules {
     compat: compat::Compat,
     library: library::Library,
+    region: region::Region,
     remote: remote::Remote,
     incoming: Vec<Value>,
     rows: Vec<Value>,
@@ -43,8 +45,11 @@ pub struct Rules {
 }
 pub fn open(p: &mut Panel) {
     let o = p.policy();
-    p.rules = Rules {
-        compat: compat::Compat::load(&o, matches!(p.engine, crate::Engine::Xray)),
+    p.rules = from_policy(&o, matches!(p.engine, crate::Engine::Xray));
+}
+fn from_policy(o: &Value, x: bool) -> Rules {
+    let mut s = Rules {
+        compat: compat::Compat::load(o, x),
         domain_strategy: o["domain_strategy"].as_str().unwrap_or("AsIs").into(),
         resolve_strategy: o["resolve_strategy"].as_str().unwrap_or("auto").into(),
         strategy: o["dns_strategy"].as_str().unwrap_or("auto").into(),
@@ -68,6 +73,8 @@ pub fn open(p: &mut Panel) {
         dns: o["dns"].as_str().unwrap_or("").into(),
         ..Default::default()
     };
+    s.region.code = o["region"].as_str().unwrap_or_default().to_owned();
+    s
 }
 fn next(s: &str) -> &'static str {
     match s {
@@ -296,15 +303,20 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 arr.push(json!(val))
             }
         }
+        k if k.starts_with("area-") => region::action(p, k, cx)?,
         "srs-folder" => {
             if let Some(dir) = rfd::FileDialog::new()
                 .set_title("選擇含 geoip-*.srs 與 geosite-*.srs 的目錄")
                 .pick_folder()
             {
+                s.region.code.clear();
                 s.srs_dir = dir.to_str().ok_or("目錄路徑無效")?.to_string()
             }
         }
-        "srs-clear" => s.srs_dir.clear(),
+        "srs-clear" => {
+            s.region.code.clear();
+            s.srs_dir.clear()
+        }
         "autosort" => s.autosort = !s.autosort,
         "domain-mode" => {
             s.domain_strategy = match s.domain_strategy.as_str() {
@@ -537,6 +549,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             v["block_binding"] = json!(p.rules.binding);
             v["final"] = json!(p.rules.final_tag);
             v["srs_dir"] = json!(p.rules.srs_dir);
+            v["region"] = json!(p.rules.region.code);
             if p.rules.dns.trim().is_empty() {
                 v.as_object_mut().unwrap().remove("dns");
             } else {
@@ -570,6 +583,12 @@ fn dispatch(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) {
 pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     let k = &ev.keystroke;
     let name = k.key.as_str();
+    if p.rules.region.visible {
+        if name == "escape" {
+            dispatch(p, "area-close", cx)
+        }
+        return;
+    }
     if name == "escape" {
         dispatch(
             p,
@@ -696,6 +715,9 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
         .flex()
         .flex_col()
         .gap_3();
+    if s.region.visible {
+        return region::render(view, p, cx);
+    }
     if !s.incoming.is_empty() {
         return view
             .child(format!(
@@ -1028,15 +1050,26 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .child(field("dns", "DNS IP").flex_1())
             .child(b("dns-options", "進階 DNS")),
     )
-    .child(strategy_row().child(b("from-url", "從網址匯入")))
+    .child(
+        strategy_row()
+            .child(b("from-url", "從網址匯入"))
+            .child(b("area-open", "區域預置")),
+    )
     .child(
         row()
             .child(b("srs-folder", "sing-box 規則目錄"))
-            .child(div().flex_1().truncate().child(if s.srs_dir.is_empty() {
-                "例：geosite-cn.srs、geoip-cn.srs".into()
-            } else {
-                s.srs_dir.clone()
-            }))
+            .child(
+                div()
+                    .flex_1()
+                    .truncate()
+                    .child(if !s.region.code.is_empty() {
+                        format!("區域資料 · {}", s.region.code)
+                    } else if s.srs_dir.is_empty() {
+                        "例：geosite-cn.srs、geoip-cn.srs".into()
+                    } else {
+                        s.srs_dir.clone()
+                    }),
+            )
             .child(b("srs-clear", "清除")),
     )
     .child("優先順序由上至下，先於簡易網域規則。Ctrl 點選多筆，雙擊編輯。")

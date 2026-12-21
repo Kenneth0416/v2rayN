@@ -35,3 +35,4 @@ Mark RoutingRuleSettingWindow 'txtCustomIcon btnBrowseCustomIcon' rules 'sets-ic
 Mark RoutingRuleDetailsWindow 'btnSelectProfile' rules 'choose-node' '選擇唯一名稱節點，套用時建立本次快照，規則集不儲存憑證'
 Mark BackupAndRestoreView 'menuWebDavCheck menuRemoteBackup menuRemoteRestore' dav 'fn transfer' 'HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認'
 Mark BackupAndRestoreView 'txtMsg txtWebDavUrl txtWebDavUserName txtWebDavPassword txtWebDavDirName' dav 'fn render' '既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送'
+Mark MainWindow 'menuRegionalPresets menuRegionalPresetsDefault menuRegionalPresetsRussia menuRegionalPresetsIran' rules 'area-open' '上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集'

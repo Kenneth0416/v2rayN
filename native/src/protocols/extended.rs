@@ -3,9 +3,6 @@ use base64::engine::general_purpose::STANDARD;
 use std::net::IpAddr;
 
 pub fn wg(p: &Profile, xray: bool) -> Result<Value, &'static str> {
-    if !xray {
-        return Err("WireGuard 僅支援 Xray");
-    }
     let get = |k: &str| p.extra[k].as_str().unwrap_or_default();
     if !matches!(p.security.as_str(), "" | "none")
         || !matches!(p.network.as_str(), "" | "tcp" | "raw")
@@ -69,6 +66,21 @@ pub fn wg(p: &Profile, xray: bool) -> Result<Value, &'static str> {
             return Err("WireGuard DNS 必須為 IP");
         }
         s["remoteDNS"] = json!(dns);
+    }
+    if !xray {
+        if !get("dns").is_empty() {
+            return Err("WireGuard 的遠端 DNS 欄位需要 Xray");
+        }
+        let mut peer = json!({"public_key":get("publickey"),"address":p.host,"port":p.port,"allowed_ips":["0.0.0.0/0","::/0"]});
+        if !get("presharedkey").is_empty() {
+            peer["pre_shared_key"] = json!(get("presharedkey"))
+        }
+        if s["reserved"].is_array() {
+            peer["reserved"] = s["reserved"].take()
+        }
+        return Ok(
+            json!({"type":"wireguard","private_key":p.password,"address":addresses,"mtu":mtu,"peers":[peer]}),
+        );
     }
     Ok(json!({"protocol":"wireguard","settings":s}))
 }
@@ -211,6 +223,10 @@ pub fn samples() -> Vec<(Profile, bool)> {
     let mut w = Profile::demo(9);
     w.password = STANDARD.encode([33; 32]);
     w.extra = json!({"publickey":STANDARD.encode([44;32]),"address":"10.1.2.3/32","reserved":"1,2,3","dns":"1.1.1.1"});
+    let mut endpoint = w.clone();
+    endpoint.extra["dns"] = Value::Null;
+    endpoint.extra["presharedkey"] = json!(STANDARD.encode([77; 32]));
+    endpoint.extra["mtu"] = json!("1350");
     let mut hy = super::sing_samples().remove(0);
     let mut realm = hy.clone();
     realm.extra["realm"] = json!("realm://public@example.invalid/test?stun=stun.invalid:3478");
@@ -239,6 +255,8 @@ pub fn samples() -> Vec<(Profile, bool)> {
         (gecko.clone(), true),
         (gecko, false),
         (w, true),
+        (endpoint.clone(), true),
+        (endpoint, false),
         (hy.clone(), true),
         (hy, false),
     ]

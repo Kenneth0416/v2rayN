@@ -12,7 +12,7 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 38 | 98 | 7 | 143 |
+| 選單 | 38 | 102 | 3 | 143 |
 | 設定與操作 | 86 | 278 | 18 | 382 |
 
 ## 快捷鍵
@@ -165,7 +165,7 @@
 | [menuAddShadowsocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L99) | 新增 [Shadowsocks] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddTrojanServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L103) | 新增 [Trojan] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddHysteria2Server](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L107) | 新增 [Hysteria2] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由節點編輯器新增 WireGuard，限 Xray |
+| [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 部分 | [editor](src/desktop/editor.rs) · WireGuard 支援 Xray 與 sing-box Endpoint |
 | [menuAddMasqueServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L115) | 新增 [MASQUE] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由編輯器建立 MASQUE，限 Xray |
 | [menuAddSocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L119) | 新增 [SOCKS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
@@ -188,10 +188,10 @@
 | [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 待做 | — |
 | [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 待做 | — |
 | [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 部分 | [options](src/desktop/options.rs) · 常用設定中可二次確認清除本機節點用量 |
-| [menuRegionalPresets](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L228) | 區域預置設定 | 待做 | — |
-| [menuRegionalPresetsDefault](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L229) | 預設區域 | 待做 | — |
-| [menuRegionalPresetsRussia](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L233) | 俄羅斯 | 待做 | — |
-| [menuRegionalPresetsIran](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L237) | 伊朗 | 待做 | — |
+| [menuRegionalPresets](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L228) | 區域預置設定 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
+| [menuRegionalPresetsDefault](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L229) | 預設區域 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
+| [menuRegionalPresetsRussia](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L233) | 俄羅斯 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
+| [menuRegionalPresetsIran](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L237) | 伊朗 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 部分 | [actions](src/desktop/actions.rs) · 只含 Windows 加密節點清單 |
 | [menuOpenTheFileLocation](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L246) | 打開儲存所在的位置 | 已接上 | [actions](src/desktop/actions.rs) · 開啟程式目錄 |
 | [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 部分 | [actions](src/desktop/actions.rs) · 快捷鍵說明 |
@@ -385,13 +385,13 @@
 | [txtId8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L686) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtSecurity8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L701) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbCongestionControl8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L716) | CongestionControl | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [txtId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L750) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
-| [txtPublicKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L765) | WgPublicKey | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
-| [txtPreSharedKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L781) | WgPresharedKey | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
-| [txtPath9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L797) | WgReserved | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
-| [txtRequestHost9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L813) | WgInterfaceAddress | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
-| [txtShortId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L829) | WgMtu | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
-| [txtDns](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L846) | WgDns | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
+| [txtId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L750) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
+| [txtPublicKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L765) | WgPublicKey | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
+| [txtPreSharedKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L781) | WgPresharedKey | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
+| [txtPath9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L797) | WgReserved | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
+| [txtRequestHost9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L813) | WgInterfaceAddress | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
+| [txtShortId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L829) | WgMtu | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
+| [txtDns](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L846) | WgDns | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
 | [txtId11](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L877) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtId12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L909) | SelectedSource.Username | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
 | [txtSecurity12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L924) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |

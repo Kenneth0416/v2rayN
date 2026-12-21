@@ -20,7 +20,7 @@ impl Engine {
             Self::Sing => "sing-box",
         }
     }
-    fn binary(self) -> Result<PathBuf> {
+    pub(crate) fn binary(self) -> Result<PathBuf> {
         #[cfg(windows)]
         let locks: Value = serde_json::from_str(include_str!("../compatibility.json")).unwrap();
         #[cfg(windows)]
@@ -55,6 +55,9 @@ impl Engine {
         Ok(exe)
     }
     pub(crate) fn outbound(self, p: &Profile) -> Result<Value> {
+        if p.kind == 9 && matches!(self, Self::Sing) {
+            return Err("WireGuard 在 sing-box 需要 Endpoint");
+        }
         if matches!(p.kind, 2 | 13) {
             return custom::outbound(self, p);
         }
@@ -136,6 +139,18 @@ impl Engine {
     }
     pub(crate) fn spawn(self, cfg: &Value, check: bool) -> Result<Session> {
         let mut cmd = Command::new(self.binary()?);
+        #[cfg(feature = "desktop")]
+        let prepared = if cfg.get("__region_assets").is_some() {
+            Some(crate::network::region_assets::prepare(
+                cfg,
+                &mut cmd,
+                matches!(self, Self::Xray),
+            )?)
+        } else {
+            None
+        };
+        #[cfg(feature = "desktop")]
+        let cfg = prepared.as_ref().unwrap_or(cfg);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -199,6 +214,10 @@ impl Engine {
         }
     }
     pub fn configured(self, p: &Profile, local: u16, options: &Value) -> Result<Value> {
+        if p.kind == 9 && matches!(self, Self::Sing) {
+            let endpoint = crate::protocols::outbound(p, false)?;
+            return custom::endpoint_config(self, endpoint, local, options);
+        }
         if matches!(p.kind, 2 | 13) {
             return custom::config(self, p, local, options);
         }
