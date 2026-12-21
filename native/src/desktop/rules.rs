@@ -19,6 +19,10 @@ pub struct Rules {
     tcp: bool,
     strategy: String,
     hosts: String,
+    fake: bool,
+    fake6: bool,
+    range4: String,
+    range6: String,
     system_hosts: bool,
     common_hosts: bool,
     aaaa: bool,
@@ -32,6 +36,10 @@ pub fn open(p: &mut Panel) {
         resolve_strategy: o["resolve_strategy"].as_str().unwrap_or("auto").into(),
         strategy: o["dns_strategy"].as_str().unwrap_or("auto").into(),
         tcp: o["dns_tcp"] == true,
+        fake: o["fake_ip"] == true,
+        fake6: o["fake_ipv6"] == true,
+        range4: o["fake_range"].as_str().unwrap_or("198.18.0.0/15").into(),
+        range6: o["fake_range6"].as_str().unwrap_or("fc00::/18").into(),
         system_hosts: o["system_hosts"] == true,
         common_hosts: o["common_hosts"] == true,
         hosts: o["hosts"].as_str().unwrap_or_default().to_owned(),
@@ -255,6 +263,34 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 .filter(|c| !c.is_empty() && c.len() <= 65536)
                 .ok_or("請複製 IP 與對應網域，每行一筆，最多 64 KiB")?
         }
+        "fake-ip" => {
+            s.fake = !s.fake;
+            if !s.fake {
+                s.fake6 = false
+            }
+        }
+        "fake-ipv6" => {
+            if !s.fake || s.aaaa {
+                return Err("請啟用 FakeIP 並允許 AAAA 查詢");
+            }
+            s.fake6 = !s.fake6
+        }
+        "fake-range" => {
+            s.range4 = if s.range4 == "198.18.0.0/15" {
+                "11.0.0.0/8"
+            } else {
+                "198.18.0.0/15"
+            }
+            .into()
+        }
+        "fake-range6" => {
+            s.range6 = if s.range6 == "fc00::/18" {
+                "2001:2::/48"
+            } else {
+                "fc00::/18"
+            }
+            .into()
+        }
         "system-hosts" => s.system_hosts = !s.system_hosts,
         "common-hosts" => s.common_hosts = !s.common_hosts,
         "clearhosts" => s.hosts.clear(),
@@ -361,6 +397,10 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             v["dns_tcp"] = json!(p.rules.tcp);
             v["dns_strategy"] = json!(p.rules.strategy);
             v["hosts"] = json!(p.rules.hosts);
+            v["fake_ip"] = json!(p.rules.fake);
+            v["fake_ipv6"] = json!(p.rules.fake6);
+            v["fake_range"] = json!(p.rules.range4);
+            v["fake_range6"] = json!(p.rules.range6);
             v["system_hosts"] = json!(p.rules.system_hosts);
             v["common_hosts"] = json!(p.rules.common_hosts);
             v["block_aaaa"] = json!(p.rules.aaaa);
@@ -616,6 +656,13 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
     if s.advanced {
         return view
             .child("核心 DNS 設定 · 不變更系統 DNS")
+            .child(
+                row()
+                    .child(button(cx, "fake-ip", "FakeIP · sing-box TUN", s.fake))
+                    .child(button(cx, "fake-range", s.range4.clone(), false))
+                    .child(button(cx, "fake-ipv6", "FakeIPv6", s.fake6))
+                    .child(button(cx, "fake-range6", s.range6.clone(), false)),
+            )
             .child(
                 row()
                     .child(field("dns", "解析伺服器 IP").flex_1())

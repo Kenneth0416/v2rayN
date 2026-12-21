@@ -13,7 +13,7 @@
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 37 | 71 | 35 | 143 |
-| 設定與操作 | 78 | 144 | 160 | 382 |
+| 設定與操作 | 78 | 148 | 156 | 382 |
 
 ## 快捷鍵
 
@@ -512,10 +512,10 @@
 | [txtAdvancedDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L291) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 待做 | — |
 | [togUseSystemHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L308) | UseSystemHosts | 已接上 | [rules](src/desktop/rules.rs) · 僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先 |
 | [togAddCommonHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L322) | AddCommonHosts | 已接上 | [rules](src/desktop/rules.rs) · 僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先 |
-| [togFakeIP](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L342) | FakeIP | 待做 | — |
-| [cmbFakeIPRange](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L347) | FakeIPRange | 待做 | — |
-| [togFakeIPv6](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L376) | FakeIPv6 | 待做 | — |
-| [cmbFakeIPv6Range](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L382) | FakeIPv6Range | 待做 | — |
+| [togFakeIP](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L342) | FakeIP | 部分 | [rules](src/desktop/rules.rs) · sing-box TUN 限上游預設網段，使用上游排除清單 |
+| [cmbFakeIPRange](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L347) | FakeIPRange | 部分 | [rules](src/desktop/rules.rs) · sing-box TUN 限上游預設網段，使用上游排除清單 |
+| [togFakeIPv6](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L376) | FakeIPv6 | 部分 | [rules](src/desktop/rules.rs) · sing-box TUN 限上游預設網段，使用上游排除清單 |
+| [cmbFakeIPv6Range](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L382) | FakeIPv6Range | 部分 | [rules](src/desktop/rules.rs) · sing-box TUN 限上游預設網段，使用上游排除清單 |
 | [togBlockBindingQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L407) | BlockBindingQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
 | [togBlockAAAAQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L429) | BlockAAAAQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
 | [cmbDirectExpectedIPs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L451) | DirectExpectedIPs | 待做 | — |

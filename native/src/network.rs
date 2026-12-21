@@ -51,6 +51,10 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 | "resolve_strategy"
                 | "dns_strategy"
                 | "dns_tcp"
+                | "fake_ip"
+                | "fake_ipv6"
+                | "fake_range"
+                | "fake_range6"
                 | "system_hosts"
                 | "common_hosts"
                 | "hosts"
@@ -663,6 +667,24 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
         None => Ok(false),
         Some(b) => b.as_bool().ok_or("DNS 選項須為布林值"),
     };
+    let fake = flag("fake_ip")?;
+    let fake6 = flag("fake_ipv6")?;
+    let range4 = match v.get("fake_range").map(Value::as_str) {
+        None => "198.18.0.0/15",
+        Some(Some(v @ ("198.18.0.0/15" | "11.0.0.0/8"))) => v,
+        _ => return Err("請選擇支援的 FakeIP IPv4 網段"),
+    };
+    let range6 = match v.get("fake_range6").map(Value::as_str) {
+        None => "fc00::/18",
+        Some(Some(v @ ("fc00::/18" | "2001:2::/48"))) => v,
+        _ => return Err("請選擇支援的 FakeIP IPv6 網段"),
+    };
+    if fake && (x || !flag("tun")? || dns.is_none()) {
+        return Err("FakeIP 需 sing-box、TUN 及 DNS IP");
+    }
+    if fake6 && (!fake || flag("block_aaaa")?) {
+        return Err("FakeIPv6 需啟用 FakeIP 並允許 AAAA 查詢");
+    }
     let tcp = flag("dns_tcp")?;
     let aaaa = flag("block_aaaa")?;
     let binding = flag("block_binding")?;
@@ -729,6 +751,25 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
         if !hosts.is_empty() {
             rules.push(json!({"domain":hosts.keys().collect::<Vec<_>>(),"action":"route","server":"local-hosts"}));
             servers.push(json!({"type":"hosts","tag":"local-hosts","predefined":hosts}));
+        }
+        if fake {
+            let mut server = json!({"type":"fakeip","tag":"synthetic","inet4_range":range4});
+            let mut types = vec!["A"];
+            if fake6 {
+                server["inet6_range"] = json!(range6);
+                types.push("AAAA");
+            }
+            servers.push(server);
+            // Use the fork's upstream bypass list so updates take effect on rebuild.
+            let mut filter: Value = serde_json::from_str(include_str!(
+                "../../v2rayN/ServiceLib/Sample/singbox_fakeip_filter"
+            ))
+            .map_err(|_| "上游 FakeIP 排除清單格式錯誤")?;
+            if !filter.is_object() {
+                return Err("上游 FakeIP 排除清單格式錯誤");
+            }
+            filter["invert"] = json!(true);
+            rules.push(json!({"type":"logical","mode":"and","rules":[{"query_type":types},filter],"action":"route","server":"synthetic","rewrite_ttl":1}));
         }
         let mut result = json!({"servers":servers,"rules":rules,"final":"custom"});
         if strategy != "auto" {
@@ -817,4 +858,31 @@ fn hosts_upstream_format_and_override() {
     assert_eq!(system["localhost"], json!(["::1", "127.0.0.1"]));
     assert!(parse_hosts("localhost 127.0.0.1", false, true).is_err());
     assert!(parse_hosts("domain:test.local ::1", false, false).is_err());
+}
+
+#[test]
+fn fake_ip_only_on_explicit_sing_tun() {
+    let ip = Some("1.1.1.1".parse().unwrap());
+    let mut opts = json!({"fake_ip":true});
+    assert!(build_dns(&opts, ip, false).is_err());
+    opts["tun"] = json!(true);
+    assert!(build_dns(&opts, ip, true).is_err());
+    assert!(build_dns(&opts, None, false).is_err());
+    let v4 = build_dns(&opts, ip, false).unwrap().unwrap();
+    assert_eq!(v4["servers"][1]["inet4_range"], "198.18.0.0/15");
+    assert_eq!(v4["rules"][0]["rules"][0]["query_type"], json!(["A"]));
+    assert_eq!(v4["rules"][0]["rules"][1]["invert"], true);
+    opts["fake_ipv6"] = json!(true);
+    opts["fake_range6"] = json!("2001:2::/48");
+    let dual = build_dns(&opts, ip, false).unwrap().unwrap();
+    assert_eq!(dual["servers"][1]["inet6_range"], "2001:2::/48");
+    assert_eq!(
+        dual["rules"][0]["rules"][0]["query_type"],
+        json!(["A", "AAAA"])
+    );
+    opts["block_aaaa"] = json!(true);
+    assert!(build_dns(&opts, ip, false).is_err());
+    opts["block_aaaa"] = json!(false);
+    opts["fake_range"] = json!("0.0.0.0/0");
+    assert!(build_dns(&opts, ip, false).is_err());
 }

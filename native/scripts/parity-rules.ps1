@@ -19,3 +19,4 @@ Mark RoutingRuleDetailsWindow 'clbProtocol' rules 'bittorrent' '協定多選，�
 Mark RoutingRuleDetailsWindow 'clbInboundTag' rules 'in-socks' '支援 SOCKS、HTTP、TUN 入站，未啟用時拒絕套用'
 Mark RoutingRuleDetailsWindow 'txtProcess' rules '程序名稱' '支援 sing-box 精確程序名稱'
 Mark DNSSettingWindow 'togUseSystemHosts togAddCommonHosts' rules 'system-hosts' '僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先' $true
+Mark DNSSettingWindow 'togFakeIP cmbFakeIPRange togFakeIPv6 cmbFakeIPv6Range' rules 'fake-range6' 'sing-box TUN 限上游預設網段，使用上游排除清單'

@@ -67,6 +67,9 @@ fn checks() -> Result<(), &'static str> {
             }
             println!("sing-box / TUN validation only");
             sample["tun"] = Value::Bool(true);
+            sample["fake_ip"] = Value::Bool(true);
+            sample["fake_ipv6"] = Value::Bool(true);
+            sample["dns_strategy"] = serde_json::json!("auto");
             e.validate(&e.configured(&Profile::demo(6), 17808, &sample)?)?;
         }
     }
