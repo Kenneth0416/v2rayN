@@ -29,6 +29,12 @@ enum Field {
     Short,
     Obfs,
     Congestion,
+    GrpcAuthority,
+    GrpcService,
+    Mode,
+    Seed,
+    Mtu,
+    Header,
     WsHost,
     Path,
 }
@@ -65,7 +71,10 @@ impl Editor {
         let blocked = (!node.extra.is_null() && !node.extra.is_object())
             || node.advanced
             || !KINDS.iter().any(|k| k.0 == node.kind)
-            || !matches!(node.network.as_str(), "" | "tcp" | "raw" | "ws")
+            || !matches!(
+                node.network.as_str(),
+                "" | "tcp" | "raw" | "ws" | "httpupgrade" | "grpc" | "xhttp" | "kcp"
+            )
             || !matches!(node.security.as_str(), "" | "none" | "tls" | "reality");
         if node.extra.is_null() {
             node.extra = json!({})
@@ -158,6 +167,40 @@ impl Editor {
                     (Public, "Reality 公鑰", "Base64URL"),
                     (Short, "Short ID", "最多 16 個十六進位字元"),
                 ])
+            }
+        }
+        if matches!(n.kind, 1 | 5 | 6) {
+            match n.network.as_str() {
+                "grpc" => list.extend([
+                    (GrpcAuthority, "gRPC Authority", "選填，僅 Xray"),
+                    (GrpcService, "gRPC Service Name", "選填"),
+                    (Mode, "gRPC 模式", "gun 或 multi"),
+                ]),
+                "kcp" => list.extend([
+                    (Header, "KCP 標頭", "none、srtp、utp、dtls 等"),
+                    (Seed, "KCP Seed", "選填"),
+                    (Mtu, "KCP MTU", "576 – 1460"),
+                ]),
+                "xhttp" => list.extend([
+                    (
+                        Mode,
+                        "XHTTP 模式",
+                        "auto、packet-up、stream-up 或 stream-one",
+                    ),
+                    (WsHost, "XHTTP Host", "選填"),
+                    (Path, "XHTTP 路徑", "/"),
+                ]),
+                "httpupgrade" => list.extend([
+                    (WsHost, "HTTPUpgrade Host", "選填"),
+                    (Path, "HTTPUpgrade 路徑", "/"),
+                ]),
+                "tcp" => {
+                    list.push((Header, "TCP 標頭", "none 或 http"));
+                    if n.extra["headerType"] == "http" {
+                        list.extend([(WsHost, "HTTP Host", "選填"), (Path, "HTTP 路徑", "/")])
+                    }
+                }
+                _ => {}
             }
         }
         if n.network == "ws" {
@@ -281,6 +324,13 @@ impl Editor {
                 "flow",
                 "obfs-password",
                 "congestion_control",
+                "authority",
+                "serviceName",
+                "mode",
+                "headerType",
+                "seed",
+                "mtu",
+                "mux",
             ] {
                 if let Some(v) = n.extra[key].as_str().filter(|v| !v.is_empty()) {
                     extra[key] = json!(v)
@@ -292,7 +342,9 @@ impl Editor {
             n.extra = extra;
         }
         for e in [Engine::Sing, Engine::Xray] {
-            if matches!(n.kind, 7 | 8 | 11) && matches!(e, Engine::Xray) {
+            if (crate::protocols::xray_only(&n) && matches!(e, Engine::Sing))
+                || (matches!(n.kind, 7 | 8 | 11) && matches!(e, Engine::Xray))
+            {
                 continue;
             }
             e.configured(&n, 17808, &Value::Null)?;
@@ -309,6 +361,12 @@ impl Field {
             Short => "sid",
             Obfs => "obfs-password",
             Congestion => "congestion_control",
+            GrpcAuthority => "authority",
+            GrpcService => "serviceName",
+            Mode => "mode",
+            Seed => "seed",
+            Mtu => "mtu",
+            Header => "headerType",
             WsHost => "host",
             Path => "path",
             _ => unreachable!(),
@@ -446,18 +504,30 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
     }
     let mut options = div().flex().items_center().gap_2().flex_wrap();
     if matches!(n.kind, 1 | 5 | 6) {
-        for (name, label) in [("tcp", "TCP"), ("ws", "WS")] {
+        for (name, label) in [
+            ("tcp", "TCP"),
+            ("ws", "WS"),
+            ("httpupgrade", "HTTPUpgrade"),
+            ("grpc", "gRPC"),
+            ("xhttp", "XHTTP"),
+            ("kcp", "KCP"),
+        ] {
             options = options.child(chip(label, n.network == name).on_click(cx.listener(
                 move |s, _, _, cx| {
                     if let Some(ed) = s.editor.as_mut() {
                         ed.node.network = name.into();
-                        let erase = if name == "tcp" {
-                            &["path", "host"][..]
-                        } else {
-                            &["flow"][..]
-                        };
-                        for k in erase {
-                            ed.node.extra[*k] = Value::Null
+                        for k in [
+                            "host",
+                            "path",
+                            "mode",
+                            "authority",
+                            "serviceName",
+                            "seed",
+                            "mtu",
+                            "headerType",
+                            "flow",
+                        ] {
+                            ed.node.extra[k] = Value::Null;
                         }
                         ed.focus_on(Address);
                         cx.notify()
@@ -506,6 +576,31 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             )))
         }
     }
+    if matches!(n.kind, 1 | 5) {
+        options = options.child(
+            chip("產生 UUID", false).on_click(cx.listener(|s, _, _, cx| {
+                if let Some(ed) = s.editor.as_mut() {
+                    ed.node.password = uuid::Uuid::new_v4().to_string();
+                    ed.focus_on(Secret);
+                    cx.notify()
+                }
+            })),
+        )
+    }
+    if matches!(n.kind, 1 | 5 | 6) {
+        options = options.child(
+            chip("Mux · Xray", n.extra["mux"] == "1").on_click(cx.listener(|s, _, _, cx| {
+                if let Some(ed) = s.editor.as_mut() {
+                    ed.node.extra["mux"] = if ed.node.extra["mux"] == "1" {
+                        Value::Null
+                    } else {
+                        json!("1")
+                    };
+                    cx.notify()
+                }
+            })),
+        )
+    }
     let methods: &[&'static str] = match n.kind {
         1 => &["auto", "aes-128-gcm", "chacha20-poly1305", "none", "zero"],
         3 => &["aes-256-gcm", "aes-128-gcm", "chacha20-ietf-poly1305"],
@@ -534,6 +629,9 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
         body = body.child("此節點含未支援的進階設定，請保留原始資料。")
     } else {
         body = body.child(types);
+        if crate::protocols::xray_only(n) {
+            body = body.child("此設定僅支援 Xray。")
+        }
         if matches!(n.kind, 7 | 8 | 11) {
             body = body.child(
                 div()

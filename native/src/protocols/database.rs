@@ -43,8 +43,35 @@ pub fn upgrade(
                 (false, 5, "vlessencryption") if val == "none" => continue,
                 (false, 3, "uot") if val == false => continue,
                 (true, _, "rawheadertype") if val == "none" => continue,
-                (true, _, "host") if p.network == "ws" => "host",
-                (true, _, "path") if p.network == "ws" => "path",
+                (true, _, "grpcauthority") if p.network == "grpc" => "authority",
+                (true, _, "grpcservicename") if p.network == "grpc" => "serviceName",
+                (true, _, "grpcmode") if p.network == "grpc" => "mode",
+                (true, _, "xhttpmode") if p.network == "xhttp" => "mode",
+                (true, _, "kcpseed") if p.network == "kcp" => "seed",
+                (true, _, "kcpheadertype") if p.network == "kcp" => "headerType",
+                (true, _, "rawheadertype") if matches!(p.network.as_str(), "" | "tcp" | "raw") => {
+                    "headerType"
+                }
+                (true, _, "kcpmtu") if p.network == "kcp" && val.is_u64() => {
+                    args["mtu"] = json!(val.to_string());
+                    continue;
+                }
+                (true, _, "host")
+                    if matches!(
+                        p.network.as_str(),
+                        "ws" | "xhttp" | "httpupgrade" | "" | "tcp" | "raw"
+                    ) =>
+                {
+                    "host"
+                }
+                (true, _, "path")
+                    if matches!(
+                        p.network.as_str(),
+                        "ws" | "xhttp" | "httpupgrade" | "" | "tcp" | "raw"
+                    ) =>
+                {
+                    "path"
+                }
                 _ => return false,
             };
             if !val.is_string()

@@ -13,6 +13,11 @@ use profile::Profile;
 use serde_json::Value;
 static OPTIONS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
 fn checks() -> Result<(), &'static str> {
+    for (p, xray) in protocols::advanced_samples() {
+        let e = if xray { Engine::Xray } else { Engine::Sing };
+        println!("{} / {} / {}", e.name(), p.protocol(), p.network);
+        e.validate(&e.configured(&p, 17808, &Value::Null)?)?;
+    }
     let samples = protocols::samples();
     if samples.len() < 4 {
         return Err("缺少協定樣本");

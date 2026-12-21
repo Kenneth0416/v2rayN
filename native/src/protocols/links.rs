@@ -63,11 +63,14 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         source.extra = json!({})
     }
     if p.kind != 4 {
-        outbound(&source, false)?;
+        if p.extra["mux"] == "1" || (p.kind == 1 && p.extra["mtu"].is_string()) {
+            return Err("分享格式無法保存多工或 VMess MTU");
+        }
+        outbound(&source, super::xray_only(p))?;
     }
     let get = |k: &str| source.extra[k].as_str().unwrap_or_default();
     if p.kind == 1 {
-        let vm = json!({"v":"2","ps":p.name,"add":p.host,"port":p.port.to_string(),"id":p.password,"aid":"0","scy":get("method"),"net":p.network,"type":"none","host":get("host"),"path":get("path"),"tls":p.security,"sni":p.sni,"alpn":get("alpn"),"fp":get("fp")});
+        let vm = json!({"v":"2","ps":p.name,"add":p.host,"port":p.port.to_string(),"id":p.password,"aid":"0","scy":get("method"),"net":p.network,"type":if !get("mode").is_empty(){get("mode")}else if !get("headerType").is_empty(){get("headerType")}else{"none"},"host":if p.network=="grpc"{get("authority")}else{get("host")},"path":match p.network.as_str(){"grpc"=>get("serviceName"),"kcp"=>get("seed"),_=>get("path")},"tls":p.security,"sni":p.sni,"alpn":get("alpn"),"fp":get("fp")});
         return Ok(format!(
             "vmess://{}",
             STANDARD_NO_PAD.encode(vm.to_string())
@@ -137,6 +140,12 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
     for key in [
         "host",
         "path",
+        "authority",
+        "serviceName",
+        "mode",
+        "headerType",
+        "mtu",
+        "seed",
         "flow",
         "sid",
         "pbk",

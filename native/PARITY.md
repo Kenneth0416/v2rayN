@@ -13,7 +13,7 @@
 | 快捷鍵 | 11 | 9 | 24 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 14 | 58 | 71 | 143 |
-| 設定與操作 | 34 | 33 | 315 | 382 |
+| 設定與操作 | 38 | 48 | 296 | 382 |
 
 ## 快捷鍵
 
@@ -355,10 +355,10 @@
 | [txtAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L120) | SelectedSource.Address | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtPort](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L135) | SelectedSource.Port | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L174) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [btnGUID](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L181) | 生成 | 待做 | — |
+| [btnGUID](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L181) | 生成 | 已接上 | [editor](src/desktop/editor.rs) · 以 UUID v4 產生 ID |
 | [txtAlterId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L196) | AlterId | 待做 | — |
 | [cmbSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L212) | VmessSecurity | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
-| [togmuxEnabled](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L227) | MuxEnabled | 待做 | — |
+| [togmuxEnabled](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L227) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
 | [txtId3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L257) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbSecurity3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L272) | SsMethod | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
 | [togUotEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L287) | Uot | 待做 | — |
@@ -367,12 +367,12 @@
 | [txtId4](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L345) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtHttpHeadersJson](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L362) | 自訂 HTTP 出站請求頭，請輸入值為字串或字串陣列的 JSON 物件。 | 待做 | — |
 | [txtId5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L402) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [btnGUID5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L409) | 生成 | 待做 | — |
+| [btnGUID5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L409) | 生成 | 已接上 | [editor](src/desktop/editor.rs) · 以 UUID v4 產生 ID |
 | [cmbFlow5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L424) | Flow | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
 | [txtSecurity5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L439) | VlessEncryption | 待做 | — |
-| [togmuxEnabled5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L455) | MuxEnabled | 待做 | — |
+| [togmuxEnabled5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L455) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
 | [txtId6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L485) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [togmuxEnabled6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L500) | MuxEnabled | 待做 | — |
+| [togmuxEnabled6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L500) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
 | [txtId7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L533) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtPath7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L553) | SalamanderPass | 待做 | — |
 | [txtMinGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L564) | GeckoMinPacketSize | 待做 | — |
@@ -407,12 +407,12 @@
 | [txtWarpPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1107) | WarpPublicKey | 待做 | — |
 | [txtWarpAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1117) | WarpAddress | 待做 | — |
 | [cmbNetwork](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1159) | Network | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
-| [cmbHeaderTypeRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1192) | RawHeaderType | 待做 | — |
-| [txtRequestHostRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1220) | Host | 待做 | — |
-| [txtPathRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1234) | Path | 待做 | — |
-| [cmbHeaderTypeXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1262) | XhttpMode | 待做 | — |
-| [txtRequestHostXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1276) | Host | 待做 | — |
-| [txtPathXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1290) | Path | 待做 | — |
+| [cmbHeaderTypeRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1192) | RawHeaderType | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
+| [txtRequestHostRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1220) | Host | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
+| [txtPathRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1234) | Path | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
+| [cmbHeaderTypeXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1262) | XhttpMode | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
+| [txtRequestHostXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1276) | Host | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
+| [txtPathXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1290) | Path | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
 | [txtExtraXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1305) | 原始 JSON，格式： { XHTTPObject } | 待做 | — |
 | [cmbProviderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1343) | XdriveProvider | 待做 | — |
 | [cmbServiceXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1357) | XdriveService | 待做 | — |
@@ -423,16 +423,16 @@
 | [txtRegionXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1427) | XdriveS3Region | 待做 | — |
 | [togPathStyleXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1441) | XdriveS3PathStyle | 待做 | — |
 | [txtExtraXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1455) | 原始 JSON，格式： { XdriveObject } | 待做 | — |
-| [cmbHeaderTypeKcp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1487) | KcpHeaderType | 待做 | — |
-| [txtKcpMtu](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1502) | KcpMtu | 待做 | — |
-| [txtKcpSeed](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1517) | KcpSeed | 待做 | — |
-| [cmbHeaderTypeGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1544) | GrpcMode | 待做 | — |
-| [txtRequestHostGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1558) | GrpcAuthority | 待做 | — |
-| [txtPathGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1572) | GrpcServiceName | 待做 | — |
+| [cmbHeaderTypeKcp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1487) | KcpHeaderType | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
+| [txtKcpMtu](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1502) | KcpMtu | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
+| [txtKcpSeed](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1517) | KcpSeed | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
+| [cmbHeaderTypeGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1544) | GrpcMode | 部分 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray |
+| [txtRequestHostGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1558) | GrpcAuthority | 部分 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray |
+| [txtPathGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1572) | GrpcServiceName | 部分 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray |
 | [txtRequestHostWs](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1597) | Host | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtPathWs](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1611) | Path | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [txtRequestHostHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1636) | Host | 待做 | — |
-| [txtPathHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1650) | Path | 待做 | — |
+| [txtRequestHostHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1636) | Host | 已接上 | [editor](src/desktop/editor.rs) · 雙核心 HTTPUpgrade 設定 |
+| [txtPathHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1650) | Path | 已接上 | [editor](src/desktop/editor.rs) · 雙核心 HTTPUpgrade 設定 |
 | [txtFinalmask](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1681) | SelectedSource.Finalmask | 待做 | — |
 | [cmbStreamSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1721) | SelectedSource.StreamSecurity | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
 | [txtSNI](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1756) | SelectedSource.Sni | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |

@@ -1,3 +1,5 @@
+mod transport;
+pub use transport::{advanced_samples, xray_only};
 pub mod database;
 mod links;
 pub use links::{share, sing_samples};
@@ -5,7 +7,9 @@ fn sing_only(kind: i64) -> bool {
     matches!(kind, 7 | 8 | 11)
 }
 fn supported(p: &Profile) -> bool {
-    p.kind == 4 || (outbound(p, false).is_ok() && (sing_only(p.kind) || outbound(p, true).is_ok()))
+    p.kind == 4
+        || (xray_only(p) && outbound(p, true).is_ok())
+        || (outbound(p, false).is_ok() && (sing_only(p.kind) || outbound(p, true).is_ok()))
 }
 use crate::profile::Profile;
 use base64::{
@@ -97,6 +101,8 @@ fn link(line: &str) -> Option<Profile> {
         match k.as_ref() {
             "type" | "security" | "sni" | "flow" | "fp" | "pbk" | "sid" | "host" | "path"
             | "alpn" => {}
+            "authority" | "serviceName" | "mode" | "seed" | "mtu" | "headerType"
+                if matches!(kind, 5 | 6) => {}
             "encryption" | "headerType" if v == "none" => continue,
             "congestion_control" if kind == 8 => {}
             "obfs" | "obfs-password" if kind == 7 => {}
@@ -182,12 +188,26 @@ fn vmess(raw: &str) -> Option<Profile> {
         }
     }
     let get = |key: &str| v[key].as_str().unwrap_or_default();
-    if !matches!(get("type"), "" | "none")
-        || !matches!(
-            v["aid"].to_string().as_str(),
-            "null" | "0" | "\"0\"" | "\"\""
-        )
-    {
+    if !matches!(
+        get("type"),
+        "" | "none"
+            | "gun"
+            | "multi"
+            | "auto"
+            | "packet-up"
+            | "stream-up"
+            | "stream-one"
+            | "http"
+            | "srtp"
+            | "utp"
+            | "wechat-video"
+            | "dtls"
+            | "dns"
+            | "wireguard"
+    ) || !matches!(
+        v["aid"].to_string().as_str(),
+        "null" | "0" | "\"0\"" | "\"\""
+    ) {
         return None;
     }
     let mut p = Profile::demo(1);
@@ -199,6 +219,26 @@ fn vmess(raw: &str) -> Option<Profile> {
     p.security = get("tls").to_owned();
     p.sni = get("sni").to_owned();
     p.extra = json!({"method":get("scy"),"host":get("host"),"path":get("path"),"alpn":get("alpn"),"fp":get("fp")});
+    match p.network.as_str() {
+        "grpc" => {
+            p.extra["authority"] = json!(get("host"));
+            p.extra["serviceName"] = json!(get("path"));
+            p.extra["path"] = Value::Null;
+            p.extra["host"] = Value::Null;
+        }
+        "kcp" => {
+            p.extra["seed"] = json!(get("path"));
+            p.extra["path"] = Value::Null;
+        }
+        _ => {}
+    }
+    if !matches!(get("type"), "" | "none") {
+        p.extra[if matches!(p.network.as_str(), "grpc" | "xhttp") {
+            "mode"
+        } else {
+            "headerType"
+        }] = json!(get("type"));
+    }
     Some(p)
 }
 
@@ -221,7 +261,10 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         return links::outbound_sing(p, xray);
     }
     let ws = p.network == "ws";
-    if !matches!(p.network.as_str(), "" | "tcp" | "raw" | "ws") {
+    if !matches!(
+        p.network.as_str(),
+        "" | "tcp" | "raw" | "ws" | "httpupgrade" | "grpc" | "xhttp" | "kcp"
+    ) {
         return Err("不支援此傳輸方式");
     }
     let tls = match p.security.as_str() {
@@ -232,7 +275,12 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     };
     let reality = p.security == "reality";
     let flow = get("flow");
-    if !flow.is_empty() && !(flow == "xtls-rprx-vision" && p.kind == 5 && tls && !ws) {
+    if !flow.is_empty()
+        && !(flow == "xtls-rprx-vision"
+            && p.kind == 5
+            && tls
+            && matches!(p.network.as_str(), "" | "tcp" | "raw"))
+    {
         return Err("Vision 需要 VLESS TCP + TLS 或 Reality");
     }
     if !reality && (!get("pbk").is_empty() || !get("sid").is_empty()) {
@@ -252,7 +300,7 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         }
         3 => {
             if tls
-                || ws
+                || !matches!(p.network.as_str(), "" | "tcp" | "raw")
                 || !matches!(
                     get("method"),
                     "aes-128-gcm" | "aes-256-gcm" | "chacha20-ietf-poly1305"
@@ -371,6 +419,7 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
             out["tls"] = security
         }
     }
+    transport::apply(&mut out, p, xray)?;
     Ok(out)
 }
 
@@ -433,13 +482,14 @@ mod tests {
     }
     #[test]
     fn reject_unsupported_security_and_partial_links() {
+        assert_eq!(parse("trojan://p@x:443?type=grpc").len(), 1);
         for value in [
             "vmess://bad",
             "trojan://password@x:443?allowInsecure=1",
             "trojan://p@x:443?security=none",
             "ss://aes-128-gcm:p@x:80?plugin=opaque",
             "vless://829023ea-7265-4d26-8bcd-4da848ac5b93@x:443?security=reality&sni=x&pbk=bad",
-            "trojan://p@x:443?type=grpc",
+            "trojan://p@x:443?type=unknown",
             "trojan://p@x:443?type=ws&path=%2Fa%0A",
         ] {
             assert!(parse(value).is_empty())
