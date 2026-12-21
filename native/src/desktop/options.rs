@@ -8,6 +8,10 @@ use std::{
 const STACKS: [&str; 4] = ["預設", "system", "mixed", "gvisor"];
 const MTUS: [u16; 6] = [0, 1280, 1400, 1500, 4000, 9000];
 const DEST: [&str; 4] = ["HTTP、TLS、QUIC", "HTTP、TLS", "HTTP", "TLS"];
+const AGENTS: [&str; 3] = ["預設", "v2rayN-rs", "Mozilla/5.0"];
+const MUX: [u16; 6] = [0, 1, 2, 4, 8, 16];
+const XUDP: [&str; 3] = ["reject", "allow", "skip"];
+const SBMUX: [&str; 4] = ["停用", "smux", "yamux", "h2mux"];
 const FP: [&str; 5] = ["預設", "chrome", "firefox", "safari", "edge"];
 fn on(v: bool) -> String {
     if v { "開啟" } else { "關閉" }.to_owned()
@@ -45,6 +49,11 @@ pub(super) struct Settings {
     strict: bool,
     ipv6: bool,
     fp: usize,
+    ua: usize,
+    mux: usize,
+    xudp: usize,
+    udp443: usize,
+    sbmux: usize,
     layout: u8,
     font: usize,
     activate: bool,
@@ -67,6 +76,11 @@ impl Default for Settings {
             strict: true,
             ipv6: true,
             fp: 0,
+            ua: 0,
+            mux: 0,
+            xudp: 0,
+            udp443: 0,
+            sbmux: 0,
             layout: 0,
             font: 0,
             activate: false,
@@ -84,6 +98,11 @@ impl Settings {
             && self.mtu < MTUS.len()
             && self.dest < DEST.len()
             && self.fp < FP.len()
+            && self.ua < AGENTS.len()
+            && self.mux < MUX.len()
+            && self.xudp < MUX.len()
+            && self.udp443 < XUDP.len()
+            && self.sbmux < SBMUX.len()
             && self.font < FONTS.len()
             && (self.layout as usize) < LAYOUTS.len()
             && (1..=12).contains(&self.workers)
@@ -229,6 +248,57 @@ fn apply_saved(
             _ => {}
         }
     }
+    if let Some(out) = cfg["outbounds"].as_array_mut().and_then(|a| a.first_mut()) {
+        match engine {
+            Engine::Xray => {
+                if d.ua != 0
+                    && out["streamSettings"]["network"] == "ws"
+                    && out["streamSettings"]["wsSettings"]["headers"]["User-Agent"].is_null()
+                {
+                    out["streamSettings"]["wsSettings"]["headers"]["User-Agent"] =
+                        json!(AGENTS[d.ua]);
+                }
+                if d.ua != 0
+                    && out["streamSettings"]["network"] == "httpupgrade"
+                    && out["streamSettings"]["httpupgradeSettings"]["headers"]["User-Agent"]
+                        .is_null()
+                {
+                    out["streamSettings"]["httpupgradeSettings"]["headers"]["User-Agent"] =
+                        json!(AGENTS[d.ua]);
+                }
+                if (d.mux != 0 || d.xudp != 0)
+                    && matches!(out["protocol"].as_str(), Some("vmess" | "vless"))
+                    && out["settings"]["vnext"][0]["users"][0]["flow"].is_null()
+                {
+                    out["mux"] = json!({"enabled":true,"concurrency":if d.mux==0{-1}else{MUX[d.mux] as i32}});
+                    if d.xudp != 0 {
+                        out["mux"]["xudpConcurrency"] = json!(MUX[d.xudp]);
+                        out["mux"]["xudpProxyUDP443"] = json!(XUDP[d.udp443]);
+                    }
+                }
+            }
+            Engine::Sing => {
+                if d.ua != 0
+                    && matches!(
+                        out["transport"]["type"].as_str(),
+                        Some("ws" | "httpupgrade")
+                    )
+                    && out["transport"]["headers"]["User-Agent"].is_null()
+                {
+                    out["transport"]["headers"]["User-Agent"] = json!(AGENTS[d.ua]);
+                }
+                if d.sbmux != 0
+                    && matches!(
+                        out["type"].as_str(),
+                        Some("vmess" | "vless" | "trojan" | "shadowsocks")
+                    )
+                    && out["flow"].is_null()
+                {
+                    out["multiplex"] = json!({"enabled":true,"protocol":SBMUX[d.sbmux]});
+                }
+            }
+        }
+    }
     if d.fp > 0
         && let Some(out) = cfg["outbounds"].as_array_mut().and_then(|a| a.first_mut())
     {
@@ -260,6 +330,11 @@ fn change(p: &mut Panel, id: &str) {
             o.editing = true;
             o.replace = true
         }
+        "ua" => d.ua = (d.ua + 1) % AGENTS.len(),
+        "mux" => d.mux = (d.mux + 1) % MUX.len(),
+        "xudp" => d.xudp = (d.xudp + 1) % MUX.len(),
+        "udp443" => d.udp443 = (d.udp443 + 1) % XUDP.len(),
+        "sbmux" => d.sbmux = (d.sbmux + 1) % SBMUX.len(),
         "udp" => d.udp = !d.udp,
         "sniff" => d.sniff = !d.sniff,
         "dest" => d.dest = (d.dest + 1) % DEST.len(),
@@ -402,6 +477,39 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ("auto_route", "TUN 自動路由", on(d.auto_route)),
         ("strict", "TUN 嚴格路由（需啟用自動路由）", on(d.strict)),
         ("ipv6", "TUN IPv6 位址", on(d.ipv6)),
+        (
+            "ua",
+            "WebSocket / HTTP Upgrade 預設 User-Agent",
+            AGENTS[d.ua].to_string(),
+        ),
+        (
+            "mux",
+            "Xray Mux 併發（非 Vision VMess / VLESS）",
+            if d.mux == 0 {
+                "停用".into()
+            } else {
+                MUX[d.mux].to_string()
+            },
+        ),
+        (
+            "xudp",
+            "Xray XUDP 併發",
+            if d.xudp == 0 {
+                "預設".into()
+            } else {
+                MUX[d.xudp].to_string()
+            },
+        ),
+        (
+            "udp443",
+            "XUDP 對 UDP 443 的處理（指定併發數後生效）",
+            XUDP[d.udp443].to_string(),
+        ),
+        (
+            "sbmux",
+            "sing-box 多路複用（需伺服器支援）",
+            SBMUX[d.sbmux].to_string(),
+        ),
         ("workers", "測試併發數", d.workers.to_string()),
         ("timeout", "測速逾時", format!("{} 秒", d.timeout)),
         ("ping", "真實延遲網址", d.target(false).into()),
@@ -481,6 +589,44 @@ mod tests {
         assert_eq!(cfg["inbounds"][1]["address"].as_array().unwrap().len(), 1);
         assert_eq!(cfg["inbounds"][1]["mtu"], 1400);
         assert_eq!(cfg["outbounds"][0]["tls"]["utls"]["fingerprint"], "firefox");
+    }
+    #[test]
+    fn multiplex_and_user_agent() {
+        let s = Settings {
+            ua: 1,
+            mux: 4,
+            xudp: 4,
+            sbmux: 1,
+            ..Default::default()
+        };
+        let vm = crate::protocols::samples()
+            .into_iter()
+            .find(|p| p.kind == 1)
+            .unwrap();
+        let mut x = Engine::Xray
+            .configured(&vm, 17808, &serde_json::Value::Null)
+            .unwrap();
+        apply_saved(&s, &mut x, Engine::Xray).unwrap();
+        assert_eq!(x["outbounds"][0]["mux"]["concurrency"], 8);
+        assert_eq!(x["outbounds"][0]["mux"]["xudpConcurrency"], 8);
+        assert_eq!(
+            x["outbounds"][0]["streamSettings"]["wsSettings"]["headers"]["User-Agent"],
+            "v2rayN-rs"
+        );
+        let mut sb = Engine::Sing
+            .configured(&vm, 17808, &serde_json::Value::Null)
+            .unwrap();
+        apply_saved(&s, &mut sb, Engine::Sing).unwrap();
+        assert_eq!(sb["outbounds"][0]["multiplex"]["protocol"], "smux");
+        let vision = crate::protocols::samples()
+            .into_iter()
+            .find(|p| p.kind == 5)
+            .unwrap();
+        let mut sb = Engine::Sing
+            .configured(&vision, 17808, &serde_json::Value::Null)
+            .unwrap();
+        apply_saved(&s, &mut sb, Engine::Sing).unwrap();
+        assert!(sb["outbounds"][0]["multiplex"].is_null());
     }
     #[test]
     fn roundtrip() {

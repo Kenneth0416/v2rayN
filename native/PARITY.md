@@ -13,7 +13,7 @@
 | 快捷鍵 | 19 | 9 | 16 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 23 | 60 | 60 | 143 |
-| 設定與操作 | 45 | 61 | 276 | 382 |
+| 設定與操作 | 45 | 66 | 271 | 382 |
 
 ## 快捷鍵
 
@@ -600,8 +600,8 @@
 | [toglogEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L246) | LogEnabled | 待做 | — |
 | [cmbloglevel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L260) | Loglevel | 待做 | — |
 | [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 部分 | [options](src/desktop/options.rs) · 套用至未指定指紋的支援 TLS 節點 |
-| [cmbdefUserAgent](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L292) | DefUserAgent | 待做 | — |
-| [cmbmux4SboxProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L314) | Mux4SboxProtocol | 待做 | — |
+| [cmbdefUserAgent](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L292) | DefUserAgent | 部分 | [options](src/desktop/options.rs) · WS / HTTP Upgrade 可選預設標頭 |
+| [cmbmux4SboxProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L314) | Mux4SboxProtocol | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [togenableCacheFile4Sbox](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L329) | EnableCacheFile4Sbox | 待做 | — |
 | [txtUpMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L349) | HyUpMbps | 待做 | — |
 | [txtDownMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L355) | HyDownMbps | 待做 | — |
@@ -613,9 +613,9 @@
 | [togenableFinalFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L478) | EnableFinalFragment | 待做 | — |
 | [txtbindInterface](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L500) | BindInterface | 待做 | — |
 | [txtsendThrough](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L524) | SendThrough | 待做 | — |
-| [txtmux4RayConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L574) | Mux4RayConcurrency | 待做 | — |
-| [txtmux4RayXudpConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L590) | Mux4RayXudpConcurrency | 待做 | — |
-| [cmbmux4RayXudpProxyUDP443](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L606) | Mux4RayXudpProxyUDP443 | 待做 | — |
+| [txtmux4RayConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L574) | Mux4RayConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
+| [txtmux4RayXudpConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L590) | Mux4RayXudpConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
+| [cmbmux4RayXudpProxyUDP443](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L606) | Mux4RayXudpProxyUDP443 | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [togAutoRun](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L657) | AutoRun | 待做 | — |
 | [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 待做 | — |
 | [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 待做 | — |
