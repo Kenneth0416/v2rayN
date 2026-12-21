@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 90 | 15 | 143 |
-| 設定與操作 | 86 | 239 | 57 | 382 |
+| 設定與操作 | 86 | 245 | 51 | 382 |
 
 ## 快捷鍵
 
@@ -605,12 +605,12 @@
 | [togenableCacheFile4Sbox](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L329) | EnableCacheFile4Sbox | 已接上 | [options](src/desktop/options.rs) · sing-box 快取儲存於使用者設定目錄 |
 | [txtUpMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L349) | HyUpMbps | 部分 | [options](src/desktop/options.rs) · Hysteria2 預設速率，保留節點自訂值，提供常見選項 |
 | [txtDownMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L355) | HyDownMbps | 部分 | [options](src/desktop/options.rs) · Hysteria2 預設速率，保留節點自訂值，提供常見選項 |
-| [togenableFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L370) | EnableFragment | 待做 | — |
-| [cmbFragmentPackets](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L406) | FragmentPackets | 待做 | — |
-| [txtFragmentLengths](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L422) | FragmentLengths | 待做 | — |
-| [txtFragmentDelays](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L440) | FragmentDelays | 待做 | — |
-| [txtFragmentMaxSplit](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L458) | FragmentMaxSplit | 待做 | — |
-| [togenableFinalFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L478) | EnableFinalFragment | 待做 | — |
+| [togenableFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L370) | EnableFragment | 部分 | [options/fragment](src/desktop/options/fragment.rs) · Xray 與 sing-box 支援出站及最終分片，略過部分非 TCP 或既有設定 |
+| [cmbFragmentPackets](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L406) | FragmentPackets | 部分 | [options/fragment](src/desktop/options/fragment.rs) · Xray 依原版提供封包選項、長度與延遲區間、最大分割次數並驗證輸入 |
+| [txtFragmentLengths](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L422) | FragmentLengths | 部分 | [options/fragment](src/desktop/options/fragment.rs) · Xray 依原版提供封包選項、長度與延遲區間、最大分割次數並驗證輸入 |
+| [txtFragmentDelays](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L440) | FragmentDelays | 部分 | [options/fragment](src/desktop/options/fragment.rs) · Xray 依原版提供封包選項、長度與延遲區間、最大分割次數並驗證輸入 |
+| [txtFragmentMaxSplit](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L458) | FragmentMaxSplit | 部分 | [options/fragment](src/desktop/options/fragment.rs) · Xray 依原版提供封包選項、長度與延遲區間、最大分割次數並驗證輸入 |
+| [togenableFinalFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L478) | EnableFinalFragment | 部分 | [options/fragment](src/desktop/options/fragment.rs) · Xray 與 sing-box 支援出站及最終分片，略過部分非 TCP 或既有設定 |
 | [txtbindInterface](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L500) | BindInterface | 部分 | [options/lan](src/desktop/options/lan.rs) · 設定主要代理出站介面與 IPv4 來源，未套用到所有群組 |
 | [txtsendThrough](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L524) | SendThrough | 部分 | [options/lan](src/desktop/options/lan.rs) · 設定主要代理出站介面與 IPv4 來源，未套用到所有群組 |
 | [txtmux4RayConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L574) | Mux4RayConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |

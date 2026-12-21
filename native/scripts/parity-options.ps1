@@ -24,3 +24,5 @@ Mark MainWindow 'menuClearServerStatistics' options 'clear-history' '常用設�
 Mark OptionSettingWindow 'togAllowLANConn togNewPort4LAN txtuser txtpass' 'options/lan' 'fn endpoint' '需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化'
 Mark OptionSettingWindow 'txtbindInterface txtsendThrough' 'options/lan' 'fn bind' '設定主要代理出站介面與 IPv4 來源，未套用到所有群組'
 Mark StatusBarView 'txtInboundLanDisplay' options 'lan_label' '本次啟用後顯示 LAN 入口'
+Mark OptionSettingWindow 'togenableFragment togenableFinalFragment' 'options/fragment' 'final_enabled' 'Xray 與 sing-box 支援出站及最終分片，略過部分非 TCP 或既有設定'
+Mark OptionSettingWindow 'cmbFragmentPackets txtFragmentLengths txtFragmentDelays txtFragmentMaxSplit' 'options/fragment' 'max_split' 'Xray 依原版提供封包選項、長度與延遲區間、最大分割次數並驗證輸入'

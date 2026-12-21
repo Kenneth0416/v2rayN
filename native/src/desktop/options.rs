@@ -1,4 +1,5 @@
 use super::*;
+mod fragment;
 mod lan;
 pub(super) mod usage;
 use serde::{Deserialize, Serialize};
@@ -63,6 +64,7 @@ const PING: [&str; 4] = [
 #[serde(default)]
 pub(super) struct Settings {
     modes: bool,
+    fragment: fragment::Fragment,
     interface: String,
     send: String,
     history: bool,
@@ -109,6 +111,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             modes: false,
+            fragment: Default::default(),
             interface: String::new(),
             send: String::new(),
             history: false,
@@ -179,6 +182,7 @@ impl Settings {
 
     fn valid(&self) -> bool {
         self.port > 0
+            && self.fragment.valid()
             && self.interface.len() <= 128
             && !self.interface.chars().any(char::is_control)
             && (self.send.is_empty()
@@ -237,6 +241,9 @@ pub(super) fn log_path(engine: Engine) -> Option<PathBuf> {
     }))
 }
 fn persist(path: &Path, s: &Settings) -> Result<(), &'static str> {
+    if !s.fragment.valid() {
+        return Err("分片區間格式錯誤，請用逗號分隔整數或遞增範圍");
+    }
     if !s.valid() {
         return Err("設定超出範圍");
     }
@@ -346,13 +353,19 @@ impl Options {
             "lan-pass" => (&mut self.lan_draft.password, 128),
             "interface" => (&mut self.draft.interface, 128),
             "send" => (&mut self.draft.send, 15),
+            "lengths" => (&mut self.draft.fragment.lengths, 128),
+            "delays" => (&mut self.draft.fragment.delays, 128),
+            "max-split" => (&mut self.draft.fragment.max_split, 5),
             _ => return,
         };
         if text.is_empty() && !matches!(key, "backspace" | "delete") {
             return;
         }
         let ok = match self.editing {
-            "port" | "lan-port" => text.bytes().all(|b| b.is_ascii_digit()),
+            "lengths" | "delays" => text
+                .bytes()
+                .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b',')),
+            "port" | "lan-port" | "max-split" => text.bytes().all(|b| b.is_ascii_digit()),
             "lan-ip" | "send" => text.bytes().all(|b| b.is_ascii_digit() || b == b'.'),
             "interface" => !text.chars().any(char::is_control),
             _ => text.bytes().all(|b| b.is_ascii_graphic()),
@@ -554,7 +567,7 @@ fn apply_saved(
             out["tls"]["utls"] = json!({"enabled":true,"fingerprint":FP[d.fp]})
         }
     }
-    Ok(())
+    d.fragment.apply(cfg, engine)
 }
 fn change(p: &mut Panel, id: &'static str) {
     let o = &mut p.options;
@@ -601,7 +614,11 @@ fn change(p: &mut Panel, id: &'static str) {
         "cache" => d.cache = !d.cache,
         "lan" => o.lan_draft.enabled = !o.lan_draft.enabled,
         "separate" => o.lan_draft.separate = !o.lan_draft.separate,
-        "port" | "lan-ip" | "lan-port" | "lan-user" | "lan-pass" | "interface" | "send" => {
+        "fragment" => d.fragment.enabled = !d.fragment.enabled,
+        "final-fragment" => d.fragment.final_enabled = !d.fragment.final_enabled,
+        "packets" => d.fragment.packets = (d.fragment.packets + 1) % fragment::PACKETS.len(),
+        "lengths" | "delays" | "max-split" | "port" | "lan-ip" | "lan-port" | "lan-user"
+        | "lan-pass" | "interface" | "send" => {
             o.editing = id;
             o.replace = true
         }
@@ -801,6 +818,32 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             val("interface", &d.interface),
         ),
         ("send", "代理出站來源 IPv4", val("send", &d.send)),
+        ("fragment", "出站 TLS 分片", on(d.fragment.enabled)),
+        (
+            "packets",
+            "Xray 封包範圍",
+            fragment::PACKETS[d.fragment.packets].into(),
+        ),
+        (
+            "lengths",
+            "Xray 長度（可用逗號分隔）",
+            val("lengths", &d.fragment.lengths),
+        ),
+        (
+            "delays",
+            "Xray 延遲（毫秒）",
+            val("delays", &d.fragment.delays),
+        ),
+        (
+            "max-split",
+            "Xray 最大分割次數",
+            val("max-split", &d.fragment.max_split),
+        ),
+        (
+            "final-fragment",
+            "最終連線分片",
+            on(d.fragment.final_enabled),
+        ),
         (
             "stats",
             "sing-box 工作階段統計（啟用本機認證 API）",
