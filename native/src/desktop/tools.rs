@@ -8,11 +8,17 @@ use std::{
     time::Instant,
 };
 mod feeds;
+mod pac;
 type FeedResult = Result<(String, Vec<Profile>), &'static str>;
 #[derive(Default)]
 pub(super) struct Tools {
     pub(super) policy: Option<serde_json::Value>,
+    unchanged: bool,
     proxy: bool,
+    pac: Option<pac::Pac>,
+    pac_path: Option<PathBuf>,
+    hot: Option<[String; 5]>,
+    saved: [String; 5],
     feed: Option<mpsc::Receiver<FeedResult>>,
     sources: Vec<String>,
     prefs: HashMap<String, feeds::Prefs>,
@@ -35,15 +41,21 @@ fn command(name: &str) -> Command {
     Command::new(name)
 }
 fn proxy(action: &str, port: u64) -> bool {
+    apply_proxy(action, port, None)
+}
+fn apply_proxy(action: &str, port: u64, pac: Option<&pac::Pac>) -> bool {
     let Ok(path) = std::env::current_exe() else {
         return false;
     };
     let script = path.with_file_name("scripts").join("network-proxy.ps1");
-    command("pwsh")
-        .args(["-NoProfile", "-NonInteractive", "-File"])
+    let mut cmd = command("pwsh");
+    cmd.args(["-NoProfile", "-NonInteractive", "-File"])
         .arg(script)
-        .args(["-Action", action, "-Port", &port.to_string()])
-        .stdout(Stdio::null())
+        .args(["-Action", action, "-Port", &port.to_string()]);
+    if let Some(p) = pac {
+        cmd.args(["-PacPort", &p.port.to_string(), "-Token", &p.token]);
+    }
+    cmd.stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
         .is_ok_and(|v| v.success())
@@ -145,6 +157,7 @@ impl Panel {
             return false;
         }
         self.tools.proxy = false;
+        self.tools.pac = None;
         true
     }
     pub(super) fn policy(&self) -> serde_json::Value {
@@ -257,6 +270,47 @@ impl Panel {
         }
         match act {
             #[cfg(windows)]
+            "hot" => self.tools.hot = Some(self.tools.saved.clone()),
+            "hotcancel" => self.tools.hot = None,
+            "hotreset" => self.tools.hot = Some(Default::default()),
+            "hotsave" => {
+                if let Some(h) = self.tools.hot.clone() {
+                    #[cfg(windows)]
+                    if self.keys.is_some() {
+                        self.status = "請先停用舊熱鍵再儲存".into();
+                        return;
+                    }
+                    if h.iter().all(String::is_empty) {
+                        self.tools.hot = None;
+                        self.tools.saved = h;
+                        self.status = "已重設熱鍵".into();
+                        return;
+                    }
+                    #[cfg(windows)]
+                    match hotkeys::register(&h.join(",")) {
+                        Ok(v) => {
+                            self.tools.saved = h;
+                            self.keys = Some(v);
+                            self.tools.hot = None;
+                            self.status = "已套用本次全域熱鍵".into()
+                        }
+                        Err(e) => self.status = e.into(),
+                    }
+                }
+            }
+            "hot0" | "hot1" | "hot2" | "hot3" | "hot4" => {
+                if let Some(h) = &mut self.tools.hot {
+                    let i = (act.as_bytes()[3] - b'0') as usize;
+                    h[i] = cx
+                        .read_from_clipboard()
+                        .and_then(|x| x.text())
+                        .unwrap_or_default()
+                        .chars()
+                        .take(32)
+                        .collect()
+                }
+            }
+            #[cfg(windows)]
             "keys" => {
                 if self.keys.take().is_some() {
                     self.status = "全域熱鍵已停用".into()
@@ -268,7 +322,7 @@ impl Panel {
                     match super::hotkeys::register(&spec) {
                         Ok(h) => {
                             self.keys = Some(h);
-                            self.status = "本次執行已啟用三組全域熱鍵".into()
+                            self.status = "本次執行已啟用全域熱鍵".into()
                         }
                         Err(e) => self.status = e.into(),
                     }
@@ -402,7 +456,41 @@ impl Panel {
                     }
                 }
             }
+            "pacfile" => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("PAC", &["pac", "js"])
+                    .pick_file()
+                {
+                    self.tools.pac_path = Some(path)
+                }
+            }
+            "pacdefault" => self.tools.pac_path = None,
+            "unchanged" => {
+                self.tools.unchanged = true;
+                self.status =
+                    "保留目前代理設定，已停用自動切換。停止核心仍會還原本程式的代理。".into()
+            }
+            "pac" => {
+                self.tools.unchanged = false;
+                if let Some(port) = self.policy()["http_port"].as_u64()
+                    && self.session.is_some()
+                    && !self.tools.proxy
+                {
+                    match pac::serve(port as u16, self.tools.pac_path.as_deref()) {
+                        Ok(p) if apply_proxy("Pac", port, Some(&p)) => {
+                            self.tools.pac = Some(p);
+                            self.tools.proxy = true;
+                            self.status = "本機 PAC 已啟動".into()
+                        }
+                        Ok(_) => self.status = "無法啟用 PAC，請確認已有設定或備份".into(),
+                        Err(e) => self.status = e.into(),
+                    }
+                } else {
+                    self.status = "請先還原舊代理，啟用 HTTP 入口並啟動核心".into()
+                }
+            }
             "enable" => {
+                self.tools.unchanged = false;
                 if let Some(port) = self.policy()["http_port"].as_u64()
                     && self.session.is_some()
                     && proxy("Enable", port)
@@ -414,8 +502,10 @@ impl Panel {
                 }
             }
             "restore" => {
+                self.tools.unchanged = false;
                 if proxy("Restore", 17809) {
                     self.tools.proxy = false;
+                    self.tools.pac = None;
                     self.status = "已還原系統代理".into()
                 } else {
                     self.status = "找不到可還原備份，或代理已被其他程式修改".into()
@@ -475,6 +565,30 @@ impl Panel {
                 .child("自動更新只在本次執行、核心停止時更新選取的來源。")
                 .child(feeds::render(self, cx))
         } else {
+            if let Some(h) = &self.tools.hot {
+                return body
+                    .child("點選動作貼上熱鍵，例如 Ctrl+Alt+V。空欄位不註冊，限本次執行。")
+                    .children(
+                        [
+                            ("hot0", "顯示視窗"),
+                            ("hot1", "設定代理"),
+                            ("hot2", "還原代理"),
+                            ("hot3", "不變更代理"),
+                            ("hot4", "PAC 模式"),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, (id, label))| {
+                            row().child(btn(id, label, false, cx)).child(h[i].clone())
+                        }),
+                    )
+                    .child(
+                        row()
+                            .child(btn("hotreset", "重設", false, cx))
+                            .child(btn("hotcancel", "取消", false, cx))
+                            .child(btn("hotsave", "儲存", true, cx)),
+                    );
+            }
             body.child(format!(
                 "本機 SOCKS5    127.0.0.1:{}      HTTP    {}",self.options.port(),
                 self.policy()["http_port"]
@@ -493,12 +607,13 @@ impl Panel {
             .child(
                 row()
                     .child(btn("enable", "設定 Windows 代理", true, cx))
-                    .child(btn("restore", "還原原有代理", false, cx)),
+                    .child(btn("restore", "還原原有代理", false, cx)).child(btn("unchanged","不變更",self.tools.unchanged,cx)).child(btn("pac","啟用 PAC",false,cx)),
             )
-            .child("需 PowerShell 7。若程式異常退出，請重開後按還原。")
+            .child(row().child(btn("pacfile","選擇可信 PAC",false,cx)).child(btn("pacdefault","使用內建 PAC",false,cx)).child(self.tools.pac_path.as_ref().map(|v|v.display().to_string()).unwrap_or_else(||"內建 · 本機直連".into())))
+.child("需 PowerShell 7。若程式異常退出，請重開後按還原。")
             .child("全域熱鍵   ·   顯示視窗、設定代理、還原代理（限本次）")
             .child("先複製三組按鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")
-            .child(row().child(btn("keys", "從剪貼簿啟用 ／ 停用", false, cx)))
+            .child(row().child(btn("hot","設定全域熱鍵",false,cx)).child(btn("keys", "從剪貼簿啟用 ／ 停用", false, cx)))
         }
     }
     pub(super) fn sources(&mut self) {

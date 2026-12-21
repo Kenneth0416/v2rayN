@@ -58,7 +58,7 @@ Mark BackupAndRestoreView 'menuLocalBackup menuLocalRestore' actions '"save"' '�
 Mark SubSettingWindow 'menuSubAdd menuSubAdd2' tools 'subscribe' '從剪貼簿新增 HTTPS 來源'
 Mark SubEditWindow 'txtUrl txtAutoUpdateInterval' tools 'feed_start' 'HTTPS 來源與固定更新週期'
 Mark SubscriptionWorkflowView 'chkUseProxy' tools '"via"' '可經代理更新，無工作流'
-Mark MainWindow 'menuGlobalHotkeySetting' hotkeys 'RegisterHotKey' '三組自訂熱鍵，本次執行有效'
+Mark MainWindow 'menuGlobalHotkeySetting' hotkeys 'RegisterHotKey' '五組自訂熱鍵，本次執行有效'
 Mark ProfilesView 'menuSortServerResult' actions '"sort"' '按 TCP 延遲排序'
 Mark SubSettingWindow 'menuSubDelete menuSubDelete2 menuSubEdit menuSubEdit2' tools '"forget"' '更換網址及移除訂閱來源'
 Mark MainWindow 'gridMain gridMain1 gridMain2' view 'self.layout' '三種佈局切換'
@@ -145,7 +145,7 @@ foreach($s in Get-Content "$up/ServiceLib/Enums/EGlobalHotkey.cs"){
     $ln++
     if($s -match '^\s*(\w+)\s*=\s*\d+'){
         $binding=$null
-        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · 顯示、設定與還原，限本次執行')}
+        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定')}
         AddRow '全域熱鍵' 'ServiceLib/Enums/EGlobalHotkey.cs' $ln $Matches[1] 'EGlobalHotkey' $binding
     }
 }

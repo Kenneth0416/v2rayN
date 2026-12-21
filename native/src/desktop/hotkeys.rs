@@ -32,9 +32,11 @@ fn parse(s: &str) -> Option<(u32, u32)> {
 pub fn register(text: &str) -> Result<Hotkeys, &'static str> {
     let pairs = text
         .split(',')
-        .map(parse)
+        .enumerate()
+        .filter(|(_, s)| !s.trim().is_empty())
+        .map(|(i, s)| Some((i as i32 + 1, parse(s)?)))
         .collect::<Option<Vec<_>>>()
-        .filter(|v| v.len() == 3)
+        .filter(|v| !v.is_empty() && matches!(text.split(',').count(), 3 | 5))
         .ok_or("需要三組以逗號隔開的熱鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")?;
     let (tx, events) = mpsc::channel();
     let (stop, rx) = mpsc::channel();
@@ -44,14 +46,14 @@ pub fn register(text: &str) -> Result<Hotkeys, &'static str> {
         unsafe {
             let mut msg = MSG::default();
             let mut count = 0;
-            for (i, (mods, key)) in pairs.iter().enumerate() {
-                if RegisterHotKey(std::ptr::null_mut(), i as i32 + 1, *mods, *key) == 0 {
+            for (i, (mods, key)) in &pairs {
+                if RegisterHotKey(std::ptr::null_mut(), *i, *mods, *key) == 0 {
                     break;
                 }
                 count += 1;
             }
-            let _ = ready.send(count == 3);
-            while count == 3
+            let _ = ready.send(count == pairs.len());
+            while count == pairs.len()
                 && matches!(
                     rx.recv_timeout(Duration::from_millis(50)),
                     Err(mpsc::RecvTimeoutError::Timeout)
@@ -68,7 +70,7 @@ pub fn register(text: &str) -> Result<Hotkeys, &'static str> {
                     let _ = tx.send(msg.wParam);
                 }
             }
-            for i in 1..=count {
+            for (i, _) in pairs.into_iter().take(count) {
                 UnregisterHotKey(std::ptr::null_mut(), i);
             }
         }

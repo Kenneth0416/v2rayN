@@ -308,6 +308,8 @@ pub fn run() {
                                             }
                                             2 => s.service_action("enable", cx),
                                             3 => s.service_action("restore", cx),
+                                            4 => s.service_action("unchanged", cx),
+                                            5 => s.service_action("pac", cx),
                                             _ => {}
                                         }
                                         cx.notify()

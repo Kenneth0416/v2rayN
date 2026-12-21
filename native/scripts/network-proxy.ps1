@@ -6,7 +6,7 @@ Use PowerShell 7. Start the core with {"http_port":17809}, then Enable.
 Restore before stopping the core. If a setting changes outside this script,
 Restore refuses to overwrite it. Review the saved values manually in that case.
 The per-user backup can contain private addresses. Do not share it.
-No PAC, WinHTTP, VPN or machine-wide settings are changed. Other apps may
+PAC requires an explicit local script endpoint. No WinHTTP, VPN or machine-wide settings are changed. Other apps may
 ignore these settings. Use -Action Test to exercise mock data without registry access.
 .EXAMPLE
 ./scripts/network-proxy.ps1 -Action Enable -Port 17809
@@ -16,8 +16,10 @@ ignore these settings. Use -Action Test to exercise mock data without registry a
 #requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [ValidateSet('Status','Enable','Restore','Test')][string]$Action='Status',
-    [ValidateRange(1,65535)][int]$Port=17809
+    [ValidateSet('Status','Enable','Restore','Test','Pac')][string]$Action='Status',
+    [ValidateRange(1,65535)][int]$Port=17809,
+    [ValidateRange(0,65535)][int]$PacPort=0,
+    [string]$Token=''
 )
 $ErrorActionPreference='Stop'
 $path='Software\Microsoft\Windows\CurrentVersion\Internet Settings'
@@ -40,6 +42,10 @@ function New-ProxyState($Before,[int]$Listener){
     if($Before.AutoConfigURL){throw 'PAC configured. Refusing to override it.'}
     return [ordered]@{ProxyEnable=1;ProxyServer="127.0.0.1:$Listener";ProxyOverride=$Before.ProxyOverride;AutoConfigURL=$Before.AutoConfigURL}
 }
+function New-PacState($Before,[int]$Listener,[string]$Secret){
+    if($Before.AutoConfigURL -or $Listener -lt 1 -or $Secret -cnotmatch '^[a-f0-9]{32}$'){throw 'Invalid PAC or existing configuration'}
+    return [ordered]@{ProxyEnable=0;ProxyServer=$Before.ProxyServer;ProxyOverride=$Before.ProxyOverride;AutoConfigURL="http://127.0.0.1:$Listener/$Secret.pac"}
+}
 function Assert-State($Actual,$Expected){
     foreach($name in $names){
         if(!$Actual.Contains($name) -or !$Expected.Contains($name) -or
@@ -50,6 +56,7 @@ function Assert-State($Actual,$Expected){
 }
 function Set-State($Key,$From,$To){
     $order=if($To.ProxyEnable -eq 1){'ProxyServer','ProxyEnable'}else{'ProxyEnable','ProxyServer'}
+    if($From.AutoConfigURL -cne $To.AutoConfigURL){$order=@('AutoConfigURL')+$order}
     $expected=([ordered]@{} + $From)
     foreach($name in $order){
         Assert-State (Read-Settings $Key) $expected
@@ -67,6 +74,8 @@ function Set-State($Key,$From,$To){
 }
 if($Action -eq 'Test'){
     $before=[ordered]@{ProxyEnable=$null;ProxyServer='old';ProxyOverride='local';AutoConfigURL=$null}
+    $pac=New-PacState $before 23456 ('a'*32)
+    if($pac.ProxyEnable -ne 0 -or $pac.ProxyServer -ne 'old' -or $pac.AutoConfigURL -ne ('http://127.0.0.1:23456/'+('a'*32)+'.pac')){throw 'Invalid PAC snapshot'}
     $wanted=New-ProxyState $before 17809
     Assert-State $wanted ($wanted|ConvertTo-Json|ConvertFrom-Json -AsHashtable)
     if($wanted.ProxyServer -ne '127.0.0.1:17809' -or $before.ProxyServer -ne 'old'){throw 'Invalid snapshot'}
@@ -102,9 +111,14 @@ public static class NativeProxyNotify {
 }
 "@
     }
-    if($Action -eq 'Enable'){
+    if($Action -in 'Enable','Pac'){
         if(Test-Path $backup){throw "Backup already exists. Restore first. $backup"}
         $wanted=New-ProxyState $current $Port
+        if($Action -eq 'Pac'){
+            $wanted=New-PacState $current $PacPort $Token
+            $pacListener=@(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $PacPort)
+            if($pacListener.Count -ne 1 -or $pacListener[0].OwningProcess -ne (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId){throw 'Expected parent PAC listener'}
+        }
         $listener=@(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $Port)
         if($listener.Count -ne 1 -or (Get-Process -Id $listener[0].OwningProcess).ProcessName -notin 'xray','sing-box'){
             throw 'Expected one loopback listener belonging to Xray or sing-box'

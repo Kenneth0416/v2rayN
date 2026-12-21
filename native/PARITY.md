@@ -11,9 +11,9 @@
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 10 | 2 | 44 |
-| 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 37 | 82 | 24 | 143 |
-| 設定與操作 | 83 | 169 | 130 | 382 |
+| 全域熱鍵 | 0 | 5 | 0 | 5 |
+| 選單 | 37 | 84 | 22 | 143 |
+| 設定與操作 | 83 | 179 | 120 | 382 |
 
 ## 快捷鍵
 
@@ -102,11 +102,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 顯示、設定與還原，限本次執行 |
-| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 顯示、設定與還原，限本次執行 |
-| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 顯示、設定與還原，限本次執行 |
-| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 待做 | — |
-| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 待做 | — |
+| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
+| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
+| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
+| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
+| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
 
 ## 選單
 
@@ -184,7 +184,7 @@
 | [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [rules](src/desktop/rules.rs) · 本次原生路由、預設出口及 DNS IP |
 | [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
 | [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 待做 | — |
-| [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 三組自訂熱鍵，本次執行有效 |
+| [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 五組自訂熱鍵，本次執行有效 |
 | [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 待做 | — |
 | [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 待做 | — |
 | [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 待做 | — |
@@ -290,8 +290,8 @@
 | [menuSystemProxySet2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L134) | BlSystemProxySet | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
 | [menuSystemProxyNothing](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L143) | 不改變系統代理 | 待做 | — |
 | [menuSystemProxyNothing2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L149) | BlSystemProxyNothing | 待做 | — |
-| [menuSystemProxyPac](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L158) | PAC 模式 | 待做 | — |
-| [menuSystemProxyPac2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L164) | BlSystemProxyPac | 待做 | — |
+| [menuSystemProxyPac](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L158) | PAC 模式 | 部分 | [tools](src/desktop/tools.rs) · 本機 PAC 及 WinINet 還原，尚待真機驗證 |
+| [menuSystemProxyPac2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L164) | BlSystemProxyPac | 部分 | [tools](src/desktop/tools.rs) · 本機 PAC 及 WinINet 還原，尚待真機驗證 |
 | [menuAddServerViaClipboard2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L174) | 從剪貼簿匯入分享連結 | 部分 | [tray](src/desktop/tray.rs) · 托盤貼上與螢幕 QR 掃描 |
 | [menuAddServerViaScan2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L178) | 掃描螢幕上的二維碼 | 部分 | [tray](src/desktop/tray.rs) · 托盤貼上與螢幕 QR 掃描 |
 | [menuSubUpdate2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L182) | 更新全部訂閱 (不透過代理) | 部分 | [tray](src/desktop/tray.rs) · 更新選取的訂閱 |
@@ -555,14 +555,14 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnReset](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L26) | 重設 | 待做 | — |
-| [btnSave](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L32) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L38) | 取消 | 待做 | — |
-| [txtGlobalHotkey0](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L85) | TextBox | 待做 | — |
-| [txtGlobalHotkey1](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L102) | TextBox | 待做 | — |
-| [txtGlobalHotkey2](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L119) | TextBox | 待做 | — |
-| [txtGlobalHotkey3](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L135) | TextBox | 待做 | — |
-| [txtGlobalHotkey4](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L151) | TextBox | 待做 | — |
+| [btnReset](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L26) | 重設 | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L32) | 確定 | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L38) | 取消 | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
+| [txtGlobalHotkey0](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L85) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
+| [txtGlobalHotkey1](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L102) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
+| [txtGlobalHotkey2](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L119) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
+| [txtGlobalHotkey3](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L135) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
+| [txtGlobalHotkey4](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L151) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
 
 ### [MainWindow.xaml](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml)
 
@@ -641,8 +641,8 @@
 | [cmbIPAPIUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1058) | IPAPIUrl | 待做 | — |
 | [tognotProxyLocalAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1079) | NotProxyLocalAddress | 待做 | — |
 | [cmbsystemProxyAdvancedProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1091) | SystemProxyAdvancedProtocol | 待做 | — |
-| [txtCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1106) | CustomSystemProxyPacPath | 待做 | — |
-| [btnBrowseCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1114) | 瀏覽 | 待做 | — |
+| [txtCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1106) | CustomSystemProxyPacPath | 部分 | [tools](src/desktop/tools.rs) · 選取自訂 PAC 檔案，限本次執行 |
+| [btnBrowseCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1114) | 瀏覽 | 部分 | [tools](src/desktop/tools.rs) · 選取自訂 PAC 檔案，限本次執行 |
 | [txtsystemProxyExceptions](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1129) | SystemProxyExceptions | 待做 | — |
 | [togXrayRouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1174) | XrayRouteOnly | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
 | [togAutoRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1188) | TunAutoRoute | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
