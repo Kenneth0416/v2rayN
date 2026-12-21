@@ -186,6 +186,7 @@ pub fn hy(p: &Profile, mut out: Value, xray: bool) -> Result<Value, &'static str
         return Ok(out);
     }
     let mut tls = json!({"serverName":out["tls"]["server_name"]});
+    super::certificates::configure(p, &mut tls)?;
     if out["tls"]["alpn"].is_array() {
         tls["alpn"] = out["tls"]["alpn"].clone()
     }

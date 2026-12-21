@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 102 | 3 | 143 |
-| 設定與操作 | 86 | 290 | 6 | 382 |
+| 設定與操作 | 86 | 291 | 5 | 382 |
 
 ## 快捷鍵
 
@@ -438,7 +438,7 @@
 | [txtSNI](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1756) | SelectedSource.Sni | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbFingerprint](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1772) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbAlpn](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1788) | SelectedSource.Alpn | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [togAllowInsecure](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1804) | AllowInsecure | 待做 | — |
+| [togAllowInsecure](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1804) | AllowInsecure | 部分 | [editor](src/desktop/editor.rs) · 舊資料庫停用驗證的節點先暫停，改用系統信任或 Xray 憑證釘選，未提供停用驗證 |
 | [txtEchConfigList](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1818) | SelectedSource.EchConfigList | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
 | [txtVerifyPeerCertByName](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1834) | SelectedSource.VerifyPeerCertByName | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
 | [btnFetchCert](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1874) | 獲取憑證 | 部分 | [editor](src/desktop/editor.rs) · 使用平台信任根驗證 TLS，載入葉憑證或伺服器傳送的鏈及指紋 |

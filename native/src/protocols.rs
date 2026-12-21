@@ -301,10 +301,13 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     if matches!(p.kind, 1 | 5) && uuid::Uuid::parse_str(&p.password).is_err() {
         return Err("無效 UUID");
     }
+    if p.extra["reviewTls"] == true {
+        return Err("原節點停用了 TLS 驗證，請先編輯並確認驗證方式");
+    }
     let custom_tls = ["cert", "pin", "verify", "ech"]
         .iter()
         .any(|k| !get(k).is_empty());
-    if custom_tls && (!xray || !matches!(p.kind, 1 | 5 | 6) || p.security != "tls") {
+    if custom_tls && (!xray || !matches!(p.kind, 1 | 5 | 6 | 7) || p.security != "tls") {
         return Err("自訂憑證、ECH 需要 Xray TLS");
     }
     if p.kind == 10 {

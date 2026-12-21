@@ -56,7 +56,7 @@ fn encode(p: &Profile, v: Value) -> String {
 }
 #[cfg(any(test, feature = "desktop"))]
 fn one(p: &Profile, id: &str) -> Result<String> {
-    if p.advanced || !matches!(p.kind, 1 | 3..=14) {
+    if p.advanced || p.extra["reviewTls"] == true || !matches!(p.kind, 1 | 3..=14) {
         return Err("原版內部 URI 不支援完整自訂設定或未知節點");
     }
     let mut obj = json!({"ConfigType":p.kind,"IndexId":id,"ConfigVersion":4,"Remarks":p.name});

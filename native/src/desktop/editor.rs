@@ -291,7 +291,7 @@ impl Editor {
             if !matches!(n.kind, 7 | 8 | 12 | 14) {
                 list.push((Fp, "指紋", "例如 chrome"))
             }
-            if n.security == "tls" && matches!(n.kind, 1 | 5 | 6) {
+            if n.security == "tls" && matches!(n.kind, 1 | 5 | 6 | 7) {
                 list.extend([
                     (Ech, "ECH 設定 · Xray", "ECHConfigList 或 HTTPS DNS"),
                     (Verify, "驗證憑證名稱", "選填，預設使用 SNI"),
@@ -451,6 +451,9 @@ impl Editor {
     fn profile(&self) -> Result<Profile, &'static str> {
         if self.blocked {
             return Err("此節點含進階設定，暫不支援編輯");
+        }
+        if self.node.extra["reviewTls"] == true {
+            return Err("請先確認 TLS 驗證方式，再儲存節點");
         }
         let mut n = self.node.clone();
         n.host = n.host.trim().to_owned();
@@ -1068,6 +1071,55 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
         body = body.child("此節點含未支援的進階設定，請保留原始資料。")
     } else {
         body = body.child(types);
+        if n.extra["reviewTls"] == true {
+            body=body.child(div().bg(rgb(0xfff5df)).rounded_md().p_2().text_xs().text_color(rgb(0x835313)).child("原節點開啟 AllowInsecure，現已暫停連線。請確認伺服器名稱並啟用憑證驗證。Xray 可另外貼上由管理員提供的 SHA-256 指紋。"))
+           .child(chip("確認啟用 TLS 驗證",false).on_click(cx.listener(|s,_,_,cx|{
+             if let Some(ed)=s.editor.as_mut(){
+              ed.node.extra["reviewTls"]=Value::Null;
+              ed.focus_on(if ed.node.security=="tls"{Sni}else{Address});
+              cx.notify()
+             }
+           })));
+        }
+        if n.security == "tls" && matches!(n.kind, 1 | 5 | 6 | 7) {
+            let mut buttons = div().flex().items_center().gap_2().flex_wrap();
+            for (label, mode) in [("系統信任根", 0), ("釘選 SHA-256", 1), ("指定 PEM", 2)]
+            {
+                let selected = if n.extra["cert"].as_str().is_some_and(|v| !v.is_empty()) {
+                    2
+                } else if n.extra["pin"].as_str().is_some_and(|v| !v.is_empty()) {
+                    1
+                } else {
+                    0
+                };
+                buttons = buttons.child(chip(label, selected == mode).on_click(cx.listener(
+                    move |s, _, _, cx| {
+                        if let Some(ed) = s.editor.as_mut() {
+                            ed.fetch = None;
+                            if mode != 2 {
+                                ed.node.extra["cert"] = Value::Null
+                            }
+                            if mode == 0 {
+                                ed.node.extra["pin"] = Value::Null
+                            }
+                            ed.focus_on(match mode {
+                                0 => Sni,
+                                1 => Pin,
+                                _ => Cert,
+                            });
+                            cx.notify()
+                        }
+                    },
+                )))
+            }
+            if n.kind == 7 {
+                buttons = buttons.child(
+                    chip("取得憑證", false)
+                        .on_click(cx.listener(|s, _, _, cx| fetch(s, false, cx))),
+                )
+            }
+            body = body.child(buttons)
+        }
         if crate::protocols::xray_only(n) {
             body = body.child("此設定僅支援 Xray。")
         }
@@ -1240,4 +1292,26 @@ fn drive_presets() {
     e.drive_preset("Google Drive");
     assert_eq!(e.node.extra["alpn"], "h2");
     assert_eq!(e.node.sni, "www.google.com");
+}
+
+#[test]
+fn imported_tls_review_then_pin() {
+    let mut p = Profile::demo(6);
+    p.extra = json!({"reviewTls":true});
+    let mut ed = Editor::new(Some(&p));
+    assert!(ed.profile().is_err());
+    ed.node.extra["reviewTls"] = Value::Null;
+    ed.focus_on(Pin);
+    ed.edit("", &"ab".repeat(32));
+    let saved = ed.profile().unwrap();
+    let cfg = Engine::Xray.outbound(&saved).unwrap();
+    assert_eq!(
+        cfg["streamSettings"]["tlsSettings"]["pinnedPeerCertSha256"],
+        "ab".repeat(32)
+    );
+    assert!(
+        cfg["streamSettings"]["tlsSettings"]
+            .get("allowInsecure")
+            .is_none()
+    )
 }

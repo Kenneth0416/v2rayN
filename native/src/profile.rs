@@ -104,9 +104,21 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
     } else {
         "''"
     };
+    let optional_bool = |name: &str| {
+        if db
+            .prepare(&format!("SELECT {name} FROM ProfileItem LIMIT 0"))
+            .is_ok()
+        {
+            format!("lower(trim(cast(coalesce({name},0) as text))) IN ('true','1')")
+        } else {
+            "0".into()
+        }
+    };
+    let insecure = optional_bool("AllowInsecure");
+    let mux = optional_bool("MuxEnabled");
     let sub = if has_group { "Subid" } else { "''" };
     let sql=format!("SELECT Remarks, ConfigType, Address, Port, Username, Password, Network, StreamSecurity, Sni,
- coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none'), ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify},Finalmask,Cert,CertSha,EchConfigList,VerifyPeerCertByName
+ coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none'), ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify},Finalmask,Cert,CertSha,EchConfigList,VerifyPeerCertByName,{insecure},{mux}
  FROM ProfileItem ORDER BY rowid");
     let mut query = db.prepare(&sql)?;
     query
@@ -176,11 +188,14 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
                 if value.is_empty() {
                     continue;
                 }
-                if p.extra.is_object() && matches!(p.kind, 1 | 5 | 6) && p.security == "tls" {
+                if p.extra.is_object() && matches!(p.kind, 1 | 5 | 6 | 7) && p.security == "tls" {
                     p.extra[key] = serde_json::json!(value);
                 } else {
                     p.advanced = true
                 }
+            }
+            if r.get::<_, bool>(26)? && matches!(p.kind, 1 | 3 | 5 | 6) && p.extra.is_object() {
+                p.extra["mux"] = serde_json::json!("1")
             }
             if p.extra.is_object() && !p.advanced {
                 p.advanced = !crate::protocols::supported(&p)
@@ -193,6 +208,12 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
                 } else {
                     p.advanced = true
                 }
+            }
+            if r.get::<_, bool>(25)?
+                && (p.security == "tls" || matches!(p.kind, 7 | 8 | 11 | 12 | 14))
+                && p.extra.is_object()
+            {
+                p.extra["reviewTls"] = serde_json::json!(true)
             }
             Ok(p)
         })?
@@ -213,4 +234,19 @@ fn readonly() {
     assert_eq!(rows[2].extra["method"], "aes-256-gcm");
     assert_eq!(rows[0].protocol(), "未知 (999)");
     assert_eq!(before, std::fs::read(&p).unwrap());
+}
+
+#[test]
+fn imported_tls_requires_approval() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("legacy.db");
+    Connection::open(&path).unwrap().execute_batch(r#"CREATE TABLE ProfileItem(Remarks,ConfigType,Address,Port,Username,Password,Network,StreamSecurity,Sni,PreSocksPort,HeaderType,Alpn,Fingerprint,Cert,CertSha,EchConfigList,VerifyPeerCertByName,Finalmask,TransportExtra,Flow,ProtoExtra,PublicKey,ShortId,Subid,AllowInsecure,MuxEnabled);
+ INSERT INTO ProfileItem(Remarks,ConfigType,Address,Port,Password,StreamSecurity,AllowInsecure,MuxEnabled)
+ VALUES('A',6,'example.invalid',443,'test','tls','True',1),('B',6,'example.invalid',443,'test','tls',0,0)"#).unwrap();
+    let profiles = load(&path).unwrap();
+    assert_eq!(profiles[0].extra["reviewTls"], true);
+    assert_eq!(profiles[0].extra["mux"], "1");
+    assert!(!profiles[0].advanced);
+    assert!(crate::Engine::Xray.outbound(&profiles[0]).is_err());
+    assert!(crate::Engine::Xray.outbound(&profiles[1]).is_ok());
 }
