@@ -31,3 +31,4 @@ Mark DNSSettingWindow 'cmbDirectDNS' rules 'direct-dns' '依網域區分 UDP 直
 Mark DNSSettingWindow 'togParallelQuery cmbDirectExpectedIPs' rules 'parallel' 'Xray 平行查詢與本機 geoip 直連區域檢查'
 Mark DNSSettingWindow 'togServeStale' rules 'stale' 'Xray serveStale 與 sing-box optimistic' $true
 Mark RoutingRuleDetailsWindow 'cmbRuleType' rules 'rule-kind' '路由、DNS 或兩者，僅 DNS 限網域及直連或代理解析器'
+Mark RoutingRuleSettingWindow 'txtCustomIcon btnBrowseCustomIcon' rules 'sets-icon' '選擇本機 PNG，將 32 px 縮圖存入規則集並顯示於清單'

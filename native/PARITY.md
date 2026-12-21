@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 89 | 16 | 143 |
-| 設定與操作 | 86 | 237 | 59 | 382 |
+| 設定與操作 | 86 | 239 | 57 | 382 |
 
 ## 快捷鍵
 
@@ -733,8 +733,8 @@
 | [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L153) | SelectedRouting.DomainStrategy | 部分 | [rules](src/desktop/rules.rs) · 具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS |
 | [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L163) | SelectedRouting.DomainStrategy4Singbox | 部分 | [rules](src/desktop/rules.rs) · 具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS |
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L177) | SelectedRouting.Url | 部分 | [rules](src/desktop/rules.rs) · 本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加 |
-| [txtCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L195) | SelectedRouting.CustomIcon | 待做 | — |
-| [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 待做 | — |
+| [txtCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L195) | SelectedRouting.CustomIcon | 部分 | [rules](src/desktop/rules.rs) · 選擇本機 PNG，將 32 px 縮圖存入規則集並顯示於清單 |
+| [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 部分 | [rules](src/desktop/rules.rs) · 選擇本機 PNG，將 32 px 縮圖存入規則集並顯示於清單 |
 | [txtCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L224) | SelectedRouting.CustomRulesetPath4Singbox | 部分 | [rules](src/desktop/rules.rs) · sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄 |
 | [btnBrowseCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L234) | 瀏覽 | 部分 | [rules](src/desktop/rules.rs) · sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄 |
 | [cmbFinalOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L253) | FinalOutboundTag | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |

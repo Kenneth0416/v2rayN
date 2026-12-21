@@ -1,4 +1,5 @@
 use super::*;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
@@ -13,6 +14,8 @@ pub(super) struct Bundle {
     final_tag: String,
     #[serde(default)]
     srs_dir: String,
+    #[serde(default)]
+    icon: String,
     #[serde(default = "as_is")]
     domain_strategy: String,
     #[serde(default = "automatic")]
@@ -31,6 +34,7 @@ pub(super) struct Library {
     pub(super) visible: bool,
     pub(super) name: String,
     pub(super) sort: String,
+    pub(super) icon: String,
 }
 const MAX: u64 = 8 * 1024 * 1024;
 fn location() -> Result<PathBuf> {
@@ -119,6 +123,7 @@ impl Library {
             self.selected.remove(&i);
         }
         self.name = item.remarks.clone();
+        self.icon = item.icon.clone();
         self.sort = item.sort.to_string();
     }
 }
@@ -141,6 +146,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
             l.visible = true;
             l.selected.clear();
             l.name.clear();
+            l.icon.clear();
             l.sort = ((l.items.len() + 1) * 10).to_string();
             if let Some(i) = l
                 .items
@@ -150,6 +156,20 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                 l.select(i, false)
             }
         }
+        "sets-icon" => {
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("PNG", &["png"])
+                .pick_file()
+            else {
+                return Ok(());
+            };
+            let mut data = vec![];
+            std::fs::File::open(path)
+                .and_then(|f| f.take(1048577).read_to_end(&mut data))
+                .map_err(|_| "無法讀取此 PNG 檔案")?;
+            l.icon = thumbnail(&data)?;
+        }
+        "sets-clear-icon" => l.icon.clear(),
         "sets-back" => l.visible = false,
         "sets-all" => l.selected = (0..l.items.len()).collect(),
         "sets-load" | "sets-use" => {
@@ -217,6 +237,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                             domain_strategy: as_is(),
                             resolve_strategy: automatic(),
                             srs_dir: s.srs_dir.clone(),
+                            icon: String::new(),
                         })
                     }
                     for (label, tag) in [
@@ -231,6 +252,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                                 rules: vec![],
                                 final_tag: tag.into(),
                                 srs_dir: String::new(),
+                                icon: String::new(),
                                 domain_strategy: as_is(),
                                 resolve_strategy: automatic(),
                             });
@@ -243,6 +265,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                         sort: l.sort.trim().parse().map_err(|_| "排序須為整數")?,
                         rules: s.rows.clone(),
                         final_tag: s.final_tag.clone(),
+                        icon: l.icon.clone(),
                         srs_dir: s.srs_dir.clone(),
                         domain_strategy: s.domain_strategy.clone(),
                         resolve_strategy: s.resolve_strategy.clone(),
@@ -297,6 +320,7 @@ pub(super) fn list(s: &Rules, cx: &Context<Panel>) -> impl IntoElement + 'static
                     0xf6f9fc
                 }))
                 .child(format!("{:03}", item.sort))
+                .child(icon(&item.icon))
                 .child(div().flex_1().truncate().child(item.remarks.clone()))
                 .child(format!(
                     "{} 條   ·   預設 {}",
@@ -327,6 +351,7 @@ mod tests {
             rules: vec![json!({"network":"udp","outboundTag":"proxy"})],
             final_tag: "direct".into(),
             srs_dir: String::new(),
+            icon: String::new(),
             domain_strategy: as_is(),
             resolve_strategy: automatic(),
         };
@@ -395,4 +420,55 @@ fn upstream_templates() {
         );
         assert!(rows.iter().all(|row| row["port"] != "0-65535"))
     }
+}
+
+fn png_reader(data: &[u8]) -> image::ImageReader<std::io::Cursor<&[u8]>> {
+    image::ImageReader::with_format(std::io::Cursor::new(data), image::ImageFormat::Png)
+}
+fn thumbnail(data: &[u8]) -> Result<String> {
+    if data.len() > 1_048_576 {
+        return Err("圖示 PNG 超過 1 MiB");
+    }
+    let (w, h) = png_reader(data)
+        .into_dimensions()
+        .map_err(|_| "圖示必須為 PNG")?;
+    if !(1..=1024).contains(&w) || !(1..=1024).contains(&h) {
+        return Err("圖示不可超過 1024 × 1024");
+    }
+    let source = png_reader(data).decode().map_err(|_| "無法解析 PNG")?;
+    let mut out = std::io::Cursor::new(vec![]);
+    source
+        .thumbnail(32, 32)
+        .write_to(&mut out, image::ImageFormat::Png)
+        .map_err(|_| "圖示轉換失敗")?;
+    Ok(STANDARD.encode(out.into_inner()))
+}
+pub(super) fn icon(encoded: &str) -> Div {
+    let frame = div().size(px(24.)).rounded_md().bg(rgb(0xdee7f6));
+    if encoded.len() > 16384 {
+        return frame;
+    }
+    let Ok(data) = STANDARD.decode(encoded) else {
+        return frame;
+    };
+    if !matches!(png_reader(&data).into_dimensions(), Ok((1..=32, 1..=32))) {
+        return frame;
+    }
+    let image = std::sync::Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Png, data));
+    frame.child(
+        gpui::img(image)
+            .size_full()
+            .object_fit(gpui::ObjectFit::Contain),
+    )
+}
+#[test]
+fn png_only_thumbnail() {
+    let mut out = std::io::Cursor::new(vec![]);
+    image::DynamicImage::new_rgba8(192, 96)
+        .write_to(&mut out, image::ImageFormat::Png)
+        .unwrap();
+    let data = STANDARD.decode(thumbnail(out.get_ref()).unwrap()).unwrap();
+    assert_eq!(png_reader(&data).into_dimensions().unwrap(), (32, 16));
+    assert!(thumbnail(b"not png").is_err());
+    assert!(thumbnail(&vec![0; 1048577]).is_err());
 }

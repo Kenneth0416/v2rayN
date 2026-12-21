@@ -829,7 +829,12 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                     .child(b("sets-load", "載入草稿")),
             )
             .child("Ctrl 多選，雙擊載入。套用會取代本次路由草稿，保留已套用的 DNS 和簡易規則。")
-            .child(strategy_row())
+            .child(
+                strategy_row()
+                    .child(library::icon(&s.library.icon))
+                    .child(b("sets-icon", "選擇 PNG"))
+                    .child(b("sets-clear-icon", "清除圖示")),
+            )
             .child(library::list(s, cx))
             .child(
                 row()
