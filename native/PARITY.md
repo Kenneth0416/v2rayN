@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 102 | 3 | 143 |
-| 設定與操作 | 86 | 286 | 10 | 382 |
+| 設定與操作 | 86 | 290 | 6 | 382 |
 
 ## 快捷鍵
 
@@ -812,7 +812,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbCurrentTheme](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L35) | CurrentTheme | 待做 | — |
-| [cmbSwatches](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L49) | SelectedSwatch | 待做 | — |
-| [cmbCurrentFontSize](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L64) | CurrentFontSize | 待做 | — |
-| [cmbCurrentLanguage](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L78) | CurrentLanguage | 待做 | — |
+| [cmbCurrentTheme](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L35) | CurrentTheme | 部分 | [theme](src/desktop/theme.rs) · 主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色 |
+| [cmbSwatches](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L49) | SelectedSwatch | 部分 | [theme](src/desktop/theme.rs) · 主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色 |
+| [cmbCurrentFontSize](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L64) | CurrentFontSize | 部分 | [theme](src/desktop/theme.rs) · 主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色 |
+| [cmbCurrentLanguage](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L78) | CurrentLanguage | 部分 | [theme](src/desktop/theme.rs) · 主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色 |

@@ -279,6 +279,12 @@ impl Panel {
                 self.page = "templates"
             }
             "dav" => self.page = "dav",
+            "theme" => self.page = "theme",
+            "theme-mode" | "theme-color" | "theme-lang" | "theme-size" | "theme-reset" => {
+                if !self.theme.cycle(act) {
+                    self.status = "無法儲存外觀，本次仍生效".into()
+                }
+            }
             "updates" => self.page = "updates",
             #[cfg(windows)]
             "hide" if self._tray.is_some() => tray::hide(self),

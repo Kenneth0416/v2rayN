@@ -1,3 +1,4 @@
+use super::theme::color as rgb;
 use super::*;
 use gpui::{Div, FontWeight, rgba};
 const BLUE: u32 = 0x1464ea;
@@ -38,9 +39,13 @@ pub(super) fn btn(
         .border_1()
         .border_color(rgb(if active { BLUE } else { LINE }))
         .bg(rgb(if active { BLUE } else { 0xffffff }))
-        .text_color(rgb(if active { 0xffffff } else { 0x30435e }))
+        .text_color(if active {
+            gpui::rgb(0xffffff)
+        } else {
+            rgb(0x30435e)
+        })
         .hover(move |s| s.bg(rgb(if active { 0x1054c9 } else { 0xeaf1ff })))
-        .child(text.into())
+        .child(theme::label(id, text.into()))
         .on_click(cx.listener(move |s, _, _, cx| s.action(id, cx)))
 }
 impl Panel {
@@ -352,10 +357,24 @@ impl Panel {
             }
         };
         if matches!(self.tab, 1 | 2) && self.options.traffic.endpoint().is_some() {
-            return card().child(tabs).child(clash::render(self, cx));
+            return card().child(tabs).child(
+                col()
+                    .flex_1()
+                    .min_h_0()
+                    .bg(gpui::rgb(0xffffff))
+                    .text_color(gpui::rgb(0x172943))
+                    .child(clash::render(self, cx)),
+            );
         }
         if self.tab == 0 {
-            return card().child(tabs).child(logs::render(self, cx));
+            return card().child(tabs).child(
+                col()
+                    .flex_1()
+                    .min_h_0()
+                    .bg(gpui::rgb(0xffffff))
+                    .text_color(gpui::rgb(0x172943))
+                    .child(logs::render(self, cx)),
+            );
         }
         card().child(tabs).child(
             div()
@@ -369,28 +388,37 @@ impl Panel {
         )
     }
     fn secondary(&self, cx: &mut Context<Self>) -> Div {
-        let mut view = card().p_6().size_full().gap_3().child(
-            div()
-                .text_xl()
-                .font_weight(FontWeight::BOLD)
-                .child(match self.page {
-                    "feeds" => "訂閱管理",
-                    "templates" => "完整配置範本",
-                    "updates" => "檢查更新",
-                    "dav" => "WebDAV 備份與還原",
-                    "network" => "網路設定",
-                    "options" => "參數設定",
-                    "pick" => "選擇節點或目標分組",
-                    "builder" => "策略群組與代理鏈",
-                    "rules" => "路由規則與 DNS",
-                    "logs" => "活動日誌",
-                    _ => "快捷鍵",
-                }),
-        );
+        let mut view = card()
+            .when(!matches!(self.page, "help" | "theme"), |v| {
+                v.bg(gpui::rgb(0xffffff)).text_color(gpui::rgb(0x172943))
+            })
+            .p_6()
+            .size_full()
+            .gap_3()
+            .child(
+                div()
+                    .text_xl()
+                    .font_weight(FontWeight::BOLD)
+                    .child(match self.page {
+                        "feeds" => "訂閱管理",
+                        "templates" => "完整配置範本",
+                        "updates" => "檢查更新",
+                        "dav" => "WebDAV 備份與還原",
+                        "theme" => "外觀  ·  Appearance",
+                        "network" => "網路設定",
+                        "options" => "參數設定",
+                        "pick" => "選擇節點或目標分組",
+                        "builder" => "策略群組與代理鏈",
+                        "rules" => "路由規則與 DNS",
+                        "logs" => "活動日誌",
+                        _ => "快捷鍵",
+                    }),
+            );
         match self.page {
             "templates" => view = view.child(templates::render(self, cx)),
             "updates" => view = view.child(updates::render(self, cx)),
             "dav" => view = view.child(dav::render(self, cx)),
+            "theme" => view = view.child(theme::render(self, cx)),
             "options" => view = view.child(options::render(self, cx)),
             "pick" => view = view.child(picker::render(self, cx)),
             "builder" => view = view.child(group::render(self, cx)),
@@ -399,6 +427,7 @@ impl Panel {
                 view = view.child(
                     row()
                         .child(btn("updates", "檢查更新與核心網站", false, cx))
+                        .child(btn("theme", "外觀", false, cx))
                         .child(btn("dav", "備份與還原", false, cx))
                         .child(btn("hide", "隱藏主視窗", false, cx)),
                 );
@@ -428,6 +457,7 @@ impl Render for Panel {
                 cx.quit()
             })
         }
+        self.theme.apply(window);
         let nav = row()
             .flex_none()
             .h(px(60.))
@@ -442,7 +472,7 @@ impl Render for Panel {
                         div()
                             .rounded_md()
                             .bg(rgb(BLUE))
-                            .text_color(rgb(0xffffff))
+                            .text_color(gpui::rgb(0xffffff))
                             .font_weight(FontWeight::BOLD)
                             .px_2()
                             .py_1()
@@ -601,6 +631,8 @@ impl Render for Panel {
                     .map(|(id, text)| btn(id, text, false, cx)),
                 ),
                 "qr" => inner
+                    .bg(gpui::rgb(0xffffff))
+                    .text_color(gpui::rgb(0x172943))
                     .items_center()
                     .child("分享節點 · 內含憑證")
                     .child(diagnostic::code(self.qr.clone()))
@@ -673,9 +705,21 @@ impl Render for Panel {
             );
         }
         if self.custom.is_some() {
-            root = root.child(custom::render(self, cx))
+            root = root.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .text_color(gpui::rgb(0x172943))
+                    .child(custom::render(self, cx)),
+            )
         } else if self.editor.is_some() {
-            root = root.child(editor::render(self, cx))
+            root = root.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .text_color(gpui::rgb(0x172943))
+                    .child(editor::render(self, cx)),
+            )
         }
         root
     }

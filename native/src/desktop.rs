@@ -13,6 +13,7 @@ mod options;
 mod picker;
 mod rules;
 mod templates;
+mod theme;
 mod tools;
 #[cfg(windows)]
 mod tray;
@@ -43,6 +44,7 @@ struct Panel {
     builder: group::Group,
     templates: templates::Templates,
     updates: updates::Updates,
+    theme: theme::Theme,
     tools: tools::Tools,
     focus: gpui::FocusHandle,
     marked: std::collections::BTreeSet<usize>,
@@ -379,6 +381,7 @@ pub fn run() {
                         builder: Default::default(),
                         templates: Default::default(),
                         updates: Default::default(),
+                        theme: theme::Theme::load(),
                         tools: tools::Tools::default(),
                         rules: Default::default(),
                         options: Default::default(),
