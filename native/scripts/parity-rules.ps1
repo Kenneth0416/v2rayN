@@ -33,3 +33,5 @@ Mark DNSSettingWindow 'togServeStale' rules 'stale' 'Xray serveStale 與 sing-bo
 Mark RoutingRuleDetailsWindow 'cmbRuleType' rules 'rule-kind' '路由、DNS 或兩者，僅 DNS 限網域及直連或代理解析器'
 Mark RoutingRuleSettingWindow 'txtCustomIcon btnBrowseCustomIcon' rules 'sets-icon' '選擇本機 PNG，將 32 px 縮圖存入規則集並顯示於清單'
 Mark RoutingRuleDetailsWindow 'btnSelectProfile' rules 'choose-node' '選擇唯一名稱節點，套用時建立本次快照，規則集不儲存憑證'
+Mark BackupAndRestoreView 'menuWebDavCheck menuRemoteBackup menuRemoteRestore' dav 'fn transfer' 'HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認'
+Mark BackupAndRestoreView 'txtMsg txtWebDavUrl txtWebDavUserName txtWebDavPassword txtWebDavDirName' dav 'fn render' '既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送'

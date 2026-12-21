@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 38 | 92 | 13 | 143 |
-| 設定與操作 | 86 | 257 | 39 | 382 |
+| 選單 | 38 | 95 | 10 | 143 |
+| 設定與操作 | 86 | 262 | 34 | 382 |
 
 ## 快捷鍵
 
@@ -128,9 +128,9 @@
 |---|---|---|---|
 | [menuLocalBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L66) | 備份到本地 | 部分 | [actions](src/desktop/actions.rs) · 僅加密節點清單 |
 | [menuLocalRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L87) | 從本地恢復 | 部分 | [actions](src/desktop/actions.rs) · 僅加密節點清單 |
-| [menuWebDavCheck](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L206) | WebDav 可用檢查 | 待做 | — |
-| [menuRemoteBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L226) | 備份到遠端 (WebDAV) | 待做 | — |
-| [menuRemoteRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L246) | 從遠端恢復 (WebDAV) | 待做 | — |
+| [menuWebDavCheck](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L206) | WebDav 可用檢查 | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
+| [menuRemoteBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L226) | 備份到遠端 (WebDAV) | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
+| [menuRemoteRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L246) | 從遠端恢復 (WebDAV) | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
 
 ### [ClashConnectionsView.xaml](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml)
 
@@ -456,11 +456,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [txtMsg](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L26) | OperationMsg | 待做 | — |
-| [txtWebDavUrl](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L149) | SelectedSource.Url | 待做 | — |
-| [txtWebDavUserName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L166) | SelectedSource.UserName | 待做 | — |
-| [txtWebDavPassword](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L182) | SelectedSource.Password | 待做 | — |
-| [txtWebDavDirName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L198) | SelectedSource.DirName | 待做 | — |
+| [txtMsg](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L26) | OperationMsg | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
+| [txtWebDavUrl](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L149) | SelectedSource.Url | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
+| [txtWebDavUserName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L166) | SelectedSource.UserName | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
+| [txtWebDavPassword](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L182) | SelectedSource.Password | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
+| [txtWebDavDirName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L198) | SelectedSource.DirName | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
 
 ### [CheckUpdateView.xaml](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml)
 

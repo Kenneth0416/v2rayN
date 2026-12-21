@@ -2,6 +2,7 @@ mod actions;
 mod batch;
 mod clash;
 mod custom;
+mod dav;
 mod diagnostic;
 mod editor;
 mod group;
@@ -48,6 +49,7 @@ struct Panel {
     active: Option<usize>,
     editing: Option<usize>,
     custom: Option<custom::Custom>,
+    dav: dav::Dav,
     editor: Option<editor::Editor>,
     test: Option<diagnostic::Test>,
     results: HashMap<usize, String>,
@@ -366,6 +368,7 @@ pub fn run() {
                         active: None,
                         editing: None,
                         custom: None,
+                        dav: Default::default(),
                         editor: None,
                         test: None,
                         results: Default::default(),

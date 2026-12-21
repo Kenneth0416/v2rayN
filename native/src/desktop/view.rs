@@ -374,6 +374,7 @@ impl Panel {
                     "feeds" => "訂閱管理",
                     "templates" => "完整配置範本",
                     "updates" => "檢查更新",
+                    "dav" => "WebDAV 備份與還原",
                     "network" => "網路設定",
                     "options" => "參數設定",
                     "pick" => "選擇節點或目標分組",
@@ -386,6 +387,7 @@ impl Panel {
         match self.page {
             "templates" => view = view.child(templates::render(self, cx)),
             "updates" => view = view.child(updates::render(self, cx)),
+            "dav" => view = view.child(dav::render(self, cx)),
             "options" => view = view.child(options::render(self, cx)),
             "pick" => view = view.child(picker::render(self, cx)),
             "builder" => view = view.child(group::render(self, cx)),
@@ -394,6 +396,7 @@ impl Panel {
                 view = view.child(
                     row()
                         .child(btn("updates", "檢查更新與核心網站", false, cx))
+                        .child(btn("dav", "備份與還原", false, cx))
                         .child(btn("hide", "隱藏主視窗", false, cx)),
                 );
                 view = view.child(div().id("keys").overflow_y_scroll().flex_1().children(

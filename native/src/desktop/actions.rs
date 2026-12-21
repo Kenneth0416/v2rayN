@@ -41,6 +41,15 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
 }
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.page == "dav"
+            && self.custom.is_none()
+            && self.editor.is_none()
+            && self.popup.is_empty()
+        {
+            dav::key(self, ev, cx);
+            cx.notify();
+            return;
+        }
         if self.page == "templates"
             && self.custom.is_none()
             && self.editor.is_none()
@@ -269,6 +278,7 @@ impl Panel {
                 self.templates.draft = self.templates.active.clone();
                 self.page = "templates"
             }
+            "dav" => self.page = "dav",
             "updates" => self.page = "updates",
             #[cfg(windows)]
             "hide" if self._tray.is_some() => cx.hide(),

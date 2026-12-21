@@ -3,7 +3,12 @@ use std::path::{Path, PathBuf};
 fn path() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("v2rayN-rs/workspace.v2vault"))
 }
-fn write(path: &Path, rows: &[Profile], layout: u8, engine: Engine) -> Result<(), &'static str> {
+pub(super) fn write(
+    path: &Path,
+    rows: &[Profile],
+    layout: u8,
+    engine: Engine,
+) -> Result<(), &'static str> {
     let dir = path.parent().ok_or("無法定位工作區")?;
     std::fs::create_dir_all(dir).map_err(|_| "工作區無法建立")?;
     let temp = tempfile::tempdir_in(dir).map_err(|_| "工作區無法寫入")?;
@@ -23,7 +28,7 @@ fn write(path: &Path, rows: &[Profile], layout: u8, engine: Engine) -> Result<()
     }
     std::fs::rename(stage, path).map_err(|_| "無法保存工作區")
 }
-fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine), &'static str> {
+pub(super) fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine), &'static str> {
     let mut data = crate::vault::load(path)?;
     if data
         .first()
