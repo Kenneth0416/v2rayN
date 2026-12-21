@@ -1,0 +1,5 @@
+[
+ {"repo":"2dust/v2rayN","tag":"7.25.6","head":"c7d410653685b9a656335ac69690d40bf219d141"},
+ {"repo":"XTLS/Xray-core","tag":"v26.11.9","asset":"Xray-windows-64.zip","exe":"xray.exe","sha256":"1262522266337b824f07beb8e1375786b437683b3890105469088f8e17e0a69d"},
+ {"repo":"SagerNet/sing-box","tag":"v1.14.10","asset":"sing-box-1.14.10-windows-amd64.zip","exe":"sing-box.exe","sha256":"d7511909646e200c4e37ca518755d9c111d890eb41db7314e88c92c5f8005a77"}
+]

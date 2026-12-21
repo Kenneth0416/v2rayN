@@ -1,0 +1,28 @@
+name: Rust native compatibility
+on:
+  push:
+    branches: [rust-native]
+    paths: ['native/**', '.github/workflows/rust-native.yml']
+  pull_request:
+    branches: [rust-native]
+    paths: ['native/**', '.github/workflows/rust-native.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: native
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update
+      - run: cargo fmt --check
+      - run: ./build.ps1
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: ./compatibility.ps1 -Audit

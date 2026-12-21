@@ -1,0 +1,6 @@
+/target/
+/cores/
+*.db*
+*.log
+/guiConfigs/
+/dist/
