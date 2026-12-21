@@ -19,3 +19,5 @@ Mark AddServerWindow 'txtSecurity5' editor 'VLESS Encryption' 'Xray VLESS 原生
 Mark AddServerWindow 'txtExtraXhttp' editor 'XHTTP 進階 JSON' 'Xray XHTTP extra，本機 JSON 設定'
 Mark AddServerWindow 'txtFinalmask' editor 'Finalmask · Xray' 'VLESS、VMess、Trojan 的 Xray 自訂 JSON'
 Mark AddServerWindow 'cmbProviderXdrive cmbServiceXdrive txtRemoteFolderXdrive txtSecretsXdrive txtEndpointXdrive txtBucketXdrive txtRegionXdrive togPathStyleXdrive txtExtraXdrive' editor 'Xdrive 服務' 'Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON'
+Mark AddServerWindow 'txtAlterId' editor 'Alter ID' 'VMess 連結與雙核心 Alter ID'
+Mark AddServerWindow 'txtHttpHeadersJson' editor 'HTTP 自訂標頭' 'JSON 字串與字串陣列，Xray 合併為逗號分隔字串'

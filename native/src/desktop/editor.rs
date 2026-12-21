@@ -69,6 +69,8 @@ enum Field {
     DriveExtra,
     Finalmask,
     Encryption,
+    HttpHeaders,
+    AlterId,
 }
 use Field::*;
 
@@ -203,6 +205,16 @@ impl Editor {
         ];
         if matches!(n.kind, 4 | 10 | 12 | 14) {
             list.push((User, "帳號", "免驗證可留空"))
+        }
+        if n.kind == 10 {
+            list.push((
+                HttpHeaders,
+                "HTTP 自訂標頭",
+                "JSON 物件，值為字串或字串陣列",
+            ))
+        }
+        if n.kind == 1 {
+            list.push((AlterId, "Alter ID", "0 – 65535"))
         }
         if n.kind == 12 {
             list.push((Concurrency, "Naive 並行連線數", "0 表示預設值"));
@@ -435,10 +447,16 @@ impl Editor {
         if n.name.trim().is_empty() {
             n.name.clone_from(&n.host)
         }
-        if matches!(n.kind, 4 | 10) {
+        if n.kind == 4
+            || (n.kind == 10
+                && n.extra["httpHeaders"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .is_empty())
+        {
             n.extra = Value::Null
         } else {
-            if n.kind != 14 && n.password.is_empty() {
+            if !matches!(n.kind, 10 | 14) && n.password.is_empty() {
                 return Err("請填寫 UUID 或密碼");
             }
             let mut extra = json!({});
@@ -474,6 +492,8 @@ impl Editor {
                 "region",
                 "driveExtra",
                 "fm",
+                "aid",
+                "httpHeaders",
                 "encryption",
                 "masquePath",
                 "masqueHeaders",
@@ -564,6 +584,8 @@ impl Field {
             DriveExtra => "driveExtra",
             Finalmask => "fm",
             Encryption => "encryption",
+            HttpHeaders => "httpHeaders",
+            AlterId => "aid",
             _ => unreachable!(),
         }
     }
@@ -597,7 +619,7 @@ pub fn key(panel: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
             if let Some(text) = cx.read_from_clipboard().and_then(|i| i.text()) {
                 let text = if matches!(
                     ed.focus,
-                    XhttpExtra | DriveExtra | Finalmask | MasqueHeaders
+                    XhttpExtra | DriveExtra | Finalmask | MasqueHeaders | HttpHeaders
                 ) && text.trim_start().starts_with('{')
                 {
                     serde_json::from_str::<Value>(&text)
@@ -655,7 +677,15 @@ fn field(
     let val = ed.value(f);
     let masked = matches!(
         f,
-        Secret | Obfs | Psk | MasqueHeaders | WarpPrivate | DriveSecrets | XhttpExtra | Finalmask
+        Secret
+            | Obfs
+            | Psk
+            | HttpHeaders
+            | MasqueHeaders
+            | WarpPrivate
+            | DriveSecrets
+            | XhttpExtra
+            | Finalmask
     ) && !ed.show_secret;
     let mut display = if masked {
         "•".repeat(val.chars().count())

@@ -177,6 +177,12 @@ pub fn hy(p: &Profile, mut out: Value, xray: bool) -> Result<Value, &'static str
     )
 }
 pub fn samples() -> Vec<(Profile, bool)> {
+    let mut h = Profile::demo(10);
+    h.user = "name".into();
+    h.password = "test".into();
+    h.extra = json!({"httpHeaders":r#"{"X-Example":["abc","def"],"X-Demo":"ok"}"#});
+    let mut vm = super::samples().remove(1);
+    vm.extra["aid"] = json!("2");
     let mut naive = Profile::demo(12);
     naive.user = "demo".into();
     naive.password = "abc".into();
@@ -210,6 +216,10 @@ pub fn samples() -> Vec<(Profile, bool)> {
     gecko.extra["minPacketSize"] = json!("64");
     gecko.extra["maxPacketSize"] = json!("128");
     vec![
+        (h.clone(), true),
+        (h, false),
+        (vm.clone(), true),
+        (vm, false),
         (naive, false),
         (quic, false),
         (m, true),
@@ -364,4 +374,79 @@ pub fn header_json(text: &str) -> Result<String, &'static str> {
         headers.insert(name, json!(val));
     }
     Ok(Value::Object(headers).to_string())
+}
+
+pub fn http(p: &Profile, xray: bool) -> Result<Value, &'static str> {
+    if !matches!(p.network.as_str(), "" | "tcp" | "raw")
+        || !matches!(p.security.as_str(), "" | "none")
+        || !p.sni.is_empty()
+        || p.user.is_empty() != p.password.is_empty()
+    {
+        return Err("HTTP 需要完整帳密與 TCP 連線");
+    }
+    let mut config = if xray {
+        json!({"address":p.host,"port":p.port})
+    } else {
+        json!({"type":"http","server":p.host,"server_port":p.port})
+    };
+    if !p.user.is_empty() {
+        config[if xray { "user" } else { "username" }] = json!(p.user);
+        config[if xray { "pass" } else { "password" }] = json!(p.password);
+    }
+    if let Some(raw) = p.extra["httpHeaders"].as_str().filter(|s| !s.is_empty()) {
+        let parsed = serde_json::from_str::<Value>(raw).map_err(|_| "請輸入有效 HTTP 標頭 JSON")?;
+        let mut names = std::collections::HashSet::new();
+        for (name, v) in parsed.as_object().ok_or("HTTP 標頭必須是 JSON 物件")? {
+            let values = v
+                .as_array()
+                .map_or_else(|| std::slice::from_ref(v), Vec::as_slice);
+            if name.is_empty()
+                || !name
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&c))
+                || !names.insert(name.to_ascii_lowercase())
+                || values.is_empty()
+                || values.iter().any(|value| {
+                    value
+                        .as_str()
+                        .is_none_or(|s| s.chars().any(char::is_control))
+                })
+            {
+                return Err("HTTP 標頭名稱不可重複，值限字串或字串陣列");
+            }
+        }
+        // Xray accepts one value per name. Keep the original array for sing-box.
+        config["headers"] = parsed;
+        if xray {
+            for value in config["headers"].as_object_mut().unwrap().values_mut() {
+                if let Some(values) = value.as_array() {
+                    *value = json!(
+                        values
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                }
+            }
+        }
+    }
+    Ok(if xray {
+        json!({"protocol":"http","settings":config})
+    } else {
+        config
+    })
+}
+#[test]
+fn http_header_format() {
+    let mut p = Profile::demo(10);
+    for h in [
+        r#"{"Bad":"a\r"}"#,
+        r#"{"Bad":[0]}"#,
+        r#"{"a":"one","A":"two"}"#,
+        "[]",
+    ] {
+        p.extra = json!({"httpHeaders":h});
+        assert!(http(&p, true).is_err());
+    }
 }

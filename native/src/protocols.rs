@@ -232,9 +232,6 @@ fn vmess(raw: &str) -> Option<Profile> {
             | "dtls"
             | "dns"
             | "wireguard"
-    ) || !matches!(
-        v["aid"].to_string().as_str(),
-        "null" | "0" | "\"0\"" | "\"\""
     ) {
         return None;
     }
@@ -247,6 +244,10 @@ fn vmess(raw: &str) -> Option<Profile> {
     p.security = get("tls").to_owned();
     p.sni = get("sni").to_owned();
     p.extra = json!({"method":get("scy"),"host":get("host"),"path":get("path"),"alpn":get("alpn"),"fp":get("fp")});
+    if !v["aid"].is_null() && v["aid"] != "" {
+        let aid = v["aid"].as_u64().or_else(|| get("aid").parse().ok())?;
+        p.extra["aid"] = json!(aid.to_string());
+    }
     match p.network.as_str() {
         "grpc" => {
             p.extra["authority"] = json!(get("host"));
@@ -278,12 +279,15 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         || p.host.is_empty()
         || p.host.chars().any(|c| c.is_whitespace() || c.is_control())
         || !(1..=65535).contains(&p.port)
-        || (p.kind != 14 && p.password.is_empty())
+        || (!matches!(p.kind, 10 | 14) && p.password.is_empty())
     {
         return Err("無效節點");
     }
     if matches!(p.kind, 1 | 5) && uuid::Uuid::parse_str(&p.password).is_err() {
         return Err("無效 UUID");
+    }
+    if p.kind == 10 {
+        return extended::http(p, xray);
     }
     if p.kind == 14 {
         return extended::masque(p, xray);
@@ -335,7 +339,14 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
                 s @ ("auto" | "aes-128-gcm" | "chacha20-poly1305" | "none" | "zero") => s,
                 _ => return Err("VMess 加密方式不支援"),
             };
-            ("vmess", json!({"id":p.password,"security":cipher}))
+            let mut creds = json!({"id":p.password,"security":cipher});
+            if !get("aid").is_empty() {
+                let aid = get("aid")
+                    .parse::<u16>()
+                    .map_err(|_| "Alter ID 必須為 0 到 65535")?;
+                creds[if xray { "alterId" } else { "alter_id" }] = json!(aid);
+            }
+            ("vmess", creds)
         }
         3 => {
             if tls

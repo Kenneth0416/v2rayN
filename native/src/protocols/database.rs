@@ -12,10 +12,10 @@ pub fn upgrade(
     short_id: &str,
     fingerprint: &str,
 ) -> bool {
-    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11 | 12 | 14)
+    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 14)
         || p.advanced
         || !p.extra.is_null()
-        || (!matches!(p.kind, 8 | 12 | 14) && !p.user.is_empty())
+        || (!matches!(p.kind, 8 | 10 | 12 | 14) && !p.user.is_empty())
     {
         return false;
     }
@@ -32,7 +32,8 @@ pub fn upgrade(
                 continue;
             }
             let target = match (is_transport, p.kind, k.to_ascii_lowercase().as_str()) {
-                (false, 1, "alterid") if val == "0" || val == 0 => continue,
+                (false, 1, "alterid") => "aid",
+                (false, 10, "httpheaders") => "httpHeaders",
                 (false, 1, "vmesssecurity") | (false, 3, "ssmethod") => "method",
                 (false, 7, "salamanderpass") => {
                     args["obfs"] = json!("salamander");
@@ -121,7 +122,8 @@ pub fn upgrade(
             let val = if val.is_u64()
                 && matches!(
                     target,
-                    "insecure-concurrency"
+                    "aid"
+                        | "insecure-concurrency"
                         | "mtu"
                         | "hop"
                         | "up"
