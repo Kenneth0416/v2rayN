@@ -59,6 +59,16 @@ enum Field {
     WarpPublic,
     WarpAddress,
     Concurrency,
+    XhttpExtra,
+    DriveService,
+    DriveFolder,
+    DriveSecrets,
+    Endpoint,
+    Bucket,
+    Region,
+    DriveExtra,
+    Finalmask,
+    Encryption,
 }
 use Field::*;
 
@@ -95,7 +105,7 @@ impl Editor {
             || !KINDS.iter().any(|k| k.0 == node.kind)
             || !matches!(
                 node.network.as_str(),
-                "" | "tcp" | "raw" | "ws" | "httpupgrade" | "grpc" | "xhttp" | "kcp"
+                "" | "tcp" | "raw" | "ws" | "httpupgrade" | "grpc" | "xhttp" | "kcp" | "xdrive"
             )
             || !matches!(node.security.as_str(), "" | "none" | "tls" | "reality");
         if node.extra.is_null() {
@@ -151,6 +161,38 @@ impl Editor {
         self.node.extra = json!({});
         self.defaults();
         self.focus_on(Address)
+    }
+    fn drive_preset(&mut self, label: &str) {
+        let n = &mut self.node;
+        let (service, region, path) = match label {
+            "Google Drive" => ("google-drive", "", false),
+            "Cloudflare R2" => ("s3", "auto", true),
+            "AWS S3" => ("s3", "ap-northeast-1", false),
+            "Yandex S3" => ("s3", "ru-central1", true),
+            "ArvanCloud S3" => ("s3", "ir-tbz-sh1", true),
+            "本機" => ("local", "", false),
+            _ => ("s3", "", false),
+        };
+        n.extra["driveService"] = json!(service);
+        n.extra["provider"] = json!(label);
+        n.extra["region"] = json!(region);
+        n.extra["pathStyle"] = json!(if path { "1" } else { "0" });
+        if service == "google-drive" {
+            n.security = "tls".into();
+            for key in ["pbk", "sid", "pqv", "spx"] {
+                n.extra[key] = Value::Null
+            }
+            if n.sni.is_empty() {
+                n.sni = "www.google.com".into()
+            }
+            if n.host.is_empty() {
+                n.host = "www.google.com".into()
+            }
+            if n.extra["alpn"].as_str().unwrap_or_default().is_empty() {
+                n.extra["alpn"] = json!("h2")
+            }
+        }
+        self.focus_on(DriveFolder)
     }
     fn fields(&self) -> Vec<(Field, &'static str, &'static str)> {
         let n = &self.node;
@@ -228,13 +270,36 @@ impl Editor {
                 ])
             }
         }
+        if n.kind == 5 {
+            list.push((
+                Encryption,
+                "VLESS Encryption",
+                "none 或伺服器提供的 encryption",
+            ))
+        }
         if matches!(n.kind, 1 | 5 | 6) {
+            list.push((Finalmask, "Finalmask · Xray", "自訂 JSON 會取代預設遮罩"));
             match n.network.as_str() {
                 "grpc" => list.extend([
                     (GrpcAuthority, "gRPC Authority", "選填，僅 Xray"),
                     (GrpcService, "gRPC Service Name", "選填"),
                     (Mode, "gRPC 模式", "gun 或 multi"),
                 ]),
+                "xdrive" => {
+                    list.extend([
+                        (DriveService, "Xdrive 服務", "s3、google-drive 或 local"),
+                        (DriveFolder, "遠端資料夾", "路徑或資料夾 ID"),
+                        (DriveSecrets, "Xdrive Secrets", "以逗號分隔"),
+                        (DriveExtra, "Xdrive 進階 JSON", "例如 {\"concurrency\":4}"),
+                    ]);
+                    if n.extra["driveService"] == "s3" {
+                        list.extend([
+                            (Endpoint, "S3 Endpoint", "https://…"),
+                            (Bucket, "S3 Bucket", "儲存桶名稱"),
+                            (Region, "S3 Region", "例如 us-east-1"),
+                        ])
+                    }
+                }
                 "kcp" => list.extend([
                     (Header, "KCP 標頭", "none、srtp、utp、dtls 等"),
                     (Seed, "KCP Seed", "選填"),
@@ -248,6 +313,11 @@ impl Editor {
                     ),
                     (WsHost, "XHTTP Host", "選填"),
                     (Path, "XHTTP 路徑", "/"),
+                    (
+                        XhttpExtra,
+                        "XHTTP 進階 JSON",
+                        "例如 {\"xPaddingBytes\":\"100-300\"}",
+                    ),
                 ]),
                 "httpupgrade" => list.extend([
                     (WsHost, "HTTPUpgrade Host", "選填"),
@@ -393,6 +463,18 @@ impl Editor {
                 "uot",
                 "quic",
                 "insecure-concurrency",
+                "provider",
+                "pathStyle",
+                "extra",
+                "driveService",
+                "driveFolder",
+                "driveSecrets",
+                "endpoint",
+                "bucket",
+                "region",
+                "driveExtra",
+                "fm",
+                "encryption",
                 "masquePath",
                 "masqueHeaders",
                 "warpPrivateKey",
@@ -472,6 +554,16 @@ impl Field {
             WarpPublic => "warpPublicKey",
             WarpAddress => "warpAddress",
             Concurrency => "insecure-concurrency",
+            XhttpExtra => "extra",
+            DriveService => "driveService",
+            DriveFolder => "driveFolder",
+            DriveSecrets => "driveSecrets",
+            Endpoint => "endpoint",
+            Bucket => "bucket",
+            Region => "region",
+            DriveExtra => "driveExtra",
+            Finalmask => "fm",
+            Encryption => "encryption",
             _ => unreachable!(),
         }
     }
@@ -503,7 +595,15 @@ pub fn key(panel: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
         "a" if ctrl => ed.selected = true,
         "v" if ctrl => {
             if let Some(text) = cx.read_from_clipboard().and_then(|i| i.text()) {
-                let text = if ed.focus == MasqueHeaders && text.contains(['\n', '\r']) {
+                let text = if matches!(
+                    ed.focus,
+                    XhttpExtra | DriveExtra | Finalmask | MasqueHeaders
+                ) && text.trim_start().starts_with('{')
+                {
+                    serde_json::from_str::<Value>(&text)
+                        .map(|v| v.to_string())
+                        .unwrap_or(text)
+                } else if ed.focus == MasqueHeaders && text.contains(['\n', '\r']) {
                     match crate::protocols::header_json(&text) {
                         Ok(value) => value,
                         Err(e) => {
@@ -553,7 +653,10 @@ fn field(
 ) -> impl IntoElement + 'static {
     let active = ed.focus == f;
     let val = ed.value(f);
-    let masked = matches!(f, Secret | Obfs | Psk | MasqueHeaders | WarpPrivate) && !ed.show_secret;
+    let masked = matches!(
+        f,
+        Secret | Obfs | Psk | MasqueHeaders | WarpPrivate | DriveSecrets | XhttpExtra | Finalmask
+    ) && !ed.show_secret;
     let mut display = if masked {
         "•".repeat(val.chars().count())
     } else {
@@ -626,10 +729,17 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             ("grpc", "gRPC"),
             ("xhttp", "XHTTP"),
             ("kcp", "KCP"),
+            ("xdrive", "Xdrive"),
         ] {
+            if name == "xdrive" && n.kind != 5 {
+                continue;
+            }
             options = options.child(chip(label, n.network == name).on_click(cx.listener(
                 move |s, _, _, cx| {
                     if let Some(ed) = s.editor.as_mut() {
+                        if ed.node.network == name {
+                            return;
+                        }
                         ed.node.network = name.into();
                         for k in [
                             "host",
@@ -641,14 +751,63 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                             "mtu",
                             "headerType",
                             "flow",
+                            "driveService",
+                            "driveFolder",
+                            "driveSecrets",
+                            "endpoint",
+                            "bucket",
+                            "region",
+                            "pathStyle",
+                            "provider",
+                            "driveExtra",
+                            "extra",
                         ] {
                             ed.node.extra[k] = Value::Null;
                         }
-                        ed.focus_on(Address);
+                        if name == "xdrive" {
+                            ed.node.extra["mux"] = json!("1");
+                            ed.drive_preset("Cloudflare R2")
+                        } else {
+                            ed.focus_on(Address);
+                        }
                         cx.notify()
                     }
                 },
             )))
+        }
+        if n.network == "xdrive" {
+            for label in [
+                "Cloudflare R2",
+                "Google Drive",
+                "AWS S3",
+                "Yandex S3",
+                "ArvanCloud S3",
+                "Custom S3",
+                "本機",
+            ] {
+                options = options.child(chip(label, n.extra["provider"] == label).on_click(
+                    cx.listener(move |s, _, _, cx| {
+                        if let Some(ed) = s.editor.as_mut() {
+                            ed.drive_preset(label);
+                            cx.notify()
+                        }
+                    }),
+                ))
+            }
+            if n.extra["driveService"] == "s3" {
+                options = options.child(chip("Path Style", n.extra["pathStyle"] == "1").on_click(
+                    cx.listener(move |s, _, _, cx| {
+                        if let Some(ed) = s.editor.as_mut() {
+                            ed.node.extra["pathStyle"] = if ed.node.extra["pathStyle"] == "1" {
+                                json!("0")
+                            } else {
+                                json!("1")
+                            };
+                            cx.notify()
+                        }
+                    }),
+                ))
+            }
         }
         options = options.child(div().w(px(5.)));
         for (name, label) in [("none", "無 TLS"), ("tls", "TLS"), ("reality", "Reality")] {
@@ -936,4 +1095,16 @@ mod tests {
             }
         }
     }
+}
+
+#[test]
+fn drive_presets() {
+    let mut e = Editor::new(None);
+    e.node.network = "xdrive".into();
+    e.drive_preset("Cloudflare R2");
+    assert_eq!(e.node.extra["pathStyle"], "1");
+    assert_eq!(e.node.extra["region"], "auto");
+    e.drive_preset("Google Drive");
+    assert_eq!(e.node.extra["alpn"], "h2");
+    assert_eq!(e.node.sni, "www.google.com");
 }

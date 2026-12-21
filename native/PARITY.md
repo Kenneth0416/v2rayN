@@ -13,7 +13,7 @@
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 37 | 71 | 35 | 143 |
-| 設定與操作 | 76 | 132 | 174 | 382 |
+| 設定與操作 | 76 | 144 | 162 | 382 |
 
 ## 快捷鍵
 
@@ -369,7 +369,7 @@
 | [txtId5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L402) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [btnGUID5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L409) | 生成 | 已接上 | [editor](src/desktop/editor.rs) · 以 UUID v4 產生 ID |
 | [cmbFlow5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L424) | Flow | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
-| [txtSecurity5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L439) | VlessEncryption | 待做 | — |
+| [txtSecurity5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L439) | VlessEncryption | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS 原生 encryption |
 | [togmuxEnabled5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L455) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
 | [txtId6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L485) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [togmuxEnabled6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L500) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
@@ -413,16 +413,16 @@
 | [cmbHeaderTypeXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1262) | XhttpMode | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
 | [txtRequestHostXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1276) | Host | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
 | [txtPathXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1290) | Path | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
-| [txtExtraXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1305) | 原始 JSON，格式： { XHTTPObject } | 待做 | — |
-| [cmbProviderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1343) | XdriveProvider | 待做 | — |
-| [cmbServiceXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1357) | XdriveService | 待做 | — |
-| [txtRemoteFolderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1371) | XdriveRemoteFolder | 待做 | — |
-| [txtSecretsXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1385) | XdriveSecrets | 待做 | — |
-| [txtEndpointXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1399) | XdriveS3Endpoint | 待做 | — |
-| [txtBucketXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1413) | XdriveS3Bucket | 待做 | — |
-| [txtRegionXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1427) | XdriveS3Region | 待做 | — |
-| [togPathStyleXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1441) | XdriveS3PathStyle | 待做 | — |
-| [txtExtraXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1455) | 原始 JSON，格式： { XdriveObject } | 待做 | — |
+| [txtExtraXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1305) | 原始 JSON，格式： { XHTTPObject } | 部分 | [editor](src/desktop/editor.rs) · Xray XHTTP extra，本機 JSON 設定 |
+| [cmbProviderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1343) | XdriveProvider | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [cmbServiceXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1357) | XdriveService | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [txtRemoteFolderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1371) | XdriveRemoteFolder | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [txtSecretsXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1385) | XdriveSecrets | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [txtEndpointXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1399) | XdriveS3Endpoint | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [txtBucketXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1413) | XdriveS3Bucket | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [txtRegionXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1427) | XdriveS3Region | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [togPathStyleXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1441) | XdriveS3PathStyle | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [txtExtraXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1455) | 原始 JSON，格式： { XdriveObject } | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
 | [cmbHeaderTypeKcp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1487) | KcpHeaderType | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
 | [txtKcpMtu](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1502) | KcpMtu | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
 | [txtKcpSeed](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1517) | KcpSeed | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
@@ -433,7 +433,7 @@
 | [txtPathWs](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1611) | Path | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtRequestHostHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1636) | Host | 已接上 | [editor](src/desktop/editor.rs) · 雙核心 HTTPUpgrade 設定 |
 | [txtPathHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1650) | Path | 已接上 | [editor](src/desktop/editor.rs) · 雙核心 HTTPUpgrade 設定 |
-| [txtFinalmask](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1681) | SelectedSource.Finalmask | 待做 | — |
+| [txtFinalmask](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1681) | SelectedSource.Finalmask | 部分 | [editor](src/desktop/editor.rs) · VLESS、VMess、Trojan 的 Xray 自訂 JSON |
 | [cmbStreamSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1721) | SelectedSource.StreamSecurity | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
 | [txtSNI](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1756) | SelectedSource.Sni | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbFingerprint](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1772) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |

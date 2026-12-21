@@ -106,7 +106,7 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
     };
     let sub = if has_group { "Subid" } else { "''" };
     let sql=format!("SELECT Remarks, ConfigType, Address, Port, Username, Password, Network, StreamSecurity, Sni,
- coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none') OR coalesce(Cert,'')<>'' OR coalesce(CertSha,'')<>'' OR coalesce(EchConfigList,'')<>'' OR coalesce(VerifyPeerCertByName,'')<>'' OR coalesce(Finalmask,'')<>'', ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify}
+ coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none') OR coalesce(Cert,'')<>'' OR coalesce(CertSha,'')<>'' OR coalesce(EchConfigList,'')<>'' OR coalesce(VerifyPeerCertByName,'')<>'', ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify},Finalmask
  FROM ProfileItem ORDER BY rowid");
     let mut query = db.prepare(&sql)?;
     query
@@ -169,6 +169,15 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
                     if !val.is_empty() {
                         p.extra[key] = serde_json::json!(val)
                     }
+                }
+            }
+            let mask = s(20)?;
+            if !mask.is_empty() {
+                if matches!(p.kind, 1 | 3 | 5 | 6) && p.extra.is_object() {
+                    p.extra["fm"] = serde_json::json!(mask);
+                    p.advanced |= !crate::protocols::supported(&p)
+                } else {
+                    p.advanced = true
                 }
             }
             Ok(p)

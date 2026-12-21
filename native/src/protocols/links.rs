@@ -81,6 +81,9 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         source.extra = json!({})
     }
     if p.kind != 4 {
+        if p.extra["extra"].is_string() || p.extra["fm"].is_string() || p.network == "xdrive" {
+            return Err("進階 JSON 和 Xdrive 只能從本機編輯，無法匯出");
+        }
         if p.extra["mux"] == "1" || (p.kind == 1 && p.extra["mtu"].is_string()) {
             return Err("分享格式無法保存多工或 VMess MTU");
         }
@@ -144,7 +147,14 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         return Err("無效節點位址");
     }
     if p.kind == 5 {
-        url.query_pairs_mut().append_pair("encryption", "none");
+        url.query_pairs_mut().append_pair(
+            "encryption",
+            if get("encryption").is_empty() {
+                "none"
+            } else {
+                get("encryption")
+            },
+        );
     }
     if matches!(p.kind, 5 | 6) {
         url.query_pairs_mut()

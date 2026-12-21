@@ -1,10 +1,13 @@
 use super::{Profile, Value, json};
 pub fn xray_only(p: &Profile) -> bool {
     matches!(p.kind, 9 | 14)
-        || ["spx", "pqv"]
+        || p.extra["encryption"]
+            .as_str()
+            .is_some_and(|s| !matches!(s, "" | "none"))
+        || ["spx", "pqv", "fm"]
             .iter()
             .any(|k| p.extra[*k].as_str().is_some_and(|s| !s.is_empty()))
-        || matches!(p.network.as_str(), "xhttp" | "kcp")
+        || matches!(p.network.as_str(), "xhttp" | "kcp" | "xdrive")
         || p.extra["headerType"] == "http"
         || p.extra["mode"] == "multi"
         || p.extra["authority"].as_str().is_some_and(|s| !s.is_empty())
@@ -66,12 +69,16 @@ pub fn apply(out: &mut Value, p: &Profile, xray: bool) -> Result<(), &'static st
                 out["transport"] = json!({"type":"grpc","service_name":get("serviceName")})
             }
         }
+        "xdrive" => out["streamSettings"]["xdriveSettings"] = drive(p)?,
         "xhttp" => {
             if !matches!(mode, "" | "auto" | "packet-up" | "stream-up" | "stream-one") {
                 return Err("XHTTP 模式無效");
             }
             out["streamSettings"]["xhttpSettings"] =
                 json!({"host":host,"path":path,"mode":if mode.is_empty(){"auto"}else{mode}});
+            if !get("extra").is_empty() {
+                out["streamSettings"]["xhttpSettings"]["extra"] = object(get("extra"))?
+            }
         }
         "kcp" => {
             if !host.is_empty() || !path.is_empty() {
@@ -115,7 +122,72 @@ pub fn apply(out: &mut Value, p: &Profile, xray: bool) -> Result<(), &'static st
         },
         _ => {}
     }
+    if !get("fm").is_empty() {
+        out["streamSettings"]["finalmask"] = object(get("fm"))?
+    }
     Ok(())
+}
+fn object(text: &str) -> Result<Value, &'static str> {
+    serde_json::from_str::<Value>(text)
+        .ok()
+        .filter(Value::is_object)
+        .ok_or("進階設定必須是 JSON 物件")
+}
+fn drive(p: &Profile) -> Result<Value, &'static str> {
+    let get = |k: &str| p.extra[k].as_str().unwrap_or_default();
+    if p.kind != 5 || matches!(get("encryption"), "" | "none") || get("mux") != "1" {
+        return Err("Xdrive 需要 VLESS Encryption 和 Mux");
+    }
+    let service = get("driveService");
+    let mut options = json!({"service":service,"remoteFolder":get("driveFolder")});
+    if !get("driveSecrets").is_empty() {
+        options["secrets"] = json!(
+            get("driveSecrets")
+                .split(',')
+                .map(str::trim)
+                .collect::<Vec<_>>()
+        )
+    }
+    match service {
+        "google-drive" => {
+            for (key, n) in [
+                ("segmentBytes", 524288),
+                ("flushIntervalMs", 10),
+                ("pollIntervalMs", 50),
+                ("maxPollIntervalMs", 200),
+                ("eagerWindowMs", 10000),
+                ("concurrency", 64),
+            ] {
+                options[key] = json!(n)
+            }
+        }
+        "s3" => {
+            if get("bucket").is_empty() {
+                return Err("請填寫 S3 Bucket");
+            }
+            options["s3"] = json!({"endpoint":get("endpoint"),"bucket":get("bucket"),"region":get("region"),"pathStyle":get("pathStyle")=="1"});
+        }
+        "local" if !get("driveFolder").is_empty() => {}
+        _ => return Err("請選擇 Xdrive 服務並設定資料夾"),
+    }
+    if !get("driveExtra").is_empty() {
+        for (k, v) in object(get("driveExtra"))?.as_object().unwrap() {
+            if !matches!(
+                k.as_str(),
+                "segmentBytes"
+                    | "flushIntervalMs"
+                    | "pollIntervalMs"
+                    | "maxPollIntervalMs"
+                    | "eagerWindowMs"
+                    | "concurrency"
+            ) || !v.is_u64()
+            {
+                return Err("Xdrive 只接受已知的非負整數參數");
+            }
+            options[k] = v.clone()
+        }
+    }
+    Ok(options)
 }
 
 pub fn advanced_samples() -> Vec<(Profile, bool)> {
@@ -152,6 +224,20 @@ pub fn advanced_samples() -> Vec<(Profile, bool)> {
         }
         rows.push((p, true));
     }
+    let mut xd = Profile::demo(5);
+    let enc = format!(
+        "mlkem768x25519plus.native.0rtt.{}",
+        base64::Engine::encode(&super::URL_SAFE_NO_PAD, [22; 32])
+    );
+    xd.extra = json!({"encryption":enc});
+    rows.push((xd.clone(), true));
+    xd.network = "xdrive".into();
+    xd.extra = json!({"encryption":enc,"mux":"1","driveService":"s3","driveFolder":"demo","driveSecrets":"sample,value","bucket":"example","region":"us-east-1","endpoint":"https://example.invalid","pathStyle":"1","driveExtra":r#"{"concurrency":4}"#});
+    rows.push((xd, true));
+    let mut extra = Profile::demo(5);
+    extra.network = "xhttp".into();
+    extra.extra = json!({"extra":r#"{"xPaddingBytes":"100-300"}"#,"fm":r#"{"tcp":[]}"#});
+    rows.push((extra, true));
     rows.extend(super::extended::samples());
     rows
 }
@@ -162,7 +248,11 @@ fn transport_roundtrip() {
         if xray_only(&p) {
             assert!(super::outbound(&p, false).is_err());
         }
-        if p.kind == 14 || p.extra["mux"] == "1" {
+        if p.kind == 14
+            || p.extra["mux"] == "1"
+            || p.extra["fm"].is_string()
+            || p.extra["extra"].is_string()
+        {
             assert!(super::share(&p).is_err());
             continue;
         }

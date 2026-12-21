@@ -54,6 +54,22 @@ pub fn upgrade(
                 (false, 8 | 12, "congestioncontrol") => "congestion_control",
                 (false, 5, "flow") => "flow",
                 (false, 5, "vlessencryption") if val == "none" => continue,
+                (false, 5, "vlessencryption") => "encryption",
+                (true, _, "xhttpextra") if p.network == "xhttp" => "extra",
+                (true, 5, key) if p.network == "xdrive" => match key {
+                    "xdriveservice" => "driveService",
+                    "xdriveremotefolder" => "driveFolder",
+                    "xdrivesecrets" => "driveSecrets",
+                    "xdrives3endpoint" => "endpoint",
+                    "xdrives3bucket" => "bucket",
+                    "xdrives3region" => "region",
+                    "xdrives3pathstyle" if val.is_boolean() => {
+                        args["pathStyle"] = json!(if val == true { "1" } else { "0" });
+                        continue;
+                    }
+                    "xdriveextra" => "driveExtra",
+                    _ => return false,
+                },
                 (false, 3 | 12, "uot") if val == false => continue,
                 (false, 3 | 12, "uot") if val == true => {
                     args["uot"] = json!("1");
@@ -134,6 +150,9 @@ pub fn upgrade(
     }
     if args["minPacketSize"].is_string() || args["maxPacketSize"].is_string() {
         args["obfs"] = json!("gecko");
+    }
+    if p.network == "xdrive" {
+        args["mux"] = json!("1")
     }
     let mut candidate = p.clone();
     candidate.extra = args;

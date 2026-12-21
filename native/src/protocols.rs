@@ -8,7 +8,7 @@ pub use links::{share, sing_samples};
 fn sing_only(kind: i64) -> bool {
     matches!(kind, 8 | 11 | 12)
 }
-fn supported(p: &Profile) -> bool {
+pub(crate) fn supported(p: &Profile) -> bool {
     p.kind == 4
         || (xray_only(p) && outbound(p, true).is_ok())
         || (outbound(p, false).is_ok() && (sing_only(p.kind) || outbound(p, true).is_ok()))
@@ -112,6 +112,7 @@ fn link(line: &str) -> Option<Profile> {
             "authority" | "serviceName" | "mode" | "seed" | "mtu" | "headerType"
                 if matches!(kind, 5 | 6) => {}
             "encryption" | "headerType" if v == "none" => continue,
+            "encryption" if kind == 5 => {}
             "insecure-concurrency" if kind == 12 => {}
             "congestion_control" if matches!(kind, 8 | 12) => {}
             "obfs" | "obfs-password" if kind == 7 => {}
@@ -296,7 +297,7 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     let ws = p.network == "ws";
     if !matches!(
         p.network.as_str(),
-        "" | "tcp" | "raw" | "ws" | "httpupgrade" | "grpc" | "xhttp" | "kcp"
+        "" | "tcp" | "raw" | "ws" | "httpupgrade" | "grpc" | "xhttp" | "kcp" | "xdrive"
     ) {
         return Err("不支援此傳輸方式");
     }
@@ -361,7 +362,15 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     let mut out = if xray {
         let settings = if matches!(p.kind, 1 | 5) {
             if p.kind == 5 {
-                user["encryption"] = json!("none")
+                let enc = get("encryption");
+                if !matches!(enc, "" | "none")
+                    && (!enc.starts_with("mlkem768x25519plus.")
+                        || enc.split('.').count() < 4
+                        || enc.chars().any(|c| c.is_whitespace() || c.is_control()))
+                {
+                    return Err("VLESS Encryption 格式無效");
+                }
+                user["encryption"] = json!(if enc.is_empty() { "none" } else { enc })
             }
             json!({"vnext":[{"address":p.host,"port":p.port,"users":[user]}]})
         } else if p.kind == 3 {

@@ -15,3 +15,7 @@ Mark AddServerWindow 'togUotEnabled3' editor 'UDP over TCP' 'Shadowsocks 雙核�
 Mark AddServerWindow 'togmuxEnabled3' editor 'Mux · Xray' 'Shadowsocks 多工，限 Xray'
 Mark MainWindow 'menuAddNaiveServer' editor 'NaïveProxy' '由節點編輯器新增，使用附帶 Cronet 的 sing-box'
 Mark AddServerWindow 'txtId12 txtSecurity12 togNaiveQuic12 cmbCongestionControl12 txtInsecureConcurrency12 togUotEnabled12' editor 'Naive 並行連線數' 'sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP'
+Mark AddServerWindow 'txtSecurity5' editor 'VLESS Encryption' 'Xray VLESS 原生 encryption'
+Mark AddServerWindow 'txtExtraXhttp' editor 'XHTTP 進階 JSON' 'Xray XHTTP extra，本機 JSON 設定'
+Mark AddServerWindow 'txtFinalmask' editor 'Finalmask · Xray' 'VLESS、VMess、Trojan 的 Xray 自訂 JSON'
+Mark AddServerWindow 'cmbProviderXdrive cmbServiceXdrive txtRemoteFolderXdrive txtSecretsXdrive txtEndpointXdrive txtBucketXdrive txtRegionXdrive togPathStyleXdrive txtExtraXdrive' editor 'Xdrive 服務' 'Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON'
