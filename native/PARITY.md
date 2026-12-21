@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 98 | 7 | 143 |
-| 設定與操作 | 86 | 265 | 31 | 382 |
+| 設定與操作 | 86 | 267 | 29 | 382 |
 
 ## 快捷鍵
 
@@ -322,9 +322,9 @@
 | [btnSave](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L28) | 確定 | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L34) | 取消 | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L84) | SelectedSource.Remarks | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
-| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L99) | Core 類型 | 待做 | — |
+| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L99) | Core 類型 | 部分 | [group](src/desktop/group.rs) · Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員 |
 | [cmbPolicyGroupType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L125) | 策略組類型 | 部分 | [group](src/desktop/group.rs) · 測速與首項策略，依協定篩選 |
-| [cmbSubChildItems](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L162) | SelectedSubItem | 待做 | — |
+| [cmbSubChildItems](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L162) | SelectedSubItem | 部分 | [group](src/desktop/group.rs) · Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員 |
 | [cmbFilter](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L186) | Filter | 部分 | [group](src/desktop/group.rs) · 測速與首項策略，依協定篩選 |
 | [lstChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L199) | SelectedChild | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 | [lstPreviewChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L278) | AllProfilePreviewItemsObs | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |

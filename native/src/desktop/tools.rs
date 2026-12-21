@@ -182,10 +182,13 @@ impl Panel {
         self.options.apply(cfg, self.engine)?;
         self.templates.apply(self.engine, cfg)
     }
+    pub(super) fn node_config(&self, i: usize) -> Result<serde_json::Value, &'static str> {
+        let p = crate::groups::resolve(&self.rows[i], &self.rows)?;
+        self.engine
+            .configured(&p, self.options.port(), &self.policy())
+    }
     pub(super) fn start_node(&mut self, i: usize) -> Result<Session, &'static str> {
-        let mut cfg = self
-            .engine
-            .configured(&self.rows[i], self.options.port(), &self.policy())?;
+        let mut cfg = self.node_config(i)?;
         self.apply_profile_options(i, &mut cfg)?;
         if self.rows[i].kind != 2 {
             self.options.apply_lan(&mut cfg, self.engine)?;

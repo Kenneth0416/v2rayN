@@ -256,7 +256,7 @@ impl Panel {
         };
         if !tun() {
             let p = &self.rows[i];
-            self.engine = if matches!(p.kind, 2 | 13) {
+            self.engine = if matches!(p.kind, 2 | 13 | 101 | 102) && p.extra["engine"].is_string() {
                 if p.extra["engine"] == Engine::Sing.name() {
                     Engine::Sing
                 } else {

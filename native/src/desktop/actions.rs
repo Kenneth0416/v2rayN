@@ -482,49 +482,44 @@ impl Panel {
                     self.scroll.scroll_to_item(ix, gpui::ScrollStrategy::Center)
                 }
             }
-            "exportfile" | "export" => {
-                match self.engine.configured(
-                    &self.rows[i.unwrap()],
-                    self.options.port(),
-                    &self.policy(),
-                ) {
-                    Ok(mut cfg) => {
-                        if let Err(err) = self
-                            .apply_profile_options(i.unwrap(), &mut cfg)
-                            .and_then(|_| self.engine.validate(&cfg))
-                        {
-                            self.status = err.into();
-                            cx.notify();
-                            return;
-                        }
-                        if act == "exportfile" {
-                            if let Some(path) = rfd::FileDialog::new()
-                                .set_title("儲存含明文憑證的設定")
-                                .set_file_name("config.json")
-                                .save_file()
-                            {
-                                self.status = match std::fs::OpenOptions::new()
-                                    .create_new(true)
-                                    .write(true)
-                                    .open(path)
-                                {
-                                    Ok(file)
-                                        if serde_json::to_writer_pretty(&file, &cfg).is_ok() =>
-                                    {
-                                        "已儲存核心設定，請保護檔案".into()
-                                    }
-                                    _ => "無法寫入或同名檔案已存在".into(),
-                                }
-                            }
-                            cx.notify();
-                            return;
-                        }
-                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(cfg.to_string()));
-                        self.status = "已複製核心設定，內含憑證".into()
+            "exportfile" | "export" => match self.node_config(i.unwrap()) {
+                Ok(mut cfg) => {
+                    if let Err(err) = self
+                        .apply_profile_options(i.unwrap(), &mut cfg)
+                        .and_then(|_| self.engine.validate(&cfg))
+                    {
+                        self.status = err.into();
+                        cx.notify();
+                        return;
                     }
-                    Err(e) => self.status = e.into(),
+                    if let Some(map) = cfg.as_object_mut() {
+                        map.remove("__region_assets");
+                    }
+                    if act == "exportfile" {
+                        if let Some(path) = rfd::FileDialog::new()
+                            .set_title("儲存含明文憑證的設定")
+                            .set_file_name("config.json")
+                            .save_file()
+                        {
+                            self.status = match std::fs::OpenOptions::new()
+                                .create_new(true)
+                                .write(true)
+                                .open(path)
+                            {
+                                Ok(file) if serde_json::to_writer_pretty(&file, &cfg).is_ok() => {
+                                    "已儲存核心設定，請保護檔案".into()
+                                }
+                                _ => "無法寫入或同名檔案已存在".into(),
+                            }
+                        }
+                        cx.notify();
+                        return;
+                    }
+                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(cfg.to_string()));
+                    self.status = "已複製核心設定，內含憑證".into()
                 }
-            }
+                Err(e) => self.status = e.into(),
+            },
             "inner" => match ids
                 .iter()
                 .map(|n| crate::protocols::inner_uri(&self.rows[*n]))

@@ -33,3 +33,4 @@ Mark ProfilesView 'menuUdpTestServer' diagnostic 'probe::udp' '透過 SOCKS5 UDP
 Mark ProfilesView 'colIpInfo' diagnostic 'probe::ip' '依要求經核心查詢出口 IP、國別和城市'
 Mark ProfilesView 'menuRemoveInsecureServer' diagnostic/safety 'fn insecure' '依原版檢查 Xray 未加密的公網 VLESS 及 Trojan'
 Mark ProfilesView 'btnFastRealPing' diagnostic 'FastRealping' '針對目前可見清單執行真實延遲測試'
+Mark AddGroupServerWindow 'cmbCoreType cmbSubChildItems' group '訂閱來源' 'Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員'

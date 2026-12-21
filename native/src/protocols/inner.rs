@@ -18,7 +18,13 @@ pub fn inner_uri(p: &Profile) -> Result<String> {
         }
         let mut extra = json!({"ChildItems":ids.join(",")});
         if p.kind == 101 {
-            extra["MultipleLoad"] = json!(0)
+            extra["MultipleLoad"] = json!(match p.network.as_str() {
+                "fallback" => 1,
+                "random" => 2,
+                "roundRobin" => 3,
+                "leastLoad" => 4,
+                _ => 0,
+            })
         }
         links.push(encode(p,json!({"IndexId":uuid::Uuid::new_v4().simple().to_string(),"ConfigType":p.kind,"ConfigVersion":4,"Remarks":p.name,"ProtoExtraObj":extra})));
     } else {

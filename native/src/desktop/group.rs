@@ -7,12 +7,80 @@ pub(super) struct Group {
     chosen: std::collections::BTreeSet<usize>,
     name: String,
     mode: usize,
+    xray: bool,
+    source: usize,
     typing: bool,
 }
-const MODES: [&str; 3] = ["chain", "urltest", "selector"];
+const MODES: [&str; 8] = [
+    "chain",
+    "urltest",
+    "selector",
+    "leastPing",
+    "fallback",
+    "random",
+    "roundRobin",
+    "leastLoad",
+];
+const LABELS: [&str; 8] = [
+    "代理鏈 · 第一個為入口",
+    "自動測速 · 每五分鐘",
+    "手動選擇 · 預設首項",
+    "最低延遲 · 每三分鐘",
+    "故障切換 · 每五分鐘",
+    "隨機",
+    "輪詢",
+    "最低負載 · 每五分鐘",
+];
+impl Group {
+    fn toggle_core(&mut self) {
+        self.xray = !self.xray;
+        if self.mode != 0 {
+            self.mode = if self.xray { 3 } else { 1 }
+        }
+    }
+    fn cycle_mode(&mut self) {
+        self.mode = match (self.xray, self.mode) {
+            (true, 0) => 3,
+            (true, 7) | (false, 2) => 0,
+            (_, n) => n + 1,
+        }
+    }
+    fn build(&self, all: &[Profile]) -> Result<Profile, &'static str> {
+        let kind = if self.mode == 0 { 102 } else { 101 };
+        let mut p = if self.source == 0 {
+            crate::groups::create(&self.name, kind, MODES[self.mode], &self.rows)?
+        } else {
+            let mut p = Profile::demo(kind);
+            p.host.clear();
+            p.port = 0;
+            p.network = MODES[self.mode].into();
+            p.name = self.name.trim().to_string();
+            let manual = self
+                .rows
+                .iter()
+                .filter(|r| r.group != self.source)
+                .collect::<Vec<_>>();
+            p.extra = serde_json::json!({"source":self.source,"manual":manual});
+            crate::groups::resolve(&p, all)?
+        };
+        if let Some(index) = self.edit
+            && let Some(old) = all.get(index)
+        {
+            p.group = old.group;
+            p.group_name = old.group_name.clone();
+        }
+        p.extra["engine"] = serde_json::json!(if self.xray { "Xray" } else { "sing-box" });
+        Ok(p)
+    }
+}
+fn eligible(p: &Profile) -> bool {
+    p.kind < 100 && p.kind != 2 && !p.advanced && p.extra["endpoint"] != true
+}
+
 pub(super) fn open(s: &mut Panel, mode: usize, edit: Option<usize>) {
     let mut g = Group {
         mode,
+        xray: mode == 0 && matches!(s.engine, Engine::Xray),
         name: ["代理鏈", "自動測速群組", "手動選擇群組"][mode].to_string(),
         edit,
         ..Default::default()
@@ -23,7 +91,14 @@ pub(super) fn open(s: &mut Panel, mode: usize, edit: Option<usize>) {
             s.status = "此原版群組尚未匯入成員".into();
             return;
         };
-        g.rows = rows;
+        g.source = p.extra["source"].as_u64().unwrap_or_default() as usize;
+        g.rows = if g.source == 0 {
+            rows
+        } else {
+            serde_json::from_value(p.extra["manual"].clone()).unwrap_or_default()
+        };
+        g.xray = p.extra["engine"] == "Xray"
+            || (p.extra["engine"].is_null() && p.kind == 102 && matches!(s.engine, Engine::Xray));
         g.name = p.name.clone();
         g.mode = MODES.iter().position(|m| *m == p.network).unwrap_or(0)
     } else {
@@ -32,7 +107,7 @@ pub(super) fn open(s: &mut Panel, mode: usize, edit: Option<usize>) {
             .iter()
             .filter(|i| s.marked.contains(i) || s.selected == Some(**i))
             .map(|i| s.rows[*i].clone())
-            .filter(|p| p.kind < 100)
+            .filter(eligible)
             .collect()
     }
     s.builder = g;
@@ -44,13 +119,22 @@ fn run(s: &mut Panel, a: &str) {
     match a {
         "挑選成員" => picker::open(s, false),
         "名稱" => g.typing = true,
-        "模式" => g.mode = (g.mode + 1) % 3,
+        "模式" => g.cycle_mode(),
+        "核心" => g.toggle_core(),
+        "訂閱來源" => {
+            g.source = s
+                .rows
+                .iter()
+                .filter(|p| eligible(p) && p.group > g.source)
+                .map(|p| p.group)
+                .min()
+                .unwrap_or_default()
+        }
         "全選" => g.chosen = (0..g.rows.len()).collect(),
         "加入全部候選" => {
             for i in &s.visible {
                 let p = &s.rows[*i];
-                if p.kind < 100
-                    && !p.advanced
+                if eligible(p)
                     && !g
                         .rows
                         .iter()
@@ -86,9 +170,8 @@ fn run(s: &mut Panel, a: &str) {
                 s.status = "先停止核心再儲存".into();
                 return;
             }
-            let kind = if g.mode == 0 { 102 } else { 101 };
-            let e = if kind == 101 { Engine::Sing } else { s.engine };
-            match crate::groups::create(&g.name, kind, MODES[g.mode], &g.rows).and_then(|p| {
+            let e = if g.xray { Engine::Xray } else { Engine::Sing };
+            match g.build(&s.rows).and_then(|p| {
                 let cfg = e.configured(&p, s.options.port(), &s.policy())?;
                 e.validate(&cfg)?;
                 Ok(p)
@@ -174,14 +257,32 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .items_center()
                 .child(button("名稱"))
                 .child(format!("{}{}", g.name, if g.typing { "│" } else { "" }))
+                .child(button("核心"))
+                .child(if g.xray { "Xray" } else { "sing-box" })
                 .child(button("模式"))
-                .child(
-                    [
-                        "代理鏈 · 第一個為入口",
-                        "sing-box 自動測速 · 每 5 分鐘請求 gstatic",
-                        "sing-box 固定首項",
-                    ][g.mode],
-                ),
+                .child(LABELS[g.mode]),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(button("訂閱來源"))
+                .child(if g.source == 0 {
+                    "僅手動加入".to_owned()
+                } else {
+                    let mut matching = s.rows.iter().filter(|p| eligible(p) && p.group == g.source);
+                    let name = matching
+                        .next()
+                        .map(|r| r.group_name.as_str())
+                        .unwrap_or("來源遺失");
+                    let count = s
+                        .rows
+                        .iter()
+                        .filter(|p| eligible(p) && p.group == g.source)
+                        .count();
+                    format!("{name} · {count} 個節點，啟用時重新載入")
+                }),
         )
         .child(
             div().flex().gap_2().children(
@@ -192,7 +293,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .map(button),
             ),
         )
-        .child("成員為建立時的副本。點擊名稱後可貼上文字。點擊下方候選節點以加入。")
+        .child("手動成員保存副本，訂閱來源的節點依最新清單追加。自動測速將請求 www.gstatic.com。")
         .child(div().id("members").overflow_y_scroll().flex_1().children(
             g.rows.iter().enumerate().map(|(i, p)| {
                 div()
@@ -235,7 +336,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     s.visible
                         .iter()
                         .copied()
-                        .filter(|i| s.rows[*i].kind < 100 && !s.rows[*i].advanced)
+                        .filter(|i| eligible(&s.rows[*i]))
                         .map(|i| {
                             div()
                                 .id(("candidate", i))
@@ -253,4 +354,30 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                         }),
                 ),
         )
+}
+
+#[test]
+fn strategy_switches_and_dynamic_members() {
+    let mut group = Group {
+        mode: 1,
+        name: "test".into(),
+        source: 7,
+        ..Default::default()
+    };
+    group.toggle_core();
+    assert_eq!(group.mode, 3);
+    let mut all = [Profile::demo(4), Profile::demo(6)];
+    for p in &mut all {
+        p.group = 7
+    }
+    for mode in &MODES[3..] {
+        let p = group.build(&all).unwrap();
+        assert_eq!(p.network, *mode);
+        assert_eq!(p.extra["engine"], "Xray");
+        group.cycle_mode();
+    }
+    assert_eq!(group.mode, 0);
+    group.toggle_core();
+    group.cycle_mode();
+    assert_eq!(group.mode, 1);
 }
