@@ -59,7 +59,7 @@ impl Batch {
         let total = jobs.values().map(Vec::len).sum();
         let stop = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
-        let workers = jobs.len().min(6);
+        let workers = jobs.len().min(super::options::current().workers);
         let queue = Arc::new(std::sync::Mutex::new(jobs.into_iter()));
         for _ in 0..workers {
             let queue = queue.clone();

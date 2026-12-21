@@ -41,6 +41,10 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
 }
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.page == "options" && self.popup.is_empty() && self.editor.is_none() {
+            options::key(self, ev, cx);
+            return;
+        }
         let k = &ev.keystroke;
         let key = k.key.as_str();
         if self.editor.is_some() {
@@ -217,7 +221,7 @@ impl Panel {
         }
         match act {
             "nodes" if self.page == "nodes" => self.popup = "servers",
-            "nodes" | "feeds" | "network" | "help" | "logs" => {
+            "options" | "nodes" | "feeds" | "network" | "help" | "logs" => {
                 if self.layout == 2 {
                     self.tab = 3
                 }
@@ -381,10 +385,11 @@ impl Panel {
                 }
             }
             "exportfile" | "export" => {
-                match self
-                    .engine
-                    .configured(&self.rows[i.unwrap()], 17808, &self.policy())
-                {
+                match self.engine.configured(
+                    &self.rows[i.unwrap()],
+                    self.options.port(),
+                    &self.policy(),
+                ) {
                     Ok(cfg) => {
                         if act == "exportfile" {
                             if let Some(path) = rfd::FileDialog::new()
@@ -505,7 +510,9 @@ impl Panel {
                 }
             }
             "proxycmd" => {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(proxy_command(17808)));
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(proxy_command(
+                    self.options.port(),
+                )));
                 self.status = "已複製 Windows CMD 代理設定".into()
             }
             "close" => self.qr.clear(),

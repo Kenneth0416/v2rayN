@@ -10,7 +10,7 @@ use std::{
 type FeedResult = Result<(String, Vec<Profile>), &'static str>;
 #[derive(Default)]
 pub(super) struct Tools {
-    policy: Option<serde_json::Value>,
+    pub(super) policy: Option<serde_json::Value>,
     proxy: bool,
     feed: Option<mpsc::Receiver<FeedResult>>,
     sources: Vec<String>,
@@ -78,7 +78,7 @@ fn valid(url: &str) -> bool {
                 && u.fragment().is_none()
         })
 }
-fn fetch(url: String, proxied: bool) -> FeedResult {
+fn fetch(url: String, proxied: bool, port: u16) -> FeedResult {
     if !valid(&url) {
         return Err("需要 HTTPS 訂閱網址");
     }
@@ -99,7 +99,12 @@ fn fetch(url: String, proxied: bool) -> FeedResult {
         "%{http_code}",
     ]);
     if proxied {
-        cmd.args(["--proxy", "socks5h://127.0.0.1:17808", "--noproxy", ""]);
+        cmd.args([
+            "--proxy",
+            &format!("socks5h://127.0.0.1:{port}"),
+            "--noproxy",
+            "",
+        ]);
     } else {
         cmd.args(["--noproxy", "*"]);
     }
@@ -137,7 +142,7 @@ impl Panel {
     pub(super) fn start_node(&self, i: usize) -> Result<Session, &'static str> {
         let cfg = self
             .engine
-            .configured(&self.rows[i], 17808, &self.policy())?;
+            .configured(&self.rows[i], self.options.port(), &self.policy())?;
         self.engine.validate(&cfg)?;
         self.engine.spawn(&cfg, false)
     }
@@ -157,8 +162,9 @@ impl Panel {
         let (tx, rx) = mpsc::channel();
         self.tools.feed = Some(rx);
         self.status = "正在下載訂閱".into();
+        let port = self.options.port();
         std::thread::spawn(move || {
-            let _ = tx.send(fetch(url, proxied));
+            let _ = tx.send(fetch(url, proxied, port));
         });
     }
     pub(super) fn service_poll(&mut self, cx: &mut Context<Self>) {
@@ -285,7 +291,11 @@ impl Panel {
                     }
                     v[act] = serde_json::json!(items);
                 }
-                if self.engine.configured(&Profile::demo(6), 17808, &v).is_ok() {
+                if self
+                    .engine
+                    .configured(&Profile::demo(6), self.options.port(), &v)
+                    .is_ok()
+                {
                     self.tools.policy = Some(v);
                     self.status = "本次網路設定已更新，啟動時生效".into()
                 } else {
@@ -342,7 +352,10 @@ impl Panel {
                         Some(v)
                             if v["tun"] != true
                                 && !tun()
-                                && self.engine.configured(&Profile::demo(6), 17808, &v).is_ok() =>
+                                && self
+                                    .engine
+                                    .configured(&Profile::demo(6), self.options.port(), &v)
+                                    .is_ok() =>
                         {
                             self.tools.policy = Some(v);
                             self.status = "規則已載入，啟動時生效".into()
@@ -421,7 +434,7 @@ impl Panel {
                 .child("自動更新只在本次執行、核心停止時更新選取的來源。")
         } else {
             body.child(format!(
-                "本機 SOCKS5    127.0.0.1:17808      HTTP    {}",
+                "本機 SOCKS5    127.0.0.1:{}      HTTP    {}",self.options.port(),
                 self.policy()["http_port"]
                     .as_u64()
                     .map(|v| v.to_string())

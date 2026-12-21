@@ -235,7 +235,14 @@ impl Panel {
                                                 let m = ev.modifiers();
                                                 s.select(i, m.control, m.shift);
                                                 if ev.click_count() == 2 {
-                                                    s.action("edit", cx)
+                                                    s.action(
+                                                        if s.options.double_click() {
+                                                            "activate"
+                                                        } else {
+                                                            "edit"
+                                                        },
+                                                        cx,
+                                                    )
                                                 }
                                                 cx.notify()
                                             },
@@ -279,7 +286,11 @@ impl Panel {
         let lines = match self.tab {
             0 => self.history.iter().rev().cloned().collect::<Vec<_>>(),
             1 => vec![
-                format!("{}    ·    SOCKS5    127.0.0.1:17808", self.engine.name()),
+                format!(
+                    "{}    ·    SOCKS5    127.0.0.1:{}",
+                    self.engine.name(),
+                    self.options.port()
+                ),
                 self.active
                     .and_then(|i| self.rows.get(i))
                     .map(|p| format!("{}    {}   {}", p.protocol(), p.name, p.port))
@@ -312,11 +323,13 @@ impl Panel {
                 .child(match self.page {
                     "feeds" => "訂閱管理",
                     "network" => "網路設定",
+                    "options" => "參數設定",
                     "logs" => "活動日誌",
                     _ => "快捷鍵",
                 }),
         );
         match self.page {
+            "options" => view = view.child(options::render(self, cx)),
             "help" => {
                 view = view.child(div().id("keys").overflow_y_scroll().flex_1().children(
                     actions::KEYS.iter().map(|(key, text, _)| {
@@ -384,7 +397,8 @@ impl Render for Panel {
                 [
                     ("nodes", "伺服器"),
                     ("feeds", "訂閱群組"),
-                    ("network", "設定"),
+                    ("options", "設定"),
+                    ("network", "網路"),
                     ("help", "說明"),
                     ("reload", "重新載入"),
                 ]
@@ -444,7 +458,7 @@ impl Render for Panel {
                         0x92a3ba
                     })),
             )
-            .child(hint("SOCKS5   127.0.0.1:17808"))
+            .child(hint(format!("SOCKS5   127.0.0.1:{}", self.options.port())))
             .child(btn("engine", self.engine.name(), false, cx))
             .child(btn(
                 "policy",
@@ -483,7 +497,7 @@ impl Render for Panel {
             .on_key_down(cx.listener(Self::key))
             .size_full()
             .bg(rgb(0xf1f4fa))
-            .font_family("Microsoft JhengHei UI")
+            .font_family(self.options.font())
             .text_sm()
             .text_color(rgb(0x172943))
             .child(nav)

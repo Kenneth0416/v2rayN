@@ -13,7 +13,7 @@
 | 快捷鍵 | 11 | 9 | 24 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 14 | 58 | 71 | 143 |
-| 設定與操作 | 27 | 30 | 325 | 382 |
+| 設定與操作 | 34 | 33 | 315 | 382 |
 
 ## 快捷鍵
 
@@ -585,9 +585,9 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L33) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L39) | 取消 | 待做 | — |
-| [txtlocalPort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L92) | LocalPort | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L33) | 確定 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L39) | 取消 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
+| [txtlocalPort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L92) | LocalPort | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [togSecondLocalPortEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L115) | SecondLocalPortEnabled | 部分 | [tools](src/desktop/tools.rs) · 可切換 HTTP 入口 |
 | [togudpEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L129) | UdpEnabled | 待做 | — |
 | [togsniffingEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L143) | SniffingEnabled | 待做 | — |
@@ -623,20 +623,20 @@
 | [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 待做 | — |
 | [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 待做 | — |
 | [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 待做 | — |
-| [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 待做 | — |
+| [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 待做 | — |
 | [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 待做 | — |
-| [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 待做 | — |
+| [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 部分 | [options](src/desktop/options.rs) · 提供 Windows 字型清單，非全部系統字型 |
 | [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 待做 | — |
-| [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 待做 | — |
+| [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [txtautoUpdateInterval](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L871) | AutoUpdateInterval | 待做 | — |
 | [cmbGetFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L887) | GeoFileSourceUrl | 待做 | — |
 | [cmbSrsFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L911) | SrsFileSourceUrl | 待做 | — |
 | [cmbRoutingRulesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L935) | RoutingRulesSourceUrl | 待做 | — |
-| [cmbMixedConcurrencyCount](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L980) | MixedConcurrencyCount | 待做 | — |
-| [cmbSpeedTestTimeout](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L995) | SpeedTestTimeout | 待做 | — |
-| [cmbSpeedTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1010) | SpeedTestUrl | 待做 | — |
-| [cmbSpeedPingTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1026) | SpeedPingTestUrl | 待做 | — |
+| [cmbMixedConcurrencyCount](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L980) | MixedConcurrencyCount | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
+| [cmbSpeedTestTimeout](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L995) | SpeedTestTimeout | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
+| [cmbSpeedTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1010) | SpeedTestUrl | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 提供原版常用 HTTPS 測試目標，未支援自訂網址 |
+| [cmbSpeedPingTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1026) | SpeedPingTestUrl | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 提供原版常用 HTTPS 測試目標，未支援自訂網址 |
 | [cmbUdpTestTarget](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1042) | UdpTestTarget | 待做 | — |
 | [cmbIPAPIUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1058) | IPAPIUrl | 待做 | — |
 | [tognotProxyLocalAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1079) | NotProxyLocalAddress | 待做 | — |

@@ -2,37 +2,57 @@ use super::*;
 use std::{
     net::TcpListener,
     process::{Command, Stdio},
-    sync::mpsc,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
     time::Instant,
 };
 
 pub struct Test {
     pub rx: mpsc::Receiver<(usize, String)>,
-    stop: mpsc::Sender<()>,
+    stop: Arc<AtomicBool>,
 }
 impl Drop for Test {
     fn drop(&mut self) {
-        let _ = self.stop.send(());
+        self.stop.store(true, Ordering::Relaxed);
     }
 }
 pub fn background(list: Vec<(usize, Profile)>, engine: Engine, mode: &'static str) -> Test {
     let (tx, rx) = mpsc::channel();
-    let (stop, cancel) = mpsc::channel();
-    thread::spawn(move || {
-        for (i, p) in list {
-            if cancel.try_recv().is_ok() {
-                break;
+    let stop = Arc::new(AtomicBool::new(false));
+    let settings = options::current();
+    let count = settings.workers.min(list.len());
+    let queue = Arc::new(Mutex::new(list.into_iter()));
+    for _ in 0..count {
+        let queue = queue.clone();
+        let tx = tx.clone();
+        let cancel = stop.clone();
+        let prefs = settings.clone();
+        thread::spawn(move || {
+            while !cancel.load(Ordering::Relaxed) {
+                let Some((i, p)) = queue.lock().expect("probe queue").next() else {
+                    break;
+                };
+                let result =
+                    measure(&p, engine, mode, &cancel, &prefs).unwrap_or_else(|| "失敗".into());
+                if tx.send((i, result)).is_err() {
+                    break;
+                }
             }
-            let result = measure(&p, engine, mode, &cancel).unwrap_or_else(|| "失敗".into());
-            if tx.send((i, result)).is_err() {
-                break;
-            }
-        }
-    });
+        });
+    }
     Test { rx, stop }
 }
-fn measure(p: &Profile, e: Engine, mode: &str, cancel: &mpsc::Receiver<()>) -> Option<String> {
+fn measure(
+    p: &Profile,
+    e: Engine,
+    mode: &str,
+    cancel: &AtomicBool,
+    prefs: &options::Settings,
+) -> Option<String> {
     let addr = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?;
     let cfg = e
         .configured(p, addr.port(), &serde_json::Value::Null)
@@ -40,7 +60,10 @@ fn measure(p: &Profile, e: Engine, mode: &str, cancel: &mpsc::Receiver<()>) -> O
     let mut proc = e.spawn(&cfg, false).ok()?;
     let start = Instant::now();
     while std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(100)).is_err() {
-        if !proc.alive() || start.elapsed() > Duration::from_secs(4) || cancel.try_recv().is_ok() {
+        if !proc.alive()
+            || start.elapsed() > Duration::from_secs(4)
+            || cancel.load(Ordering::Relaxed)
+        {
             return None;
         }
         thread::sleep(Duration::from_millis(25));
@@ -70,7 +93,7 @@ fn measure(p: &Profile, e: Engine, mode: &str, cancel: &mpsc::Receiver<()>) -> O
                 "--silent",
                 "--fail",
                 "--max-time",
-                "15",
+                &prefs.timeout.to_string(),
                 "--noproxy",
                 "",
                 "--proxy",
@@ -83,18 +106,14 @@ fn measure(p: &Profile, e: Engine, mode: &str, cancel: &mpsc::Receiver<()>) -> O
                 } else {
                     "%{time_total}"
                 },
-                if speed {
-                    "https://speed.cloudflare.com/__down?bytes=10000000"
-                } else {
-                    "https://www.gstatic.com/generate_204"
-                },
+                prefs.target(speed),
             ])
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
             .ok()?;
         while child.try_wait().ok()?.is_none() {
-            if cancel.try_recv().is_ok() || !proc.alive() {
+            if cancel.load(Ordering::Relaxed) || !proc.alive() {
                 let _ = child.kill();
                 let _ = child.wait();
                 return None;
