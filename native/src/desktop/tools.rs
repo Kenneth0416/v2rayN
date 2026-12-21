@@ -172,7 +172,9 @@ impl Panel {
             .engine
             .configured(&self.rows[i], self.options.port(), &self.policy())?;
         self.options.apply(&mut cfg, self.engine)?;
-        self.options.traffic.configure(&mut cfg, self.engine)?;
+        self.options
+            .traffic
+            .configure(&mut cfg, self.engine, &self.rows[i])?;
         self.engine.validate(&cfg)?;
         self.engine.spawn(&cfg, false)
     }

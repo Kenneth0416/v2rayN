@@ -125,12 +125,35 @@ impl Panel {
                     .child(hint("序號").w(px(44.)))
                     .child(hint("協定").w(px(96.)))
                     .child(hint("節點名稱").flex_1())
+                    .when(self.options.history(), |v| {
+                        v.child(
+                            div()
+                                .id("usage-columns")
+                                .cursor_pointer()
+                                .text_xs()
+                                .text_color(rgb(BLUE))
+                                .child(if self.options.show_usage {
+                                    "詳情"
+                                } else {
+                                    "流量"
+                                })
+                                .on_click(cx.listener(|p, _, _, cx| {
+                                    p.options.show_usage = !p.options.show_usage;
+                                    cx.notify()
+                                })),
+                        )
+                    })
                     .child(options::fit_header(self, host_width, cx))
                     .child(hint("連接埠").w(px(60.)))
-                    .child(hint("傳輸").w(px(56.)))
-                    .child(hint("TLS").w(px(72.)))
-                    .child(hint("訂閱").w(px(56.)))
-                    .child(hint("延遲 / 速度").w(px(160.))),
+                    .when(self.options.show_usage, |v| {
+                        v.child(options::usage::row(None))
+                    })
+                    .when(!self.options.show_usage, |v| {
+                        v.child(hint("傳輸").w(px(56.)))
+                            .child(hint("TLS").w(px(72.)))
+                            .child(hint("訂閱").w(px(56.)))
+                            .child(hint("延遲 / 速度").w(px(160.)))
+                    }),
             )
             .when(self.visible.is_empty(), |el| {
                 el.child(
@@ -219,6 +242,7 @@ impl Panel {
                                                 p.name.clone()
                                             },
                                         ))
+                                        .when(s.options.history(), |v| v.child(div().w(px(24.))))
                                         .child(
                                             hint(p.host.clone())
                                                 .when_some(host_width, |v, n| v.w(px(n)))
@@ -226,23 +250,34 @@ impl Panel {
                                                 .truncate(),
                                         )
                                         .child(hint(p.port.to_string()).w(px(60.)))
-                                        .child(hint(p.network.to_uppercase()).w(px(56.)).truncate())
-                                        .child(
-                                            hint(p.security.to_uppercase()).w(px(72.)).truncate(),
-                                        )
-                                        .child(
-                                            hint(if p.group == 0 {
-                                                "—".into()
-                                            } else {
-                                                if p.group_name.is_empty() {
-                                                    p.group.to_string()
+                                        .when(s.options.show_usage, |v| {
+                                            v.child(options::usage::row(Some(p)))
+                                        })
+                                        .when(!s.options.show_usage, |v| {
+                                            v.child(
+                                                hint(p.network.to_uppercase())
+                                                    .w(px(56.))
+                                                    .truncate(),
+                                            )
+                                            .child(
+                                                hint(p.security.to_uppercase())
+                                                    .w(px(72.))
+                                                    .truncate(),
+                                            )
+                                            .child(
+                                                hint(if p.group == 0 {
+                                                    "—".into()
                                                 } else {
-                                                    p.group_name.chars().take(4).collect()
-                                                }
-                                            })
-                                            .w(px(56.)),
-                                        )
-                                        .child(div().w(px(160.)).text_xs().child(value))
+                                                    if p.group_name.is_empty() {
+                                                        p.group.to_string()
+                                                    } else {
+                                                        p.group_name.chars().take(4).collect()
+                                                    }
+                                                })
+                                                .w(px(56.)),
+                                            )
+                                            .child(div().w(px(160.)).text_xs().child(value))
+                                        })
                                         .on_click(cx.listener(
                                             move |s, ev: &gpui::ClickEvent, _, cx| {
                                                 let m = ev.modifiers();

@@ -15,7 +15,8 @@ Mark OptionSettingWindow 'txtRouteExcludeAddress' options 'route_exclude_address
 Mark OptionSettingWindow 'toglogEnabled cmbloglevel' options 'LOG_LEVEL' '核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用'
 Mark OptionSettingWindow 'cmbRootCertificateProvider' options 'CERT' 'sing-box 支援 system、chrome、mozilla 憑證來源'
 Mark OptionSettingWindow 'cmbDnsMode' options 'TUN_DNS' 'TUN DNS 模式支援預設、disabled、native 及 hijack' $true
-Mark OptionSettingWindow 'togEnableStatistics togDisplayRealTimeSpeed' options 'rate_delta' 'sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，未包含 Xray 與歷史彙總'
+Mark OptionSettingWindow 'togEnableStatistics togDisplayRealTimeSpeed' options 'rate_delta' 'sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，歷史用量另行啟用，未包含 Xray'
 Mark OptionSettingWindow 'togEnableDragDropSort' options 'fn sortable' '停止核心及測試時可拖放排序單一節點'
 Mark OptionSettingWindow 'togEnableAutoAdjustMainLvColWidth' options 'fn measure_width' '依篩選結果前 500 筆調整位址欄寬'
 Mark ProfilesView 'btnAutofitColumnWidth' options 'fn fit_header' '點擊位址欄標題切換自適應寬度'
+Mark ProfilesView 'colTodayUp colTodayDown colTotalUp colTotalDown' 'options/usage' 'fn record' '需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒'

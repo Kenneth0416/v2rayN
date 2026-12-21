@@ -1,4 +1,5 @@
 use super::*;
+pub(super) mod usage;
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
@@ -61,6 +62,7 @@ const PING: [&str; 4] = [
 #[serde(default)]
 pub(super) struct Settings {
     modes: bool,
+    history: bool,
     stats: bool,
     speed: bool,
     logs: bool,
@@ -104,6 +106,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             modes: false,
+            history: false,
             stats: false,
             speed: true,
             logs: false,
@@ -244,6 +247,7 @@ pub(super) struct Options {
     draft: Settings,
     entry: String,
     editing: bool,
+    pub show_usage: bool,
     fitted: Option<f32>,
     replace: bool,
 }
@@ -257,6 +261,9 @@ impl Default for Options {
         } else {
             path().as_deref().and_then(load).unwrap_or_default()
         };
+        if saved.history {
+            usage::load()
+        }
         *active().write().unwrap() = saved.clone();
         Self {
             traffic: Traffic::default(),
@@ -264,6 +271,7 @@ impl Default for Options {
             draft: saved.clone(),
             saved,
             editing: false,
+            show_usage: false,
             fitted: None,
             replace: false,
         }
@@ -287,6 +295,9 @@ impl Options {
     }
     pub fn drag(&self) -> bool {
         self.saved.drag
+    }
+    pub fn history(&self) -> bool {
+        self.saved.history
     }
     pub fn double_click(&self) -> bool {
         self.saved.activate
@@ -505,6 +516,7 @@ fn change(p: &mut Panel, id: &str) {
         "icmp" => d.icmp = (d.icmp + 1) % ICMP.len(),
         "exclude" => d.exclude_private = !d.exclude_private,
         "modes" => d.modes = !d.modes,
+        "history" => d.history = !d.history,
         "stats" => d.stats = !d.stats,
         "speed" => d.speed = !d.speed,
         "logs" => d.logs = !d.logs,
@@ -581,6 +593,12 @@ fn change(p: &mut Panel, id: &str) {
             {
                 Ok(()) => {
                     o.fitted = None;
+                    if o.draft.history && !o.saved.history {
+                        usage::load()
+                    }
+                    if !o.draft.history {
+                        o.show_usage = false
+                    }
                     o.saved = o.draft.clone();
                     *active().write().unwrap() = o.saved.clone();
                     p.layout = o.layout();
@@ -672,6 +690,11 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             "modes",
             "允許全域與直連切換（需統計，停用快取）",
             on(d.modes),
+        ),
+        (
+            "history",
+            "依節點儲存本機用量（含分流直連，需統計）",
+            on(d.history),
         ),
         ("speed", "顯示即時速率（需啟用統計）", on(d.speed)),
         (
@@ -895,6 +918,7 @@ pub(super) fn sortable(
 }
 #[derive(Default)]
 pub(super) struct Traffic {
+    node: Option<String>,
     endpoint: Option<clash::Endpoint>,
     pending: Option<(std::net::SocketAddr, String, bool)>,
     rx: Option<std::sync::mpsc::Receiver<String>>,
@@ -906,8 +930,14 @@ impl Traffic {
         &mut self,
         cfg: &mut serde_json::Value,
         engine: Engine,
+        profile: &Profile,
     ) -> Result<(), &'static str> {
-        self.configure_for(cfg, engine, &current())
+        let s = current();
+        self.configure_for(cfg, engine, &s)?;
+        if s.history && self.endpoint.is_some() {
+            self.node = Some(usage::key(profile))
+        }
+        Ok(())
     }
     fn configure_for(
         &mut self,
@@ -953,8 +983,10 @@ impl Traffic {
             self.rx = Some(rx);
             let (stop, stopped) = std::sync::mpsc::channel();
             self._stop = Some(stop);
+            let node = self.node.take();
             std::thread::spawn(move || {
                 let mut previous = None;
+                let db = node.as_ref().and_then(|_| usage::open());
                 loop {
                     let report = match sample(addr, &secret) {
                         Some(totals) => {
@@ -962,8 +994,23 @@ impl Traffic {
                             let rates = previous.map(|(last, before)| {
                                 rate_delta(totals, before, now.duration_since(last).as_secs_f64())
                             });
+                            let written = node.as_ref().is_none_or(|k| {
+                                db.as_ref().is_some_and(|conn| {
+                                    usage::update(
+                                        conn,
+                                        k,
+                                        previous.map(|(_, totals)| totals),
+                                        totals,
+                                    )
+                                })
+                            });
                             previous = Some((now, totals));
-                            describe(totals, rates.filter(|_| speed))
+                            let text = describe(totals, rates.filter(|_| speed));
+                            if written {
+                                text
+                            } else {
+                                format!("{text} · 用量儲存失敗")
+                            }
                         }
                         None => "統計暫無資料".into(),
                     };
@@ -1182,6 +1229,7 @@ mod tests {
             draft: Settings::default(),
             entry: String::new(),
             editing: false,
+            show_usage: false,
             fitted: None,
             replace: false,
         };
