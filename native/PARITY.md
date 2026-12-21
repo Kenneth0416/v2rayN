@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 10 | 2 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 37 | 84 | 22 | 143 |
-| 設定與操作 | 83 | 182 | 117 | 382 |
+| 設定與操作 | 85 | 197 | 100 | 382 |
 
 ## 快捷鍵
 
@@ -499,17 +499,17 @@
 |---|---|---|---|
 | [btnSave](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L26) | 確定 | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L32) | 取消 | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
-| [txtBasicDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L64) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 待做 | — |
+| [txtBasicDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L64) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 已接上 | [rules](src/desktop/rules.rs) · 顯示目前核心自訂模式的優先權 |
 | [cmbDirectDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L81) | DirectDNS | 待做 | — |
 | [cmbRemoteDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L105) | RemoteDNS | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
-| [cmbBootstrapDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L129) | BootstrapDNS | 待做 | — |
-| [cmbDirectDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L153) | Strategy4Freedom | 待做 | — |
+| [cmbBootstrapDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L129) | BootstrapDNS | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
+| [cmbDirectDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L153) | Strategy4Freedom | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
 | [cmbRemoteDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L177) | Strategy4Proxy | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
-| [cmbProxyDialDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L201) | Strategy4ProxyDial | 待做 | — |
+| [cmbProxyDialDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L201) | Strategy4ProxyDial | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
 | [togParallelQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L225) | ParallelQuery | 待做 | — |
 | [togServeStale](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L239) | ServeStale | 待做 | — |
 | [togEnableHappyEyeballs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L253) | EnableHappyEyeballs | 待做 | — |
-| [txtAdvancedDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L291) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 待做 | — |
+| [txtAdvancedDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L291) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 已接上 | [rules](src/desktop/rules.rs) · 顯示目前核心自訂模式的優先權 |
 | [togUseSystemHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L308) | UseSystemHosts | 已接上 | [rules](src/desktop/rules.rs) · 僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先 |
 | [togAddCommonHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L322) | AddCommonHosts | 已接上 | [rules](src/desktop/rules.rs) · 僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先 |
 | [togFakeIP](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L342) | FakeIP | 部分 | [rules](src/desktop/rules.rs) · sing-box TUN 限上游預設網段，使用上游排除清單 |
@@ -520,19 +520,19 @@
 | [togBlockAAAAQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L429) | BlockAAAAQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
 | [cmbDirectExpectedIPs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L451) | DirectExpectedIPs | 待做 | — |
 | [txtHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L476) | DNS 主機對應：（每行一組「網域名稱1 ip1 ip2」） | 部分 | [rules](src/desktop/rules.rs) · 貼上 Hosts 精確網域對應，無萬用字元 |
-| [togRayCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L507) | RayCustomDNSEnableCompatible | 待做 | — |
-| [btnImportDefConfig4V2rayCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L523) | 點擊匯入預設 DNS 設定 | 待做 | — |
-| [togUseSystemHostsCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L538) | UseSystemHostsCompatible | 待做 | — |
-| [cmbdomainStrategy4FreedomCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L550) | DomainStrategy4FreedomCompatible | 待做 | — |
-| [cmbdomainDNSAddressCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L563) | DomainDNSAddressCompatible | 待做 | — |
-| [txtnormalDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L579) | NormalDNSCompatible | 待做 | — |
+| [togRayCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L507) | RayCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
+| [btnImportDefConfig4V2rayCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L523) | 點擊匯入預設 DNS 設定 | 部分 | [rules](src/desktop/rules.rs) · 提供不需外部地理資料的基礎範本 |
+| [togUseSystemHostsCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L538) | UseSystemHostsCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
+| [cmbdomainStrategy4FreedomCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L550) | DomainStrategy4FreedomCompatible | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
+| [cmbdomainDNSAddressCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L563) | DomainDNSAddressCompatible | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
+| [txtnormalDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L579) | NormalDNSCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
 | [txttunDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L592) | Tun 模式設定 | 待做 | — |
-| [togSBCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L620) | SBCustomDNSEnableCompatible | 待做 | — |
-| [btnImportDefConfig4SingboxCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L636) | 點擊匯入預設 DNS 設定 | 待做 | — |
-| [cmbdomainStrategy4OutCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L651) | DomainStrategy4Freedom2Compatible | 待做 | — |
-| [cmbdomainDNSAddress2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L664) | DomainDNSAddress2Compatible | 待做 | — |
-| [txtnormalDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L680) | NormalDNS2Compatible | 待做 | — |
-| [txttunDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L693) | Tun 模式設定 | 待做 | — |
+| [togSBCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L620) | SBCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
+| [btnImportDefConfig4SingboxCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L636) | 點擊匯入預設 DNS 設定 | 部分 | [rules](src/desktop/rules.rs) · 提供不需外部地理資料的基礎範本 |
+| [cmbdomainStrategy4OutCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L651) | DomainStrategy4Freedom2Compatible | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
+| [cmbdomainDNSAddress2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L664) | DomainDNSAddress2Compatible | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
+| [txtnormalDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L680) | NormalDNS2Compatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
+| [txttunDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L693) | Tun 模式設定 | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
 
 ### [FullConfigTemplateWindow.xaml](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml)
 

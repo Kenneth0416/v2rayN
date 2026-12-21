@@ -21,3 +21,8 @@ Mark RoutingRuleDetailsWindow 'txtProcess' rules '程序名稱' '支援 sing-box
 Mark DNSSettingWindow 'togUseSystemHosts togAddCommonHosts' rules 'system-hosts' '僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先' $true
 Mark DNSSettingWindow 'togFakeIP cmbFakeIPRange togFakeIPv6 cmbFakeIPv6Range' rules 'fake-range6' 'sing-box TUN 限上游預設網段，使用上游排除清單'
 Mark RoutingRuleSettingWindow 'txtUrl menuImportRulesFromUrl' rules 'fetch-rules' '本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加'
+Mark DNSSettingWindow 'txtBasicDNSSettingsInvalid txtAdvancedDNSSettingsInvalid' rules '已啟用自訂 DNS' '顯示目前核心自訂模式的優先權' $true
+Mark DNSSettingWindow 'togRayCustomDNSEnableCompatible togSBCustomDNSEnableCompatible togUseSystemHostsCompatible txtnormalDNSCompatible txtnormalDNS2Compatible txttunDNS2Compatible' rules 'compat.write' '分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定'
+Mark DNSSettingWindow 'btnImportDefConfig4V2rayCompatible btnImportDefConfig4SingboxCompatible' rules 'custom-view' '提供不需外部地理資料的基礎範本'
+Mark DNSSettingWindow 'cmbBootstrapDNS cmbdomainDNSAddressCompatible cmbdomainDNSAddress2Compatible' rules 'bootstrap' '共用節點解析 DNS IP，僅 UDP 53'
+Mark DNSSettingWindow 'cmbDirectDNSStrategy cmbProxyDialDNSStrategy cmbdomainStrategy4FreedomCompatible cmbdomainStrategy4OutCompatible' rules 'compat.write' '可選 auto、ipv4 或 ipv6'

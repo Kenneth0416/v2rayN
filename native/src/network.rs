@@ -6,7 +6,7 @@ use std::net::IpAddr;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub fn sample() -> Value {
-    json!({"common_hosts":true,"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid","full:other.invalid"],"ip":["192.0.2.1"],"protocol":["http","tls"],"inboundTag":["socks"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
+    json!({"bootstrap":"9.9.9.9","direct_strategy":"ipv4","dial_strategy":"ipv4","common_hosts":true,"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid","full:other.invalid"],"ip":["192.0.2.1"],"protocol":["http","tls"],"inboundTag":["socks"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
 }
 
 fn domains(list: Option<&Value>) -> Result<Vec<String>> {
@@ -51,6 +51,13 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 | "resolve_strategy"
                 | "dns_strategy"
                 | "dns_tcp"
+                | "x_dns"
+                | "sb_dns"
+                | "sb_tun_dns"
+                | "x_system_hosts"
+                | "direct_strategy"
+                | "dial_strategy"
+                | "bootstrap"
                 | "fake_ip"
                 | "fake_ipv6"
                 | "fake_range"
@@ -80,13 +87,72 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 .ok_or("DNS 必須為有效 IP")
         })
         .transpose()?;
-    let dns_settings = build_dns(options, dns, xray)?;
+    let configured = match (xray, options["tun"] == true) {
+        (true, _) => obj.get("x_dns"),
+        (false, true) => obj.get("sb_tun_dns").or_else(|| obj.get("sb_dns")),
+        _ => obj.get("sb_dns"),
+    };
+    let mut dns_settings = match configured {
+        Some(value) => {
+            check_custom_dns(value, xray)?;
+            let mut settings = value.clone();
+            if xray && options["x_system_hosts"] == true {
+                let mut hosts = parse_hosts(&system_hosts()?, true, true)?;
+                if let Some(explicit) = settings["hosts"].as_object() {
+                    hosts.extend(explicit.clone())
+                }
+                settings["hosts"] = Value::Object(hosts)
+            }
+            Some(settings)
+        }
+        None => build_dns(options, dns, xray)?,
+    };
+    let bootstrap = obj
+        .get("bootstrap")
+        .map(|v| {
+            v.as_str()
+                .and_then(|s| s.parse::<IpAddr>().ok())
+                .filter(|ip| !ip.is_unspecified() && !ip.is_multicast())
+                .ok_or("啟始 DNS 必須為有效 IP")
+        })
+        .transpose()?;
+    let direct_strategy = resolution(options, "direct_strategy", xray)?;
+    let dial_strategy = resolution(options, "dial_strategy", xray)?;
+    if dns_settings.is_none()
+        && (bootstrap.is_some() || direct_strategy != "UseIP" || dial_strategy != "UseIP")
+    {
+        return Err("請先指定 DNS 解析伺服器");
+    }
+    if let (Some(ip), Some(settings)) = (bootstrap, dns_settings.as_mut()) {
+        let node = &cfg["outbounds"][0];
+        let host = if xray {
+            node.pointer("/settings/vnext/0/address")
+                .or_else(|| node.pointer("/settings/servers/0/address"))
+                .and_then(Value::as_str)
+        } else {
+            node["server"].as_str()
+        };
+        if xray {
+            if let Some(name) = host.filter(|n| n.parse::<IpAddr>().is_err()) {
+                settings["servers"].as_array_mut().unwrap().insert(
+                    0,
+                    json!({"address":ip,"domains":[format!("full:{name}")],"skipFallback":true}),
+                );
+            }
+        } else {
+            settings["servers"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({"type":"udp","tag":"node-bootstrap","server":ip}));
+        }
+    }
+    let use_dns = dns_settings.is_some();
     let tun = match obj.get("tun") {
         Some(Value::Bool(b)) => *b,
         None => false,
         _ => return Err("tun 須為布林值"),
     };
-    if tun && (xray || dns.is_none()) {
+    if tun && (xray || !use_dns) {
         return Err("TUN 僅支援 sing-box 且需指定 DNS");
     }
     let domain_strategy = match obj.get("domain_strategy").map(Value::as_str) {
@@ -99,7 +165,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
         Some(Some(v @ ("auto" | "ipv4_only" | "ipv6_only" | "prefer_ipv4" | "prefer_ipv6"))) => v,
         _ => return Err("無效的 sing-box 解析策略"),
     };
-    if domain_strategy != "AsIs" && dns.is_none() && !xray {
+    if domain_strategy != "AsIs" && !use_dns && !xray {
         return Err("sing-box 網域解析策略需要指定 DNS IP");
     }
     let block = domains(obj.get("block"))?;
@@ -186,7 +252,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
     }
     if !translated.is_empty()
         || final_tag != "proxy"
-        || dns.is_some()
+        || use_dns
         || tun
         || !block.is_empty()
         || !direct.is_empty()
@@ -204,7 +270,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             if let Some(settings) = dns_settings {
                 next["dns"] = settings;
                 next["outbounds"][0]["streamSettings"]["sockopt"]["domainStrategy"] =
-                    json!("UseIP");
+                    json!(dial_strategy);
             }
             rules.extend(translated);
             for (tag, items) in [("block", block), ("direct", direct)] {
@@ -226,8 +292,8 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 } else {
                     json!({"protocol":"freedom","tag":tag})
                 };
-                if tag == "direct" && dns.is_some() {
-                    out["streamSettings"] = json!({"sockopt":{"domainStrategy":"UseIP"}})
+                if tag == "direct" && use_dns {
+                    out["streamSettings"] = json!({"sockopt":{"domainStrategy":direct_strategy}})
                 }
                 next["outbounds"].as_array_mut().unwrap().push(out);
             }
@@ -240,8 +306,21 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
         } else {
             let mut route = json!({"final":"proxy"});
             if let Some(settings) = dns_settings {
+                let default = settings["final"].as_str().unwrap_or("custom");
+                route["default_domain_resolver"] = json!(default);
+                if bootstrap.is_some() || dial_strategy != "UseIP" {
+                    let resolver = if bootstrap.is_some() {
+                        "node-bootstrap"
+                    } else {
+                        default
+                    };
+                    let mut node = json!({"server":resolver});
+                    if dial_strategy != "UseIP" {
+                        node["strategy"] = json!(dial_strategy)
+                    }
+                    next["outbounds"][0]["domain_resolver"] = node;
+                }
                 next["dns"] = settings;
-                route["default_domain_resolver"] = json!("custom");
             }
             if tun {
                 route["auto_detect_interface"] = json!(true);
@@ -279,10 +358,11 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 rules.push(json!({"domain_suffix":direct,"action":"route","outbound":"direct"}));
             }
             if !direct.is_empty() || needs_direct {
-                next["outbounds"]
-                    .as_array_mut()
-                    .unwrap()
-                    .push(json!({"type":"direct","tag":"direct"}));
+                let mut out = json!({"type":"direct","tag":"direct"});
+                if direct_strategy != "UseIP" {
+                    out["domain_resolver"] = json!({"server":route["default_domain_resolver"],"strategy":direct_strategy})
+                }
+                next["outbounds"].as_array_mut().unwrap().push(out);
             }
             rules.extend(retry);
             if final_tag == "direct" {
@@ -885,4 +965,134 @@ fn fake_ip_only_on_explicit_sing_tun() {
     opts["block_aaaa"] = json!(false);
     opts["fake_range"] = json!("0.0.0.0/0");
     assert!(build_dns(&opts, ip, false).is_err());
+}
+
+fn resolution<'a>(v: &'a Value, k: &str, x: bool) -> Result<&'a str> {
+    match v.get(k).map(Value::as_str) {
+        None | Some(Some("auto")) => Ok("UseIP"),
+        Some(Some("ipv4")) => Ok(if x { "UseIPv4" } else { "ipv4_only" }),
+        Some(Some("ipv6")) => Ok(if x { "UseIPv6" } else { "ipv6_only" }),
+        _ => Err("無效的連線解析策略"),
+    }
+}
+pub fn check_custom_dns(v: &Value, x: bool) -> Result<()> {
+    let obj = v.as_object().ok_or("自訂 DNS 需為 JSON 物件")?;
+    if v.to_string().len() > 262144 {
+        return Err("自訂 DNS 超過 256 KiB");
+    }
+    let servers = v["servers"]
+        .as_array()
+        .filter(|a| !a.is_empty() && a.len() <= 64)
+        .ok_or("須設定 1 至 64 個 DNS 伺服器")?;
+    if x {
+        if obj.keys().any(|k| {
+            !matches!(
+                k.as_str(),
+                "servers"
+                    | "queryStrategy"
+                    | "hosts"
+                    | "disableCache"
+                    | "disableFallback"
+                    | "disableFallbackIfMatch"
+                    | "clientIp"
+                    | "tag"
+            )
+        }) {
+            return Err("不支援的 Xray DNS 選項");
+        }
+        if obj.get("hosts").is_some_and(|v| !v.is_object()) {
+            return Err("Xray hosts 需為物件");
+        }
+        for item in servers {
+            let address = item
+                .as_str()
+                .or_else(|| item["address"].as_str())
+                .ok_or("缺少 Xray DNS 位址")?;
+            if address.parse::<IpAddr>().is_err()
+                && address != "localhost"
+                && !address.starts_with("https://")
+                && !address.starts_with("tcp://")
+            {
+                return Err("Xray DNS 支援 IP、localhost、TCP 或 HTTPS");
+            }
+        }
+    } else {
+        if obj.keys().any(|k| {
+            !matches!(
+                k.as_str(),
+                "servers"
+                    | "final"
+                    | "rules"
+                    | "disable_cache"
+                    | "disable_expire"
+                    | "strategy"
+                    | "independent_cache"
+                    | "reverse_mapping"
+            )
+        }) {
+            return Err("不支援的 sing-box DNS 選項");
+        }
+        let mut tags = std::collections::BTreeSet::new();
+        for server in servers {
+            let tag = server["tag"]
+                .as_str()
+                .filter(|tag| !tag.is_empty() && *tag != "node-bootstrap")
+                .ok_or("每個解析器都需要有效標籤")?;
+            if !tags.insert(tag) {
+                return Err("解析器標籤重複");
+            }
+            if !matches!(
+                server["type"].as_str(),
+                Some("udp" | "tcp" | "https" | "tls" | "quic" | "h3")
+            ) || server["server"]
+                .as_str()
+                .is_none_or(|s| s.parse::<IpAddr>().is_err())
+            {
+                return Err("sing-box 解析器需指定協定與 IP");
+            }
+            if server.as_object().unwrap().keys().any(|k| {
+                !matches!(
+                    k.as_str(),
+                    "tag" | "type" | "server" | "server_port" | "path" | "detour"
+                )
+            }) {
+                return Err("不支援的解析器欄位");
+            }
+        }
+        if !v["final"].as_str().is_some_and(|tag| tags.contains(tag)) {
+            return Err("需要指定有效的 final 解析器");
+        }
+    }
+    Ok(())
+}
+#[test]
+fn custom_dns_priority() {
+    let opts = json!({"x_dns":{"servers":["8.8.8.8"]},"sb_dns":{"servers":[{"type":"tcp","server":"9.9.9.9","tag":"resolver"}],"final":"resolver"},"bootstrap":"1.1.1.1","dial_strategy":"ipv4","direct_strategy":"ipv6","final":"direct"});
+    let mut ray =
+        json!({"inbounds":[],"outbounds":[{"settings":{"servers":[{"address":"test.local"}]}}]});
+    apply(&mut ray, true, &opts).unwrap();
+    assert_eq!(ray["dns"]["servers"][0]["domains"][0], "full:test.local");
+    assert_eq!(
+        ray["outbounds"][1]["streamSettings"]["sockopt"]["domainStrategy"],
+        "UseIPv6"
+    );
+    let mut sb = json!({"inbounds":[],"outbounds":[{}]});
+    apply(&mut sb, false, &opts).unwrap();
+    assert_eq!(sb["route"]["default_domain_resolver"], "resolver");
+    assert_eq!(
+        sb["outbounds"][0]["domain_resolver"]["server"],
+        "node-bootstrap"
+    );
+    assert_eq!(
+        sb["outbounds"][1]["domain_resolver"]["strategy"],
+        "ipv6_only"
+    );
+    assert!(check_custom_dns(&json!({"servers":[]}), false).is_err());
+    assert!(
+        check_custom_dns(
+            &json!({"servers":[{"type":"hosts","path":"/tmp/test"}]}),
+            false
+        )
+        .is_err()
+    );
 }

@@ -1,0 +1,177 @@
+use super::*;
+#[derive(Default)]
+pub(super) struct Compat {
+    pub(super) visible: bool,
+    pub(super) enabled: [bool; 2],
+    pub(super) bootstrap: String,
+    system: bool,
+    index: usize,
+    values: [Value; 3],
+    direct: String,
+    dial: String,
+}
+fn template(i: usize) -> Value {
+    if i == 0 {
+        json!({"servers":["1.1.1.1","8.8.8.8"],"queryStrategy":"UseIP"})
+    } else {
+        json!({"servers":[{"tag":"remote","type":"tcp","server":"8.8.8.8","detour":"proxy"},{"tag":"local","type":"udp","server":"223.5.5.5"}],"final":"remote","strategy":"prefer_ipv4"})
+    }
+}
+const KEYS: [&str; 3] = ["x_dns", "sb_dns", "sb_tun_dns"];
+impl Compat {
+    pub(super) fn load(v: &Value, x: bool) -> Self {
+        Self {
+            enabled: [!v["x_dns"].is_null(), !v["sb_dns"].is_null()],
+            bootstrap: v["bootstrap"].as_str().unwrap_or("").into(),
+            system: v["x_system_hosts"] == true,
+            index: usize::from(!x),
+            values: std::array::from_fn(|i| match v.get(KEYS[i]) {
+                Some(data) => data.clone(),
+                None if i == 2 && !v["sb_dns"].is_null() => v["sb_dns"].clone(),
+                _ => template(i),
+            }),
+            direct: v["direct_strategy"].as_str().unwrap_or("auto").into(),
+            dial: v["dial_strategy"].as_str().unwrap_or("auto").into(),
+            visible: false,
+        }
+    }
+    pub(super) fn write(&self, v: &mut Value) -> Result<()> {
+        v["direct_strategy"] = json!(self.direct);
+        v["dial_strategy"] = json!(self.dial);
+        v["x_system_hosts"] = json!(self.system);
+        if self.bootstrap.trim().is_empty() {
+            v.as_object_mut().unwrap().remove("bootstrap");
+        } else {
+            v["bootstrap"] = json!(self.bootstrap.trim())
+        }
+        for (i, k) in KEYS.iter().enumerate() {
+            if self.enabled[i.min(1)] {
+                crate::network::check_custom_dns(&self.values[i], i == 0)?;
+                v[*k] = self.values[i].clone()
+            } else {
+                v.as_object_mut().unwrap().remove(*k);
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn action(&mut self, key: &str, cx: &mut Context<Panel>) -> Result<()> {
+        fn cycle(s: &mut String) {
+            *s = match s.as_str() {
+                "ipv4" => "ipv6",
+                "ipv6" => "auto",
+                _ => "ipv4",
+            }
+            .into()
+        }
+        match key {
+            "custom-view" => self.visible = !self.visible,
+            "custom-x" => self.index = 0,
+            "custom-sing" => self.index = 1,
+            "custom-tun" => self.index = 2,
+            "custom-toggle" => {
+                let i = self.index.min(1);
+                self.enabled[i] = !self.enabled[i]
+            }
+            "custom-hosts" => self.system = !self.system,
+            "custom-direct" => cycle(&mut self.direct),
+            "custom-dial" => cycle(&mut self.dial),
+            "custom-template" => self.values[self.index] = template(self.index),
+            "custom-copy" => cx.write_to_clipboard(ClipboardItem::new_string(
+                serde_json::to_string_pretty(&self.values[self.index]).unwrap(),
+            )),
+            "custom-paste" => {
+                let text = cx
+                    .read_from_clipboard()
+                    .and_then(|v| v.text())
+                    .filter(|s| s.len() <= 262144)
+                    .ok_or("需要 256 KiB 內的 DNS JSON")?;
+                let value = serde_json::from_str(&text).map_err(|_| "DNS JSON 格式錯誤")?;
+                crate::network::check_custom_dns(&value, self.index == 0)?;
+                self.values[self.index] = value;
+            }
+            _ => return Err("不支援的動作"),
+        }
+        Ok(())
+    }
+    pub(super) fn render(&self, view: Div, cx: &Context<Panel>, active: bool) -> Div {
+        let row = || div().flex().items_center().gap_2();
+        let tab = row()
+            .child(button(cx, "custom-x", "Xray", self.index == 0))
+            .child(button(cx, "custom-sing", "sing-box", self.index == 1))
+            .child(button(cx, "custom-tun", "sing-box TUN", self.index == 2))
+            .child(button(
+                cx,
+                "custom-toggle",
+                "此核心使用自訂 DNS",
+                self.enabled[self.index.min(1)],
+            ))
+            .when(self.index == 0, |r| {
+                r.child(button(cx, "custom-hosts", "系統 Hosts", self.system))
+            });
+        let options = row()
+            .child(
+                button(
+                    cx,
+                    "bootstrap",
+                    format!(
+                        "啟始 DNS IP    {}{}",
+                        self.bootstrap,
+                        if active { "│" } else { "" }
+                    ),
+                    active,
+                )
+                .flex_1()
+                .truncate(),
+            )
+            .child(button(
+                cx,
+                "custom-direct",
+                format!("直連  {}", self.direct),
+                false,
+            ))
+            .child(button(
+                cx,
+                "custom-dial",
+                format!("節點連線  {}", self.dial),
+                false,
+            ));
+        view.child("相容 DNS · 啟用後使用此核心的 JSON，取代基本 DNS 與 FakeIP")
+            .child(tab)
+            .child(options)
+            .child("啟始 DNS 與連線策略同時適用於基本和自訂模式。啟始 DNS 以 UDP 53 解析節點網域。")
+            .child(
+                row()
+                    .child(button(cx, "custom-template", "載入基本範本", false))
+                    .child(button(cx, "custom-paste", "貼上 JSON", false))
+                    .child(button(cx, "custom-copy", "複製 JSON", false)),
+            )
+            .child(
+                div()
+                    .id("custom-json")
+                    .overflow_y_scroll()
+                    .flex_1()
+                    .bg(rgb(0xf5f8fd))
+                    .p_2()
+                    .child(serde_json::to_string_pretty(&self.values[self.index]).unwrap()),
+            )
+            .child(
+                row()
+                    .child(button(cx, "custom-view", "返回", false))
+                    .child(button(cx, "save", "套用本次設定", true))
+                    .child(button(cx, "cancel", "重設草稿", false)),
+            )
+    }
+}
+#[test]
+fn compatible_roundtrip() {
+    let mut item = Compat::load(&Value::Null, true);
+    item.enabled = [true, true];
+    let mut o = Value::Null;
+    item.write(&mut o).unwrap();
+    let mut reload = Compat::load(&o, false);
+    assert_eq!(reload.values, item.values);
+    reload.enabled[1] = false;
+    reload.write(&mut o).unwrap();
+    assert!(o["sb_tun_dns"].is_null());
+    assert!(o["x_dns"].is_object());
+}

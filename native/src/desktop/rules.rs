@@ -1,3 +1,4 @@
+mod compat;
 mod library;
 mod remote;
 use super::Panel;
@@ -7,6 +8,7 @@ use std::collections::BTreeSet;
 type Result<T> = std::result::Result<T, &'static str>;
 #[derive(Default)]
 pub struct Rules {
+    compat: compat::Compat,
     library: library::Library,
     remote: remote::Remote,
     incoming: Vec<Value>,
@@ -35,6 +37,7 @@ pub struct Rules {
 pub fn open(p: &mut Panel) {
     let o = p.policy();
     p.rules = Rules {
+        compat: compat::Compat::load(&o, matches!(p.engine, crate::Engine::Xray)),
         domain_strategy: o["domain_strategy"].as_str().unwrap_or("AsIs").into(),
         resolve_strategy: o["resolve_strategy"].as_str().unwrap_or("auto").into(),
         strategy: o["dns_strategy"].as_str().unwrap_or("auto").into(),
@@ -97,6 +100,9 @@ fn import(raw: &str) -> Result<Vec<Value>> {
 }
 impl Rules {
     fn text(&self, k: &str) -> String {
+        if k == "bootstrap" {
+            return self.compat.bootstrap.clone();
+        }
         if k == "source-url" {
             return self.remote.url.clone();
         }
@@ -122,6 +128,10 @@ impl Rules {
             .unwrap_or_else(|| v[k].as_str().unwrap_or("").into())
     }
     fn set(&mut self, s: String) {
+        if self.field == "bootstrap" {
+            self.compat.bootstrap = s;
+            return;
+        }
         if self.field == "source-url" {
             self.remote.url = s;
             return;
@@ -235,6 +245,10 @@ impl Rules {
 fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
     let s = &mut p.rules;
     match k {
+        k if k.starts_with("custom-") => {
+            s.field = "";
+            s.compat.action(k, cx)?
+        }
         k if k.starts_with("sets") => library::action(p, k)?,
         "http" | "tls" | "quic" | "bittorrent" | "in-socks" | "in-http" | "in-tun" => {
             let (key, val) = if let Some(tag) = k.strip_prefix("in-") {
@@ -431,6 +445,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 return Err("請先停止核心");
             }
             let mut v = p.policy();
+            p.rules.compat.write(&mut v)?;
             v["rules"] = json!(p.rules.rows);
             v["domain_strategy"] = json!(p.rules.domain_strategy);
             v["resolve_strategy"] = json!(p.rules.resolve_strategy);
@@ -451,8 +466,12 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             } else {
                 v["dns"] = json!(p.rules.dns.trim())
             }
-            p.engine
+            let config = p
+                .engine
                 .configured(&crate::Profile::demo(6), p.options.port(), &v)?;
+            if p.rules.compat.enabled[usize::from(matches!(p.engine, crate::Engine::Sing))] {
+                p.engine.validate(&config)?;
+            }
             p.tools.policy = Some(v);
             p.rules.field = "";
             p.status = "已套用本次設定，下次啟動核心生效".into();
@@ -746,9 +765,21 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                     .child(b("sets-back", "返回草稿")),
             );
     }
+    if s.compat.visible {
+        return s.compat.render(view, cx, s.field == "bootstrap");
+    }
     if s.advanced {
+        let custom = s.compat.enabled[usize::from(matches!(p.engine, crate::Engine::Sing))];
         return view
-            .child("核心 DNS 設定 · 不變更系統 DNS")
+            .child(
+                row()
+                    .child(if custom {
+                        "已啟用自訂 DNS，以下基本與進階設定不生效"
+                    } else {
+                        "核心 DNS 設定 · 不變更系統 DNS"
+                    })
+                    .child(button(cx, "custom-view", "相容 DNS 與解析策略", custom)),
+            )
             .child(
                 row()
                     .child(button(cx, "fake-ip", "FakeIP · sing-box TUN", s.fake))
