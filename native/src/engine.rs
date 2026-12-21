@@ -44,7 +44,7 @@ impl Engine {
         }
         Ok(exe)
     }
-    fn outbound(self, p: &Profile) -> Result<Value> {
+    pub(crate) fn outbound(self, p: &Profile) -> Result<Value> {
         if !p.extra.is_null() {
             return crate::protocols::outbound(p, matches!(self, Self::Xray));
         }
@@ -176,6 +176,9 @@ impl Engine {
         }
     }
     pub fn configured(self, p: &Profile, local: u16, options: &Value) -> Result<Value> {
+        if matches!(p.kind, 101 | 102) {
+            return crate::groups::config(self, p, local, options);
+        }
         let mut cfg = self.config(p, local)?;
         crate::network::apply(&mut cfg, matches!(self, Self::Xray), options)?;
         Ok(cfg)

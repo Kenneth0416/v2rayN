@@ -1,6 +1,7 @@
 #[cfg(feature = "desktop")]
 mod desktop;
 mod engine;
+mod groups;
 #[cfg(windows)]
 mod job;
 mod network;
@@ -23,6 +24,14 @@ fn checks() -> Result<(), &'static str> {
         return Err("缺少協定樣本");
     }
     for e in [Engine::Xray, Engine::Sing] {
+        for (kind, mode) in [(102, "chain"), (101, "selector"), (101, "urltest")] {
+            if kind == 101 && matches!(e, Engine::Xray) {
+                continue;
+            }
+            let p = groups::create("test", kind, mode, &[Profile::demo(4), Profile::demo(6)])?;
+            println!("{} / {}", e.name(), mode);
+            e.validate(&e.configured(&p, 17808, &Value::Null)?)?;
+        }
         for p in [4, 5, 6, 10]
             .into_iter()
             .map(|k| {

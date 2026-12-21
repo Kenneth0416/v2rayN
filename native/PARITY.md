@@ -10,10 +10,10 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 19 | 9 | 16 | 44 |
+| 快捷鍵 | 26 | 9 | 9 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 23 | 61 | 59 | 143 |
-| 設定與操作 | 47 | 98 | 237 | 382 |
+| 選單 | 30 | 63 | 50 | 143 |
+| 設定與操作 | 52 | 100 | 230 | 382 |
 
 ## 快捷鍵
 
@@ -21,13 +21,13 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L90) | AddGroupServerWindow_PreviewKeyDown · lstChild.SelectAll() | 待做 | — |
-| [t (Key.T)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L99) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Top) | 待做 | — |
-| [u (Key.U)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L103) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Up) | 待做 | — |
-| [d (Key.D)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L107) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Down) | 待做 | — |
-| [b (Key.B)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L111) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Bottom) | 待做 | — |
-| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L115) | AddGroupServerWindow_PreviewKeyDown · ChildRemoveAsync() | 待做 | — |
-| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L116) | AddGroupServerWindow_PreviewKeyDown · ChildRemoveAsync() | 待做 | — |
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L90) | AddGroupServerWindow_PreviewKeyDown · lstChild.SelectAll() | 已接上 | [group](src/desktop/group.rs) · 成員選取、移動與刪除 |
+| [t (Key.T)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L99) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Top) | 已接上 | [group](src/desktop/group.rs) · 成員選取、移動與刪除 |
+| [u (Key.U)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L103) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Up) | 已接上 | [group](src/desktop/group.rs) · 成員選取、移動與刪除 |
+| [d (Key.D)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L107) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Down) | 已接上 | [group](src/desktop/group.rs) · 成員選取、移動與刪除 |
+| [b (Key.B)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L111) | AddGroupServerWindow_PreviewKeyDown · MoveServer(EMove.Bottom) | 已接上 | [group](src/desktop/group.rs) · 成員選取、移動與刪除 |
+| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L115) | AddGroupServerWindow_PreviewKeyDown · ChildRemoveAsync() | 已接上 | [group](src/desktop/group.rs) · 成員選取、移動與刪除 |
+| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml.cs#L116) | AddGroupServerWindow_PreviewKeyDown · ChildRemoveAsync() | 已接上 | [group](src/desktop/group.rs) · 成員選取、移動與刪除 |
 
 ### [ClashProxiesView.xaml.cs](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs)
 
@@ -114,13 +114,13 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuAddChildServer](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L213) | 新增子配置 | 待做 | — |
-| [menuRemoveChildServer](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L217) | 刪除子配置 | 待做 | — |
-| [menuSelectAllChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L221) | 全選 · Ctrl+A | 待做 | — |
-| [menuMoveTop](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L227) | 上移至頂部 · T | 待做 | — |
-| [menuMoveUp](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L232) | 上移 · U | 待做 | — |
-| [menuMoveDown](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L237) | 下移 · D | 待做 | — |
-| [menuMoveBottom](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L242) | 下移至底部 · B | 待做 | — |
+| [menuAddChildServer](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L213) | 新增子配置 | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [menuRemoveChildServer](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L217) | 刪除子配置 | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [menuSelectAllChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L221) | 全選 · Ctrl+A | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [menuMoveTop](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L227) | 上移至頂部 · T | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [menuMoveUp](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L232) | 上移 · U | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [menuMoveDown](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L237) | 下移 · D | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [menuMoveBottom](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L242) | 下移至底部 · B | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 
 ### [BackupAndRestoreView.xaml](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml)
 
@@ -157,8 +157,8 @@
 | [menuAddServerViaScan](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L64) | 掃描螢幕上的二維碼 · Ctrl+S | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
 | [menuAddServerViaImage](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L69) | 掃描圖片中的二維碼 | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
 | [menuAddCustomServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L74) | 新增自訂節點 | 待做 | — |
-| [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78) | 新增策略組 | 待做 | — |
-| [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82) | 新增鏈式代理 | 待做 | — |
+| [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78) | 新增策略組 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
+| [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82) | 新增鏈式代理 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
 | [menuAddCustomOutboundServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L86) | 新增自訂出站 | 待做 | — |
 | [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91) | 新增 [VMess] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95) | 新增 [VLESS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
@@ -319,15 +319,15 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L28) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L34) | 取消 | 待做 | — |
-| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L84) | SelectedSource.Remarks | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L28) | 確定 | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L34) | 取消 | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L84) | SelectedSource.Remarks | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 | [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L99) | Core 類型 | 待做 | — |
-| [cmbPolicyGroupType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L125) | 策略組類型 | 待做 | — |
+| [cmbPolicyGroupType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L125) | 策略組類型 | 部分 | [group](src/desktop/group.rs) · 測速與首項策略，依協定篩選 |
 | [cmbSubChildItems](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L162) | SelectedSubItem | 待做 | — |
-| [cmbFilter](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L186) | Filter | 待做 | — |
-| [lstChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L199) | SelectedChild | 待做 | — |
-| [lstPreviewChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L278) | AllProfilePreviewItemsObs | 待做 | — |
+| [cmbFilter](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L186) | Filter | 部分 | [group](src/desktop/group.rs) · 測速與首項策略，依協定篩選 |
+| [lstChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L199) | SelectedChild | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
+| [lstPreviewChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L278) | AllProfilePreviewItemsObs | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 
 ### [AddServer2Window.xaml](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml)
 

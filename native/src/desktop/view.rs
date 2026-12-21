@@ -324,6 +324,7 @@ impl Panel {
                     "feeds" => "訂閱管理",
                     "network" => "網路設定",
                     "options" => "參數設定",
+                    "builder" => "策略群組與代理鏈",
                     "rules" => "路由規則與 DNS",
                     "logs" => "活動日誌",
                     _ => "快捷鍵",
@@ -331,6 +332,7 @@ impl Panel {
         );
         match self.page {
             "options" => view = view.child(options::render(self, cx)),
+            "builder" => view = view.child(group::render(self, cx)),
             "rules" => view = view.child(rules::render(self, cx)),
             "help" => {
                 view = view.child(div().id("keys").overflow_y_scroll().flex_1().children(
@@ -520,6 +522,9 @@ impl Render for Panel {
                 "servers" => inner.child("伺服器").children(
                     [
                         ("new", "新增伺服器"),
+                        ("chain", "新增代理鏈"),
+                        ("urltest", "新增測速策略群組"),
+                        ("selector", "新增固定順序群組"),
                         ("paste", "從剪貼簿匯入   Ctrl+V"),
                         ("scan", "掃描螢幕 QR 碼   Ctrl+S"),
                         ("image", "從圖片匯入"),

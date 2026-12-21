@@ -2,6 +2,7 @@ mod actions;
 mod batch;
 mod diagnostic;
 mod editor;
+mod group;
 #[cfg(windows)]
 mod hotkeys;
 mod options;
@@ -31,6 +32,7 @@ struct Panel {
     tab: u8,
     connections: Vec<String>,
     last_check: std::time::Instant,
+    builder: group::Group,
     tools: tools::Tools,
     focus: gpui::FocusHandle,
     marked: std::collections::BTreeSet<usize>,
@@ -310,6 +312,7 @@ pub fn run() {
                     let mut panel = Panel {
                         #[cfg(windows)]
                         keys: None,
+                        builder: Default::default(),
                         tools: tools::Tools::default(),
                         rules: Default::default(),
                         options: Default::default(),

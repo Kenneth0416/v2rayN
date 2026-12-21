@@ -41,6 +41,10 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
 }
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.page == "builder" && self.popup.is_empty() && self.editor.is_none() {
+            group::key(self, ev, cx);
+            return;
+        }
         if self.page == "rules" && self.popup.is_empty() && self.editor.is_none() {
             rules::key(self, ev, cx);
             return;
@@ -333,6 +337,12 @@ impl Panel {
                     self.active = None;
                     self.toggle()
                 }
+            }
+            "chain" => group::open(self, 0, None),
+            "urltest" => group::open(self, 1, None),
+            "selector" => group::open(self, 2, None),
+            "edit" if i.is_some_and(|n| matches!(self.rows[n].kind, 101 | 102)) => {
+                group::open(self, 0, i)
             }
             "new" | "edit" => {
                 self.editing = if act == "edit" { i } else { None };
