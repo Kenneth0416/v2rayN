@@ -96,17 +96,137 @@ fn connections(data: &Value) -> Vec<Connection> {
         })
         .collect()
 }
+pub(super) fn modes(cfg: &mut Value) -> Result<(), &'static str> {
+    use serde_json::json;
+    let outs = cfg["outbounds"].as_array_mut().ok_or("無法讀取出站設定")?;
+    if !outs.iter().any(|o| o["tag"] == "proxy") || outs.iter().any(|o| o["tag"] == "Policy") {
+        return Err("核心未提供相容的代理出口");
+    }
+    if !outs.iter().any(|o| o["tag"] == "direct") {
+        outs.push(json!({"type":"direct","tag":"direct"}))
+    }
+    outs.push(
+        json!({"type":"selector","tag":"Policy","outbounds":["proxy","direct"],"default":"proxy"}),
+    );
+    if cfg["route"]["rules"].is_null() {
+        cfg["route"]["rules"] = json!([])
+    }
+    let rules = cfg["route"]["rules"].as_array_mut().ok_or("路由格式錯誤")?;
+    let start = rules
+        .iter()
+        .take_while(|r| {
+            matches!(r["action"].as_str(), Some("sniff" | "hijack-dns"))
+                || r["network"][0] == "icmp"
+        })
+        .count();
+    rules.splice(
+        start..start,
+        [
+            json!({"clash_mode":"Global","outbound":"Policy"}),
+            json!({"clash_mode":"Direct","outbound":"direct"}),
+        ],
+    );
+    cfg["experimental"]["clash_api"]["default_mode"] = json!("Rule");
+    if let Some(e) = cfg["experimental"].as_object_mut() {
+        e.remove("cache_file");
+    }
+    Ok(())
+}
+#[derive(Default)]
+struct Proxies {
+    mode: String,
+    modes: Vec<String>,
+    active: String,
+    details: Vec<(String, String)>,
+    selector: bool,
+}
+fn proxies(data: &Value, settings: &Value) -> Option<Proxies> {
+    let all = data["proxies"].as_object()?;
+    let selector = all.get("Policy").filter(|g| g["type"] == "Selector");
+    let mut details = Vec::new();
+    for (name, p) in all {
+        if name == "GLOBAL" || name == "Policy" {
+            continue;
+        }
+        if let Some(group) = selector
+            && !group["all"].as_array()?.iter().any(|v| v == name)
+        {
+            continue;
+        }
+        details.push((name.clone(), p["type"].as_str().unwrap_or_default().into()));
+    }
+    Some(Proxies {
+        mode: settings["mode"].as_str()?.into(),
+        modes: settings["mode-list"]
+            .as_array()?
+            .iter()
+            .filter_map(Value::as_str)
+            .filter(|&s| matches!(s, "Rule" | "Direct" | "Global"))
+            .map(str::to_owned)
+            .collect(),
+        active: selector
+            .and_then(|v| v["now"].as_str())
+            .unwrap_or_default()
+            .into(),
+        selector: selector.is_some(),
+        details,
+    })
+}
 enum Action {
+    Reload,
+    Mode(String),
+    Select(String),
+    Delay(Vec<String>),
     List,
     Close(String),
     CloseAll,
 }
 enum Reply {
+    Reload(Proxies),
+    Delays(Vec<(String, Option<u64>)>),
     List(Vec<Connection>),
     Done,
 }
 fn execute(ep: &Endpoint, a: Action) -> Option<Reply> {
+    let reload = || {
+        Some(Reply::Reload(proxies(
+            &ep.request("GET", "/proxies", "")?,
+            &ep.request("GET", "/configs", "")?,
+        )?))
+    };
     match a {
+        Action::Reload => reload(),
+        Action::Mode(mode) => {
+            ep.request(
+                "PATCH",
+                "/configs",
+                &serde_json::json!({"mode":mode}).to_string(),
+            )?;
+            reload()
+        }
+        Action::Select(name) => {
+            ep.request(
+                "PUT",
+                "/proxies/Policy",
+                &serde_json::json!({"name":name}).to_string(),
+            )?;
+            reload()
+        }
+        Action::Delay(names) => {
+            let target = encode(options::current().target(false));
+            let values = names
+                .into_iter()
+                .map(|name| {
+                    let path =
+                        format!("/proxies/{}/delay?timeout=5000&url={target}", encode(&name));
+                    let value = ep
+                        .request("GET", &path, "")
+                        .and_then(|d| d["delay"].as_u64());
+                    (name, value)
+                })
+                .collect();
+            Some(Reply::Delays(values))
+        }
         Action::List => Some(Reply::List(connections(&ep.request(
             "GET",
             "/connections",
@@ -124,6 +244,11 @@ fn execute(ep: &Endpoint, a: Action) -> Option<Reply> {
 pub(super) struct Clash {
     ep: Option<Endpoint>,
     rx: Option<mpsc::Receiver<Option<Reply>>>,
+    proxies: Proxies,
+    delays: HashMap<String, Option<u64>>,
+    sort: usize,
+    stop_proxy: bool,
+    tab: u8,
     rows: Vec<Connection>,
     paused: bool,
     editing: bool,
@@ -136,7 +261,7 @@ pub(super) struct Clash {
 impl Clash {
     fn send(&mut self, a: Action) {
         let Some(ep) = self.ep.clone() else { return };
-        if self.rx.is_some() && matches!(a, Action::List) {
+        if self.rx.is_some() && matches!(a, Action::List | Action::Reload) {
             return;
         }
         let (tx, rx) = mpsc::channel();
@@ -166,11 +291,26 @@ pub(super) fn poll(p: &mut Panel) -> bool {
         c.rx = None;
         c.error = reply.is_none();
         match reply {
+            Some(Reply::Reload(proxies)) => c.proxies = proxies,
+            Some(Reply::Delays(details)) => c.delays.extend(details),
             Some(Reply::List(rows)) => c.rows = rows,
             Some(Reply::Done) => c.send(Action::List),
             None => {}
         }
         changed = true
+    }
+    if p.tab != c.tab {
+        c.last = None;
+        c.tab = p.tab;
+        c.editing = false;
+        c.confirm = false
+    }
+    if p.page == "nodes"
+        && p.tab == 1
+        && !c.stop_proxy
+        && c.last.is_none_or(|t| t.elapsed() >= Duration::from_secs(3))
+    {
+        c.send(Action::Reload)
     }
     if p.page == "nodes"
         && p.tab == 2
@@ -245,6 +385,9 @@ fn button(
 }
 pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
     let c = &p.clash;
+    if p.tab == 1 {
+        return proxy_view(c, cx);
+    }
     let filter = c.query.to_lowercase();
     let shown = c
         .rows
@@ -371,6 +514,155 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 })),
         )
 }
+fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
+    let g = &c.proxies;
+    let mut rows = g.details.clone();
+    match c.sort {
+        0 => {
+            rows.sort_by_key(|(name, _)| c.delays.get(name).copied().flatten().unwrap_or(u64::MAX))
+        }
+        1 => rows.sort_by(|a, b| a.0.cmp(&b.0)),
+        _ => {}
+    }
+    let busy = c.rx.is_some();
+    let bar = div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_1()
+        .py_1()
+        .child(button("clash-reload", "重新載入", false, cx, |c| {
+            c.send(Action::Reload)
+        }))
+        .child(button(
+            "clash-refresh",
+            if c.stop_proxy { "繼續" } else { "暫停" },
+            c.stop_proxy,
+            cx,
+            |c| {
+                c.stop_proxy = !c.stop_proxy;
+                c.last = None
+            },
+        ))
+        .child(button(
+            "clash-sort",
+            ["依延遲", "依名稱", "原始順序"][c.sort],
+            false,
+            cx,
+            |c| c.sort = (c.sort + 1) % 3,
+        ))
+        .when(!rows.is_empty() && !busy, |v| {
+            v.child(button(
+                "clash-all-delay",
+                if rows.iter().any(|(_, t)| t == "Direct") {
+                    "群組測試含直連"
+                } else {
+                    "群組測試"
+                },
+                false,
+                cx,
+                |c| {
+                    c.send(Action::Delay(
+                        c.proxies
+                            .details
+                            .iter()
+                            .map(|(name, _)| name.clone())
+                            .collect(),
+                    ))
+                },
+            ))
+        })
+        .children(g.modes.iter().map(|mode| {
+            let value = mode.clone();
+            let title = match mode.as_str() {
+                "Direct" => "直連",
+                "Global" => "全域",
+                _ => "規則",
+            };
+            button(
+                match mode.as_str() {
+                    "Direct" => "mode-direct",
+                    "Global" => "mode-global",
+                    _ => "mode-rule",
+                },
+                title,
+                g.mode == *mode,
+                cx,
+                move |c| {
+                    if c.rx.is_none() {
+                        c.send(Action::Mode(value.clone()))
+                    }
+                },
+            )
+        }));
+    div()
+        .flex()
+        .flex_col()
+        .min_h_0()
+        .flex_1()
+        .px_2()
+        .text_xs()
+        .child(bar)
+        .when(c.error, |v| v.child("本機 API 請求失敗"))
+        .child(
+            div()
+                .id("clash-proxies")
+                .overflow_y_scroll()
+                .flex_1()
+                .min_h_0()
+                .child(div().py_1().text_color(rgb(0x60728b)).child(if g.selector {
+                    format!("Policy · 全域模式出口 {}", g.active)
+                } else {
+                    "目前出口 · 若需切換模式，請於設定啟用全域與直連切換".into()
+                }))
+                .children(rows.into_iter().enumerate().map(|(i, (name, kind))| {
+                    let elapsed = match c.delays.get(&name) {
+                        Some(Some(ms)) => format!("{ms} ms"),
+                        Some(None) => "失敗".into(),
+                        None => "—".into(),
+                    };
+                    let dest = name.clone();
+                    let active = g.active == name;
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .py_1()
+                        .border_b_1()
+                        .border_color(rgb(0xe2e9f4))
+                        .child(div().flex_1().truncate().child(format!("{name} · {kind}")))
+                        .child(elapsed)
+                        .when(!busy, |v| {
+                            v.child(
+                                div()
+                                    .id(("proxy-delay", i))
+                                    .text_color(rgb(0x1464ea))
+                                    .cursor_pointer()
+                                    .child("測試")
+                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                        p.clash.send(Action::Delay(vec![dest.clone()]));
+                                        cx.notify()
+                                    })),
+                            )
+                        })
+                        .when(g.selector, |v| {
+                            v.child(
+                                div()
+                                    .id(("proxy-select", i))
+                                    .text_color(rgb(if active { 0x059669 } else { 0x1464ea }))
+                                    .cursor_pointer()
+                                    .child(if active { "已選" } else { "選用" })
+                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                        if p.clash.rx.is_none() {
+                                            p.clash.send(Action::Select(name.clone()));
+                                            cx.notify()
+                                        }
+                                    })),
+                            )
+                        })
+                })),
+        )
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -382,6 +674,23 @@ mod tests {
         assert_eq!(out[0].host, "127.0.0.1:443");
         assert_eq!(out[0].chain, "proxy › group");
         assert_eq!(encode("a/b?"), "a%2Fb%3F");
+    }
+    #[test]
+    fn selector_preserves_routes() {
+        use serde_json::json;
+        let mut config = json!({"outbounds":[{"tag":"proxy"}],"route":{"rules":[{"action":"hijack-dns"},{"action":"reject"}]},"experimental":{"cache_file":{"enabled":true}}});
+        modes(&mut config).unwrap();
+        assert_eq!(config["route"]["rules"][0]["action"], "hijack-dns");
+        assert_eq!(config["route"]["rules"][1]["clash_mode"], "Global");
+        assert_eq!(config["route"]["rules"][3]["action"], "reject");
+        assert_eq!(config["experimental"]["clash_api"]["default_mode"], "Rule");
+        assert!(config["experimental"]["cache_file"].is_null());
+        let data = json!({"proxies":{"Policy":{"type":"Selector","now":"proxy","all":["proxy","direct"]},"proxy":{"type":"Trojan"},"direct":{"type":"Direct"},"GLOBAL":{"type":"Fallback"}}});
+        let modes = json!({"mode":"Rule","mode-list":["Rule","Global","Direct"]});
+        let proxies = proxies(&data, &modes).unwrap();
+        assert_eq!(proxies.active, "proxy");
+        assert_eq!(proxies.details.len(), 2);
+        assert_eq!(proxies.modes.len(), 3);
     }
     #[test]
     fn close_by_id() {

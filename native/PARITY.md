@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 10 | 2 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 37 | 78 | 28 | 143 |
-| 設定與操作 | 83 | 158 | 141 | 382 |
+| 選單 | 37 | 82 | 24 | 143 |
+| 設定與操作 | 83 | 163 | 136 | 382 |
 
 ## 快捷鍵
 
@@ -143,10 +143,10 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuProxiesReload](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L62) | 重新整理 | 待做 | — |
-| [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72) | 延遲測試 | 待做 | — |
-| [menuProxyDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L146) | 延遲測試 | 待做 | — |
-| [menuProxiesSelectActivity](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L147) | 設為活動節點 · Enter | 待做 | — |
+| [menuProxiesReload](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L62) | 重新整理 | 部分 | [clash](src/desktop/clash.rs) · 透過 sing-box 本機 API 重新載入、測試出口或選用全域出口，尚未整合全部群組 |
+| [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72) | 延遲測試 | 部分 | [clash](src/desktop/clash.rs) · 透過 sing-box 本機 API 重新載入、測試出口或選用全域出口，尚未整合全部群組 |
+| [menuProxyDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L146) | 延遲測試 | 部分 | [clash](src/desktop/clash.rs) · 透過 sing-box 本機 API 重新載入、測試出口或選用全域出口，尚未整合全部群組 |
+| [menuProxiesSelectActivity](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L147) | 設為活動節點 · Enter | 部分 | [clash](src/desktop/clash.rs) · 透過 sing-box 本機 API 重新載入、測試出口或選用全域出口，尚未整合全部群組 |
 
 ### [MainWindow.xaml](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml)
 
@@ -487,11 +487,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbRulemode](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L35) | RuleModeSelected | 待做 | — |
-| [cmbSorting](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L52) | SortingSelected | 待做 | — |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L87) | AutoRefresh | 待做 | — |
-| [lstProxyGroups](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L93) | SelectedGroup | 待做 | — |
-| [lstProxyDetails](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L137) | SelectedDetail | 待做 | — |
+| [cmbRulemode](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L35) | RuleModeSelected | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
+| [cmbSorting](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L52) | SortingSelected | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L87) | AutoRefresh | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
+| [lstProxyGroups](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L93) | SelectedGroup | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
+| [lstProxyDetails](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L137) | SelectedDetail | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
 
 ### [DNSSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml)
 

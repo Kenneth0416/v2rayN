@@ -300,7 +300,7 @@ impl Panel {
                 }
             }
         };
-        if self.tab == 2 && self.options.traffic.endpoint().is_some() {
+        if matches!(self.tab, 1 | 2) && self.options.traffic.endpoint().is_some() {
             return card().child(tabs).child(clash::render(self, cx));
         }
         if self.tab == 0 {

@@ -60,6 +60,7 @@ const PING: [&str; 4] = [
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct Settings {
+    modes: bool,
     stats: bool,
     speed: bool,
     logs: bool,
@@ -100,6 +101,7 @@ pub(super) struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            modes: false,
             stats: false,
             speed: true,
             logs: false,
@@ -493,6 +495,7 @@ fn change(p: &mut Panel, id: &str) {
         "down" => d.down = (d.down + 1) % RATES.len(),
         "icmp" => d.icmp = (d.icmp + 1) % ICMP.len(),
         "exclude" => d.exclude_private = !d.exclude_private,
+        "modes" => d.modes = !d.modes,
         "stats" => d.stats = !d.stats,
         "speed" => d.speed = !d.speed,
         "logs" => d.logs = !d.logs,
@@ -651,6 +654,11 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             "sing-box 工作階段統計（啟用本機認證 API）",
             on(d.stats),
         ),
+        (
+            "modes",
+            "允許全域與直連切換（需統計，停用快取）",
+            on(d.modes),
+        ),
         ("speed", "顯示即時速率（需啟用統計）", on(d.speed)),
         (
             "logs",
@@ -807,6 +815,14 @@ impl Traffic {
             .map_err(|_| "無法配置本機統計連接埠")?;
         let secret = uuid::Uuid::new_v4().to_string();
         cfg["experimental"]["clash_api"] = serde_json::json!({"external_controller":addr.to_string(),"secret":secret,"access_control_allow_origin":["http://127.0.0.1"]});
+        if let Some(out) = cfg["outbounds"].as_array_mut().and_then(|o| o.first_mut())
+            && out["tag"].is_null()
+        {
+            out["tag"] = serde_json::json!("proxy")
+        }
+        if s.modes {
+            clash::modes(cfg)?;
+        }
         self.endpoint = Some(clash::Endpoint::new(addr, secret.clone()));
         self.pending = Some((addr, secret, s.speed));
         Ok(())
