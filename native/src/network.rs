@@ -6,7 +6,7 @@ use std::net::IpAddr;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub fn sample() -> Value {
-    json!({"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
+    json!({"domain_strategy":"IPIfNonMatch","resolve_strategy":"prefer_ipv4","dns":"1.1.1.1","dns_tcp":true,"dns_strategy":"ipv4","hosts":"127.0.0.1 localhost.test","direct":["example.org"],"block":["ads.example.org"],"tun":false,"http_port":17809,"rules":[{"domain":["domain:bad.invalid","full:other.invalid"],"ip":["192.0.2.1"],"protocol":["http","tls"],"inboundTag":["socks"],"outboundTag":"block"},{"port":"80,443,9000-9010","network":"tcp","outboundTag":"proxy"},{"ip":["127.0.0.1","192.0.2.0/24"],"outboundTag":"direct"}],"final":"block"})
 }
 
 fn domains(list: Option<&Value>) -> Result<Vec<String>> {
@@ -118,6 +118,13 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             }
         }
     }
+    let matches = translated
+        .iter()
+        .flat_map(|v| std::iter::once(v).chain(v["rules"].as_array().into_iter().flatten()))
+        .collect::<Vec<_>>();
+    let sniff = matches.iter().any(|v| v.get("protocol").is_some());
+    let inbound_key = if xray { "inboundTag" } else { "inbound" };
+    let filter_inbound = matches.iter().any(|v| v.get(inbound_key).is_some());
     let uses = |tag: &str| {
         final_tag == tag
             || translated
@@ -147,6 +154,29 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
     }
     if tun {
         inbound.push(json!({"type":"tun","address":["172.19.0.1/30","fdfe:dcba:9876::1/126"],"auto_route":true,"strict_route":true}));
+    }
+    if filter_inbound || (xray && sniff) {
+        for input in inbound.iter_mut() {
+            if filter_inbound {
+                let kind = input[if xray { "protocol" } else { "type" }]
+                    .as_str()
+                    .ok_or("無法辨識入站標籤")?;
+                input["tag"] = json!(kind)
+            }
+            if xray && sniff {
+                input["sniffing"] =
+                    json!({"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true})
+            }
+        }
+        for name in matches
+            .iter()
+            .filter_map(|v| v[inbound_key].as_array())
+            .flatten()
+        {
+            if !inbound.iter().any(|v| &v["tag"] == name) {
+                return Err("所選入站尚未啟用");
+            }
+        }
     }
     if !translated.is_empty()
         || final_tag != "proxy"
@@ -210,6 +240,8 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             if tun {
                 route["auto_detect_interface"] = json!(true);
                 rules.push(json!({"port":53,"action":"hijack-dns"}));
+            }
+            if tun || sniff {
                 rules.push(json!({"action":"sniff"}));
             }
             let mut resolve = json!({"action":"resolve"});
@@ -224,7 +256,12 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 retry.extend(
                     translated
                         .iter()
-                        .filter(|v| v.get("ip_cidr").is_some())
+                        .filter(|v| {
+                            v.get("ip_cidr").is_some()
+                                || v["rules"]
+                                    .as_array()
+                                    .is_some_and(|a| a.iter().any(|v| v.get("ip_cidr").is_some()))
+                        })
                         .cloned(),
                 );
             }
@@ -259,7 +296,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
 mod tests {
     use super::*;
     fn cfg() -> Value {
-        json!({"inbounds":[{"port":17808}],"outbounds":[{"tag":"old"}]})
+        json!({"inbounds":[{"port":17808,"protocol":"socks","type":"socks"}],"outbounds":[{"tag":"old"}]})
     }
     #[test]
     fn network_default_is_inert_and_errors_atomic() {
@@ -290,7 +327,8 @@ mod tests {
             if xray {
                 assert_eq!(c["routing"]["rules"][0]["outboundTag"], "block")
             } else {
-                assert_eq!(c["route"]["rules"][0]["action"], "reject")
+                assert_eq!(c["route"]["rules"][0]["action"], "sniff");
+                assert_eq!(c["route"]["rules"][1]["action"], "reject")
             }
         }
     }
@@ -323,6 +361,9 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
                 | "id"
                 | "enabled"
                 | "ruleType"
+                | "process"
+                | "inboundTag"
+                | "protocol"
                 | "outboundTag"
                 | "domain"
                 | "ip"
@@ -355,7 +396,7 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
             continue;
         }
         let mut out = Vec::<String>::new();
-        let mut target = "";
+        let target = if x { "ip" } else { "ip_cidr" };
         for v in arr {
             let val = v.as_str().ok_or("條件須為字串")?;
             if key == "ip" {
@@ -365,7 +406,7 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
                 if val.contains('/') && m.parse::<u8>().ok().is_none_or(|n| n > size) {
                     return Err("無效 CIDR");
                 }
-                target = if x { "ip" } else { "ip_cidr" };
+
                 out.push(if !x && m.is_empty() {
                     format!("{s}/{size}")
                 } else {
@@ -382,18 +423,75 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
                 if d.is_empty() || d.contains(':') || d.chars().any(char::is_whitespace) {
                     return Err("無效網域條件");
                 }
-                if !x && !target.is_empty() && target != t {
-                    return Err("sing-box 需將不同類型網域條件分成多條規則");
-                }
-                target = if x { "domain" } else { t };
-                out.push(if x && prefix != "keyword" {
-                    val.into()
-                } else {
-                    d.into()
-                });
+                let field = if x { "domain" } else { t };
+                let entry = r
+                    .as_object_mut()
+                    .unwrap()
+                    .entry(field)
+                    .or_insert_with(|| json!([]));
+                entry
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!(if x && prefix != "keyword" { val } else { d }));
             }
         }
-        r[target] = json!(out)
+        if !out.is_empty() {
+            r[target] = json!(out)
+        }
+    }
+    for key in ["process", "inboundTag", "protocol"] {
+        if item[key].is_null() {
+            continue;
+        }
+        let items = item[key].as_array().ok_or("條件須為陣列")?;
+        if items.is_empty() {
+            continue;
+        }
+        if items.len() > 4096 {
+            return Err("條件過多");
+        }
+        let field = match key {
+            "process" if x => return Err("目前程序規則僅支援 sing-box"),
+            "process" => "process_name",
+            "inboundTag" if !x => "inbound",
+            _ => key,
+        };
+        for v in items {
+            let name = v.as_str().ok_or("規則條件須為文字")?;
+            let valid = match key {
+                "process" => {
+                    !name.trim().is_empty()
+                        && name.len() <= 255
+                        && !name.chars().any(|c| {
+                            c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | ',')
+                        })
+                }
+                "inboundTag" => matches!(name, "socks" | "http" | "tun"),
+                _ => matches!(name, "tls" | "http" | "quic" | "bittorrent"),
+            };
+            if !valid {
+                return Err("無效的程序名稱、入站標籤或協定");
+            }
+        }
+        r[field] = json!(items)
+    }
+    let mut conditions = None;
+    // A sing-box default rule ORs destination domains and IPs. Upstream
+    // requires both when these occur together, so isolate the IP condition.
+    if !x
+        && r.get("ip_cidr").is_some()
+        && ["domain", "domain_suffix", "domain_keyword"]
+            .iter()
+            .any(|k| r.get(*k).is_some())
+    {
+        let ip = r.as_object_mut().unwrap().remove("ip_cidr").unwrap();
+        let mut names = json!({});
+        for k in ["domain", "domain_suffix", "domain_keyword"] {
+            if let Some(v) = r.as_object_mut().unwrap().remove(k) {
+                names[k] = v
+            }
+        }
+        conditions = Some(vec![names, json!({"ip_cidr":ip})]);
     }
     for key in ["network", "port"] {
         if item[key].is_null() || item[key] == "" {
@@ -434,6 +532,12 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
                 }
             }
         }
+    }
+    if let Some(mut conditions) = conditions {
+        if !r.as_object().unwrap().is_empty() {
+            conditions.push(r)
+        }
+        r = json!({"type":"logical","mode":"and","rules":conditions})
     }
     if r.as_object().unwrap().is_empty() {
         return Err("規則須有條件");
@@ -591,21 +695,38 @@ fn dns_policy() {
 #[test]
 fn resolve_order() {
     let mut options = sample();
-    let cfg = || json!({"inbounds":[],"outbounds":[{}]});
+    let cfg = || json!({"inbounds":[{"protocol":"socks","type":"socks"}],"outbounds":[{}]});
     let mut sb = cfg();
     apply(&mut sb, false, &options).unwrap();
     let rules = sb["route"]["rules"].as_array().unwrap();
     let idx = rules.iter().position(|r| r["action"] == "resolve").unwrap();
     assert_eq!(rules[idx]["strategy"], "prefer_ipv4");
-    assert_eq!(rules[idx + 1], rules[2]);
-    assert_eq!(rules[idx + 2]["action"], "reject");
+    assert_eq!(rules[idx + 1], rules[1]);
+    assert_eq!(rules[idx + 2], rules[3]);
+    assert_eq!(rules[idx + 3]["action"], "reject");
     options["domain_strategy"] = json!("IPOnDemand");
     let mut sb = cfg();
     apply(&mut sb, false, &options).unwrap();
-    assert_eq!(sb["route"]["rules"][0]["action"], "resolve");
+    assert_eq!(sb["route"]["rules"][1]["action"], "resolve");
     let mut x = cfg();
     apply(&mut x, true, &options).unwrap();
     assert_eq!(x["routing"]["domainStrategy"], "IPOnDemand");
     options["resolve_strategy"] = json!("unknown");
     assert!(apply(&mut cfg(), false, &options).is_err());
+}
+
+#[test]
+fn matcher_types() {
+    let rule = json!({"domain":["full:a.test","domain:b.test","keyword:abc"],"ip":["127.0.0.1"],"process":["Browser App.exe"],"outboundTag":"block"});
+    assert!(convert(&rule, true).is_err());
+    let got = convert(&rule, false).unwrap().unwrap();
+    assert_eq!(got["mode"], "and");
+    assert_eq!(got["rules"][0]["domain_keyword"][0], "abc");
+    assert_eq!(got["rules"][1]["ip_cidr"][0], "127.0.0.1/32");
+    assert_eq!(got["rules"][2]["process_name"][0], "Browser App.exe");
+    for k in ["protocol", "inboundTag", "process"] {
+        let mut invalid = rule.clone();
+        invalid[k] = json!(["*"]);
+        assert!(convert(&invalid, false).is_err());
+    }
 }

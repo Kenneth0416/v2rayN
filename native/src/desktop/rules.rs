@@ -57,8 +57,9 @@ fn validate(v: &Value) -> Result<()> {
         return Err("需要 JSON 規則物件");
     }
     active["enabled"] = json!(true);
-    for x in [false, true] {
-        crate::network::convert(&active, x)?;
+    crate::network::convert(&active, false)?;
+    if active["process"].as_array().is_none_or(Vec::is_empty) {
+        crate::network::convert(&active, true)?;
     }
     Ok(())
 }
@@ -118,9 +119,17 @@ impl Rules {
     }
     fn commit(&mut self) -> Result<()> {
         let mut v = self.editing.clone().ok_or("請先編輯")?;
-        for k in ["domain", "ip"] {
+        for k in ["domain", "ip", "process"] {
             let value = self.text(k);
-            let mut items = split(&value);
+            let mut items = if k == "process" {
+                value
+                    .split([',', '\n'])
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            } else {
+                split(&value)
+            };
             if self.autosort {
                 items.sort_unstable();
                 items.dedup();
@@ -184,6 +193,23 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
     let s = &mut p.rules;
     match k {
         k if k.starts_with("sets") => library::action(p, k)?,
+        "http" | "tls" | "quic" | "bittorrent" | "in-socks" | "in-http" | "in-tun" => {
+            let (key, val) = if let Some(tag) = k.strip_prefix("in-") {
+                ("inboundTag", tag)
+            } else {
+                ("protocol", k)
+            };
+            let rule = s.editing.as_mut().ok_or("請先新增規則")?;
+            if rule[key].is_null() {
+                rule[key] = json!([])
+            }
+            let arr = rule[key].as_array_mut().ok_or("無效的規則欄位")?;
+            if let Some(i) = arr.iter().position(|v| v == val) {
+                arr.remove(i);
+            } else {
+                arr.push(json!(val))
+            }
+        }
         "autosort" => s.autosort = !s.autosort,
         "domain-mode" => {
             s.domain_strategy = match s.domain_strategy.as_str() {
@@ -467,11 +493,76 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
         .flex_col()
         .gap_3();
     if let Some(v) = &s.editing {
-        return view.child("編輯路由條件").child(row().child(button(cx,"enabled",if v["enabled"]==false{"已停用"}else{"已啟用"},v["enabled"]!=false)).child(button(cx,"target",format!("出口  {}",v["outboundTag"]),false)).child(button(cx,"net",format!("網路  {}",v["network"].as_str().filter(|n|!n.is_empty()).unwrap_or("全部")),false)))
- .child(field("remarks","備註")).child(field("domain","網域")).child(field("ip","IP / CIDR")).child(field("port","連接埠"))
- .child("網域：domain:example.org、full:example.org 或 keyword:example。相同類型以逗號分隔。")
- .child("連接埠：80,443,8000-8010。Delete 清空欄位，Ctrl+V 貼上。")
- .child(row().child(button(cx,"autosort","條件排序去重",s.autosort)).child(button(cx,"commit","儲存至草稿",true)).child(b("close","取消")));
+        let chosen = |key: &str, name: &str| {
+            v[key]
+                .as_array()
+                .is_some_and(|arr| arr.iter().any(|v| v == name))
+        };
+        let controls = row()
+            .child(button(
+                cx,
+                "enabled",
+                if v["enabled"] == false {
+                    "已停用"
+                } else {
+                    "已啟用"
+                },
+                v["enabled"] != false,
+            ))
+            .child(button(
+                cx,
+                "target",
+                format!("出口  {}", v["outboundTag"]),
+                false,
+            ))
+            .child(button(
+                cx,
+                "net",
+                format!(
+                    "網路  {}",
+                    v["network"]
+                        .as_str()
+                        .filter(|n| !n.is_empty())
+                        .unwrap_or("全部")
+                ),
+                false,
+            ))
+            .child(field("port", "連接埠").flex_1());
+        let proto = row().child("協定 · 啟用嗅探").children(
+            ["http", "tls", "quic", "bittorrent"]
+                .into_iter()
+                .map(|name| button(cx, name, name, chosen("protocol", name))),
+        );
+        let inbound = row().child("入站").children(
+            [
+                ("in-http", "http"),
+                ("in-socks", "socks"),
+                ("in-tun", "tun"),
+            ]
+            .into_iter()
+            .map(|(key, name)| button(cx, key, name, chosen("inboundTag", name))),
+        );
+        let form = div()
+            .id("rule-edit-fields")
+            .flex_1()
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(field("remarks", "備註"))
+            .child(controls)
+            .child(proto)
+            .child(inbound)
+            .child(field("domain", "網域"))
+            .child(field("ip", "IP / CIDR"))
+            .child(field("process", "程序名稱 · 僅 sing-box"))
+            .child("網域支援 domain:、full:、keyword:。連接埠範例 80,443,8000-8010。")
+            .child("用逗號分隔多個值，Delete 清空欄位，Ctrl+V 貼上。");
+        let footer = row()
+            .child(button(cx, "autosort", "條件排序去重", s.autosort))
+            .child(button(cx, "commit", "儲存至草稿", true))
+            .child(b("close", "取消"));
+        return view.child("編輯路由條件").child(form).child(footer);
     }
     let strategy_row = || {
         row()
@@ -599,12 +690,20 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .overflow_y_scroll()
             .flex_1()
             .children(s.rows.iter().enumerate().map(|(i, v)| {
-                let info = ["domain", "ip", "network", "port"]
-                    .iter()
-                    .filter(|&&k| !v[k].is_null() && v[k] != "" && v[k] != json!([]))
-                    .map(|&k| v[k].to_string())
-                    .collect::<Vec<_>>()
-                    .join("   ");
+                let info = [
+                    "domain",
+                    "ip",
+                    "network",
+                    "port",
+                    "protocol",
+                    "inboundTag",
+                    "process",
+                ]
+                .iter()
+                .filter(|&&k| !v[k].is_null() && v[k] != "" && v[k] != json!([]))
+                .map(|&k| v[k].to_string())
+                .collect::<Vec<_>>()
+                .join("   ");
                 row()
                     .id(i)
                     .cursor_pointer()
@@ -664,6 +763,6 @@ mod tests {
         assert_eq!(r.rows[0]["network"], "tcp");
         r.shift("b");
         assert_eq!(r.rows[2]["port"], "443");
-        assert!(import(r#"[{"outboundTag":"direct","process":["test"]}]"#).is_err())
+        assert!(import(r#"[{"outboundTag":"direct","process":["*.exe"]}]"#).is_err())
     }
 }

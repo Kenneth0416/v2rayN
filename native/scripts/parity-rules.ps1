@@ -15,3 +15,6 @@ Mark RoutingRuleSettingWindow 'txtRemarks txtSort' rules 'bundle-sort' '本機�
 Mark RoutingRuleDetailsWindow 'chkAutoSort' rules 'autosort' '儲存時排序與去除重複網域和 IP' $true
 Mark RoutingSettingWindow 'cmbdomainStrategy cmbdomainStrategy4Singbox' rules 'domain-mode' '可編輯本次策略，sing-box 主動解析須指定 DNS'
 Mark RoutingRuleSettingWindow 'cmbdomainStrategy cmbdomainStrategy4Singbox' rules 'resolve-mode' '具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS'
+Mark RoutingRuleDetailsWindow 'clbProtocol' rules 'bittorrent' '協定多選，自動啟用路由嗅探' $true
+Mark RoutingRuleDetailsWindow 'clbInboundTag' rules 'in-socks' '支援 SOCKS、HTTP、TUN 入站，未啟用時拒絕套用'
+Mark RoutingRuleDetailsWindow 'txtProcess' rules '程序名稱' '支援 sing-box 精確程序名稱'

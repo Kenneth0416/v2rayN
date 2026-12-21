@@ -13,7 +13,7 @@
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 34 | 68 | 41 | 143 |
-| 設定與操作 | 58 | 123 | 201 | 382 |
+| 設定與操作 | 59 | 125 | 198 | 382 |
 
 ## 快捷鍵
 
@@ -712,15 +712,15 @@
 | [cmbOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L97) | OutboundTag | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
 | [btnSelectProfile](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L113) | 選擇節點 | 待做 | — |
 | [txtPort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L132) | Port | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
-| [clbProtocol](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L156) | ListBox | 待做 | — |
-| [clbInboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L183) | ListBox | 待做 | — |
+| [clbProtocol](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L156) | ListBox | 已接上 | [rules](src/desktop/rules.rs) · 協定多選，自動啟用路由嗅探 |
+| [clbInboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L183) | ListBox | 部分 | [rules](src/desktop/rules.rs) · 支援 SOCKS、HTTP、TUN 入站，未啟用時拒絕套用 |
 | [cmbNetwork](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L206) | Network | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [chkAutoSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L234) | AutoSort | 已接上 | [rules](src/desktop/rules.rs) · 儲存時排序與去除重複網域和 IP |
 | [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L238) | 確定 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L244) | 取消 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [txtDomain](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L265) | Domain | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
 | [txtIP](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L277) | IP | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
-| [txtProcess](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L289) | Process | 待做 | — |
+| [txtProcess](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L289) | Process | 部分 | [rules](src/desktop/rules.rs) · 支援 sing-box 精確程序名稱 |
 
 ### [RoutingRuleSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml)
 
