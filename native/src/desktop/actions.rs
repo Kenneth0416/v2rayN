@@ -269,6 +269,9 @@ impl Panel {
                 self.templates.draft = self.templates.active.clone();
                 self.page = "templates"
             }
+            "updates" => self.page = "updates",
+            #[cfg(windows)]
+            "hide" if self._tray.is_some() => cx.hide(),
             "remember" => self.remember(),
             "previous" => self.resume(true),
             "open" => self.open(),

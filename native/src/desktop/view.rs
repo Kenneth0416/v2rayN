@@ -373,6 +373,7 @@ impl Panel {
                 .child(match self.page {
                     "feeds" => "訂閱管理",
                     "templates" => "完整配置範本",
+                    "updates" => "檢查更新",
                     "network" => "網路設定",
                     "options" => "參數設定",
                     "pick" => "選擇節點或目標分組",
@@ -384,11 +385,17 @@ impl Panel {
         );
         match self.page {
             "templates" => view = view.child(templates::render(self, cx)),
+            "updates" => view = view.child(updates::render(self, cx)),
             "options" => view = view.child(options::render(self, cx)),
             "pick" => view = view.child(picker::render(self, cx)),
             "builder" => view = view.child(group::render(self, cx)),
             "rules" => view = view.child(rules::render(self, cx)),
             "help" => {
+                view = view.child(
+                    row()
+                        .child(btn("updates", "檢查更新與核心網站", false, cx))
+                        .child(btn("hide", "隱藏主視窗", false, cx)),
+                );
                 view = view.child(div().id("keys").overflow_y_scroll().flex_1().children(
                     actions::KEYS.iter().map(|(key, text, _)| {
                         row()

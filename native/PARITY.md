@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 38 | 90 | 15 | 143 |
-| 設定與操作 | 86 | 246 | 50 | 382 |
+| 選單 | 38 | 91 | 14 | 143 |
+| 設定與操作 | 86 | 251 | 45 | 382 |
 
 ## 快捷鍵
 
@@ -195,10 +195,10 @@
 | [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 部分 | [actions](src/desktop/actions.rs) · 只含 Windows 加密節點清單 |
 | [menuOpenTheFileLocation](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L246) | 打開儲存所在的位置 | 已接上 | [actions](src/desktop/actions.rs) · 開啟程式目錄 |
 | [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 部分 | [actions](src/desktop/actions.rs) · 快捷鍵說明 |
-| [menuCheckUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L267) | 檢查更新 | 部分 | [更新腳本](scripts/update-core.ps1) · 可檢查核心版本，未接入 GUI |
+| [menuCheckUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L267) | 檢查更新 | 部分 | [updates](src/desktop/updates.rs) · 讀取鎖定清單，查詢原版及核心發行記錄，開啟 GitHub |
 | [menuReload](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L273) | 重啟服務 | 已接上 | [actions](src/desktop/actions.rs) · 重新啟動核心 |
 | [menuPromotion](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L290) | 推廣 | 待做 | — |
-| [menuClose](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L307) | 關閉 | 待做 | — |
+| [menuClose](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L307) | 關閉 | 部分 | [actions](src/desktop/actions.rs) · 有系統匣時隱藏 |
 
 ### [MainWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs)
 
@@ -466,12 +466,12 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [togEnableUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L32) | EnableUpdateViaProxy | 待做 | — |
-| [btnCheckOnly](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L37) | 僅檢查 | 部分 | [版本檢查](compatibility.ps1) · 命令列檢查 |
+| [togEnableUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L32) | EnableUpdateViaProxy | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
+| [btnCheckOnly](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L37) | 僅檢查 | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
 | [btnCheckUpdate](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L44) | 檢查並更新 | 部分 | [更新腳本](scripts/update-core.ps1) · 限兩個核心 |
-| [lstCheckUpdates](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L54) | CheckUpdateModels | 待做 | — |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L80) | ToggleButton | 待做 | — |
-| [IsCheckPreRelease](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L92) | ToggleButton | 待做 | — |
+| [lstCheckUpdates](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L54) | CheckUpdateModels | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L80) | ToggleButton | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
+| [IsCheckPreRelease](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L92) | ToggleButton | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
 
 ### [ClashConnectionsView.xaml](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml)
 
@@ -568,7 +568,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnNewUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L331) | 有更新 | 待做 | — |
+| [btnNewUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L331) | 有更新 | 部分 | [updates](src/desktop/updates.rs) · 讀取鎖定清單，查詢原版及核心發行記錄，開啟 GitHub |
 
 ### [MsgView.xaml](../v2rayN/v2rayN.Windows/Views/MsgView.xaml)
 

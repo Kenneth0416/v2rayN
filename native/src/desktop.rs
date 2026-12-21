@@ -15,6 +15,7 @@ mod templates;
 mod tools;
 #[cfg(windows)]
 mod tray;
+mod updates;
 mod view;
 mod workspace;
 use crate::{Engine, Profile, engine::Session, profile};
@@ -40,6 +41,7 @@ struct Panel {
     picker: picker::Picker,
     builder: group::Group,
     templates: templates::Templates,
+    updates: updates::Updates,
     tools: tools::Tools,
     focus: gpui::FocusHandle,
     marked: std::collections::BTreeSet<usize>,
@@ -118,6 +120,9 @@ impl Panel {
     }
     fn poll(&mut self, cx: &mut Context<Self>) {
         self.service_poll(cx);
+        if updates::poll(self) {
+            cx.notify()
+        }
         if logs::poll(self) {
             cx.notify()
         }
@@ -347,6 +352,7 @@ pub fn run() {
                         picker: Default::default(),
                         builder: Default::default(),
                         templates: Default::default(),
+                        updates: Default::default(),
                         tools: tools::Tools::default(),
                         rules: Default::default(),
                         options: Default::default(),
