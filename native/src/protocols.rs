@@ -1,3 +1,4 @@
+pub mod certificates;
 mod extended;
 pub use extended::header_json;
 mod transport;
@@ -286,6 +287,12 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     if matches!(p.kind, 1 | 5) && uuid::Uuid::parse_str(&p.password).is_err() {
         return Err("無效 UUID");
     }
+    let custom_tls = ["cert", "pin", "verify", "ech"]
+        .iter()
+        .any(|k| !get(k).is_empty());
+    if custom_tls && (!xray || !matches!(p.kind, 1 | 5 | 6) || p.security != "tls") {
+        return Err("自訂憑證、ECH 需要 Xray TLS");
+    }
     if p.kind == 10 {
         return extended::http(p, xray);
     }
@@ -458,6 +465,9 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         }
         if !get("alpn").is_empty() {
             security["alpn"] = json!(get("alpn").split(',').collect::<Vec<_>>())
+        }
+        if custom_tls {
+            certificates::configure(p, &mut security)?;
         }
         if reality {
             let key = get("pbk");

@@ -4,7 +4,7 @@ pub fn xray_only(p: &Profile) -> bool {
         || p.extra["encryption"]
             .as_str()
             .is_some_and(|s| !matches!(s, "" | "none"))
-        || ["spx", "pqv", "fm"]
+        || ["spx", "pqv", "fm", "cert", "pin", "verify", "ech"]
             .iter()
             .any(|k| p.extra[*k].as_str().is_some_and(|s| !s.is_empty()))
         || matches!(p.network.as_str(), "xhttp" | "kcp" | "xdrive")
@@ -238,6 +238,9 @@ pub fn advanced_samples() -> Vec<(Profile, bool)> {
     extra.network = "xhttp".into();
     extra.extra = json!({"extra":r#"{"xPaddingBytes":"100-300"}"#,"fm":r#"{"tcp":[]}"#});
     rows.push((extra, true));
+    let mut cert = Profile::demo(5);
+    cert.extra = json!({"verify":"example.invalid","pin":"ab".repeat(32),"ech":"https://example.invalid/dns-query"});
+    rows.push((cert, true));
     rows.extend(super::extended::samples());
     rows
 }
@@ -248,7 +251,8 @@ fn transport_roundtrip() {
         if xray_only(&p) {
             assert!(super::outbound(&p, false).is_err());
         }
-        if matches!(p.kind, 10 | 14)
+        if p.extra["pin"].is_string()
+            || matches!(p.kind, 10 | 14)
             || p.extra["mux"] == "1"
             || p.extra["fm"].is_string()
             || p.extra["extra"].is_string()

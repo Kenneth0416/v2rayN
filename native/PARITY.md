@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 10 | 2 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 37 | 82 | 24 | 143 |
-| 設定與操作 | 83 | 163 | 136 | 382 |
+| 設定與操作 | 83 | 169 | 130 | 382 |
 
 ## 快捷鍵
 
@@ -439,12 +439,12 @@
 | [cmbFingerprint](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1772) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbAlpn](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1788) | SelectedSource.Alpn | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [togAllowInsecure](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1804) | AllowInsecure | 待做 | — |
-| [txtEchConfigList](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1818) | SelectedSource.EchConfigList | 待做 | — |
-| [txtVerifyPeerCertByName](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1834) | SelectedSource.VerifyPeerCertByName | 待做 | — |
-| [btnFetchCert](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1874) | 獲取憑證 | 待做 | — |
-| [btnFetchCertChain](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1879) | 獲取憑證鏈 | 待做 | — |
-| [txtCertSha256Pinning](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1894) | CertSha | 待做 | — |
-| [txtCert](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1907) | Cert | 待做 | — |
+| [txtEchConfigList](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1818) | SelectedSource.EchConfigList | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
+| [txtVerifyPeerCertByName](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1834) | SelectedSource.VerifyPeerCertByName | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
+| [btnFetchCert](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1874) | 獲取憑證 | 部分 | [editor](src/desktop/editor.rs) · 使用平台信任根驗證 TLS，載入葉憑證或伺服器傳送的鏈及指紋 |
+| [btnFetchCertChain](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1879) | 獲取憑證鏈 | 部分 | [editor](src/desktop/editor.rs) · 使用平台信任根驗證 TLS，載入葉憑證或伺服器傳送的鏈及指紋 |
+| [txtCertSha256Pinning](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1894) | CertSha | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
+| [txtCert](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1907) | Cert | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
 | [txtSNI2](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1946) | SelectedSource.Sni | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbFingerprint2](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1962) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1978) | SelectedSource.PublicKey | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |

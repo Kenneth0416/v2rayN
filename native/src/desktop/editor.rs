@@ -71,6 +71,10 @@ enum Field {
     Encryption,
     HttpHeaders,
     AlterId,
+    Ech,
+    Verify,
+    Pin,
+    Cert,
 }
 use Field::*;
 
@@ -84,6 +88,7 @@ pub struct Editor {
     warning: Option<&'static str>,
     blocked: bool,
     show_secret: bool,
+    fetch: Option<uuid::Uuid>,
 }
 impl Editor {
     pub fn new(p: Option<&Profile>) -> Self {
@@ -129,7 +134,13 @@ impl Editor {
             warning: None,
             blocked,
             show_secret: false,
+            fetch: None,
         };
+        if !editor.blocked
+            && let Some(cert) = editor.node.extra["cert"].as_str()
+        {
+            editor.node.extra["cert"] = json!(cert.lines().collect::<Vec<_>>().join("\\n"));
+        }
         editor.defaults();
         editor
     }
@@ -149,6 +160,7 @@ impl Editor {
         if self.node.kind == k || self.blocked {
             return;
         }
+        self.fetch = None;
         self.node.kind = k;
         self.node.security = if matches!(k, 1 | 5 | 6 | 7 | 8 | 11 | 12 | 14) {
             "tls"
@@ -273,6 +285,14 @@ impl Editor {
             if !matches!(n.kind, 7 | 8 | 12 | 14) {
                 list.push((Fp, "指紋", "例如 chrome"))
             }
+            if n.security == "tls" && matches!(n.kind, 1 | 5 | 6) {
+                list.extend([
+                    (Ech, "ECH 設定 · Xray", "ECHConfigList 或 HTTPS DNS"),
+                    (Verify, "驗證憑證名稱", "選填，預設使用 SNI"),
+                    (Pin, "SHA-256 指紋", "十六進位，填寫 PEM 時以 PEM 為準"),
+                    (Cert, "PEM 憑證或憑證鏈", "貼上 PEM，會取代系統信任根"),
+                ])
+            }
             if n.security == "reality" {
                 list.extend([
                     (Public, "Reality 公鑰", "Base64URL"),
@@ -371,6 +391,7 @@ impl Editor {
         self.warning = None;
     }
     fn edit(&mut self, k: &str, input: &str) {
+        self.fetch = None;
         let mut text = self.value(self.focus).to_owned();
         let mut i = self.cursor;
         let prev = text[..i].char_indices().next_back().map_or(0, |p| p.0);
@@ -394,9 +415,10 @@ impl Editor {
                     return;
                 }
                 if input.chars().any(char::is_control)
-                    || input.len() + if self.selected { 0 } else { text.len() } > 4096
+                    || input.len() + if self.selected { 0 } else { text.len() }
+                        > if self.focus == Cert { 131072 } else { 4096 }
                 {
-                    self.warning = Some("請輸入單行內容，最多 4096 位元組");
+                    self.warning = Some("請輸入單行內容，最多 4096 位元組，憑證限 128 KiB");
                     return;
                 }
                 if self.selected {
@@ -494,6 +516,10 @@ impl Editor {
                 "fm",
                 "aid",
                 "httpHeaders",
+                "ech",
+                "verify",
+                "pin",
+                "cert",
                 "encryption",
                 "masquePath",
                 "masqueHeaders",
@@ -586,9 +612,61 @@ impl Field {
             Encryption => "encryption",
             HttpHeaders => "httpHeaders",
             AlterId => "aid",
+            Ech => "ech",
+            Verify => "verify",
+            Pin => "pin",
+            Cert => "cert",
             _ => unreachable!(),
         }
     }
+}
+fn fetch(panel: &mut Panel, chain: bool, cx: &mut Context<Panel>) {
+    let Some(ed) = panel.editor.as_mut() else {
+        return;
+    };
+    if ed.fetch.is_some() {
+        return;
+    }
+    let host = ed.node.host.trim().trim_matches(['[', ']']).to_owned();
+    let sni = ed.node.sni.trim().to_owned();
+    let Some(port) = ed
+        .port
+        .trim()
+        .parse::<u16>()
+        .ok()
+        .filter(|p| *p != 0 && !host.is_empty())
+    else {
+        ed.warning = Some("請先填入伺服器及連接埠");
+        cx.notify();
+        return;
+    };
+    let id = uuid::Uuid::new_v4();
+    ed.fetch = Some(id);
+    ed.warning = Some("正在驗證伺服器憑證…");
+    cx.notify();
+    cx.spawn(async move |this, cx| {
+        let result = cx
+            .background_executor()
+            .spawn(async move { crate::protocols::certificates::fetch(&host, port, &sni, chain) })
+            .await;
+        let _ = this.update(cx, move |s, cx| {
+            let Some(ed) = s.editor.as_mut().filter(|e| e.fetch == Some(id)) else {
+                return;
+            };
+            ed.fetch = None;
+            match result {
+                Ok((cert, pin)) => {
+                    ed.node.extra["cert"] = json!(cert);
+                    ed.node.extra["pin"] = json!(pin);
+                    ed.focus_on(Cert);
+                    ed.warning = Some("已載入憑證，儲存將以 PEM 取代系統信任根。")
+                }
+                Err(e) => ed.warning = Some(e),
+            }
+            cx.notify();
+        });
+    })
+    .detach();
 }
 fn save(panel: &mut Panel) {
     let Some(ed) = panel.editor.as_mut() else {
@@ -625,6 +703,8 @@ pub fn key(panel: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
                     serde_json::from_str::<Value>(&text)
                         .map(|v| v.to_string())
                         .unwrap_or(text)
+                } else if ed.focus == Cert {
+                    text.lines().collect::<Vec<_>>().join("\\n")
                 } else if ed.focus == MasqueHeaders && text.contains(['\n', '\r']) {
                     match crate::protocols::header_json(&text) {
                         Ok(value) => value,
@@ -847,6 +927,12 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             options = options.child(chip(label, n.security == name).on_click(cx.listener(
                 move |s, _, _, cx| {
                     if let Some(ed) = s.editor.as_mut() {
+                        ed.fetch = None;
+                        if name != "tls" {
+                            for k in ["verify", "pin", "cert", "ech"] {
+                                ed.node.extra[k] = Value::Null
+                            }
+                        }
                         ed.node.security = name.into();
                         if name != "reality" {
                             ed.node.extra["pbk"] = Value::Null;
@@ -865,6 +951,14 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                     }
                 },
             )))
+        }
+        if n.security == "tls" {
+            for (label, chain) in [("取得憑證", false), ("取得憑證鏈", true)] {
+                options = options.child(
+                    chip(label, false)
+                        .on_click(cx.listener(move |s, _, _, cx| fetch(s, chain, cx))),
+                )
+            }
         }
         if n.kind == 5 && n.network == "tcp" && n.security != "none" {
             let vision = n.extra["flow"] == "xtls-rprx-vision";

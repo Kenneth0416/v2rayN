@@ -81,6 +81,12 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         source.extra = json!({})
     }
     if p.kind != 4 {
+        if ["pin", "verify", "cert", "ech"]
+            .iter()
+            .any(|k| p.extra[*k].as_str().is_some_and(|s| !s.is_empty()))
+        {
+            return Err("此分享格式無法安全攜帶自訂憑證與 ECH");
+        }
         if p.extra["extra"].is_string() || p.extra["fm"].is_string() || p.network == "xdrive" {
             return Err("進階 JSON 和 Xdrive 只能從本機編輯，無法匯出");
         }
