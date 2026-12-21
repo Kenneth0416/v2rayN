@@ -309,12 +309,26 @@ pub fn run() {
                     })
                     .detach();
                     cx.spawn_in(window, async move |this, cx| {
+                        #[cfg(windows)]
+                        let mut initial = true;
                         loop {
                             cx.background_executor()
                                 .timer(Duration::from_millis(200))
                                 .await;
                             if this
                                 .update_in(cx, |s, _window, cx| {
+                                    #[cfg(windows)]
+                                    if initial {
+                                        initial = false;
+                                        if s.options.hide_startup()
+                                            && s._tray.is_some()
+                                            && !std::env::args().any(|v| {
+                                                matches!(v.as_str(), "--demo" | "--ui-smoke")
+                                            })
+                                        {
+                                            tray::hide(s)
+                                        }
+                                    }
                                     s.poll(cx);
                                     #[cfg(windows)]
                                     tray::poll(s, _window, cx);

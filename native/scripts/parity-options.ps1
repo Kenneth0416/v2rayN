@@ -28,3 +28,5 @@ Mark OptionSettingWindow 'togenableFragment togenableFinalFragment' 'options/fra
 Mark OptionSettingWindow 'cmbFragmentPackets txtFragmentLengths txtFragmentDelays txtFragmentMaxSplit' 'options/fragment' 'max_split' 'Xray 依原版提供封包選項、長度與延遲區間、最大分割次數並驗證輸入'
 Mark OptionSettingWindow 'cmbUdpTestTarget cmbIPAPIUrl' options 'fn udp_target' '提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務'
 Mark OptionSettingWindow 'tognotProxyLocalAddress cmbsystemProxyAdvancedProtocol txtsystemProxyExceptions' options 'fn proxy_args' 'Windows 系統代理支援四種協定組合、略過本機名稱及自訂例外，空白保留原例外，僅模擬驗證'
+Mark OptionSettingWindow 'togAutoRun' 'options/startup' 'fn transaction' 'Windows 登入時啟動，可在儲存設定時更新本人登錄值，僅 mock 驗證'
+Mark OptionSettingWindow 'togAutoHideStartup' options 'fn hide_startup' 'Windows 啟動時隱藏至系統匣，需系統匣可用'

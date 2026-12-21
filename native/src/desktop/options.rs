@@ -1,6 +1,8 @@
 use super::*;
 mod fragment;
 mod lan;
+#[cfg(windows)]
+mod startup;
 pub(super) mod usage;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -74,6 +76,11 @@ const PING: [&str; 4] = [
 pub(super) struct Settings {
     modes: bool,
     fragment: fragment::Fragment,
+    #[cfg(windows)]
+    #[serde(skip)]
+    autorun: bool,
+    #[cfg(windows)]
+    hide_startup: bool,
     protocol: usize,
     bypass: bool,
     exceptions: String,
@@ -126,6 +133,10 @@ impl Default for Settings {
         Self {
             modes: false,
             fragment: Default::default(),
+            #[cfg(windows)]
+            autorun: false,
+            #[cfg(windows)]
+            hide_startup: false,
             protocol: 0,
             bypass: false,
             exceptions: String::new(),
@@ -328,6 +339,18 @@ impl Default for Options {
         } else {
             path().as_deref().and_then(load).unwrap_or_default()
         };
+        #[cfg(windows)]
+        let saved = if matches!(
+            std::env::args().nth(1).as_deref(),
+            Some("--demo" | "--ui-smoke")
+        ) {
+            saved
+        } else {
+            Settings {
+                autorun: startup::state().unwrap_or_default(),
+                ..saved
+            }
+        };
         if saved.history {
             usage::load()
         }
@@ -364,6 +387,18 @@ impl Options {
             .ok()
             .flatten()
             .map(|(ip, port)| format!("LAN {ip}:{port}"))
+    }
+    #[cfg(windows)]
+    pub fn hide_startup(&self) -> bool {
+        self.saved.hide_startup
+    }
+    fn save(&self, file: &Path) -> Result<(), &'static str> {
+        #[cfg(windows)]
+        return startup::save(self.saved.autorun, self.draft.autorun, || {
+            persist(file, &self.draft)
+        });
+        #[cfg(not(windows))]
+        persist(file, &self.draft)
     }
     pub fn keep_older(&self) -> bool {
         self.saved.keep_older
@@ -664,6 +699,10 @@ fn change(p: &mut Panel, id: &'static str) {
         "fragment" => d.fragment.enabled = !d.fragment.enabled,
         "final-fragment" => d.fragment.final_enabled = !d.fragment.final_enabled,
         "packets" => d.fragment.packets = (d.fragment.packets + 1) % fragment::PACKETS.len(),
+        #[cfg(windows)]
+        "autorun" => d.autorun = !d.autorun,
+        #[cfg(windows)]
+        "hide-startup" => d.hide_startup = !d.hide_startup,
         "protocol" => d.protocol = (d.protocol + 1) % PROTOCOLS.len(),
         "bypass" => d.bypass = !d.bypass,
         "exceptions" | "lengths" | "delays" | "max-split" | "port" | "lan-ip" | "lan-port"
@@ -740,7 +779,7 @@ fn change(p: &mut Panel, id: &'static str) {
             o.draft.port = port;
             match path()
                 .ok_or("無法定位設定目錄")
-                .and_then(|file| persist(&file, &o.draft))
+                .and_then(|file| o.save(&file))
             {
                 Ok(()) => {
                     if !o.lan_draft.enabled {
@@ -825,6 +864,14 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
     let lan = &o.lan_draft;
     let mut fields = vec![
         ("port", "本機 SOCKS5 連接埠", val("port", &o.entry)),
+        #[cfg(windows)]
+        (
+            "autorun",
+            "登入 Windows 時啟動（目前使用者）",
+            on(d.autorun),
+        ),
+        #[cfg(windows)]
+        ("hide-startup", "啟動時隱藏至系統匣", on(d.hide_startup)),
         ("layout", "主視窗排列", LAYOUTS[d.layout as usize].into()),
         ("font", "顯示字型", FONTS[d.font].into()),
         ("autofit", "自動調整節點位址欄", on(d.autofit)),

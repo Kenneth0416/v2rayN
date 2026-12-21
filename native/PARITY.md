@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 98 | 7 | 143 |
-| 設定與操作 | 86 | 263 | 33 | 382 |
+| 設定與操作 | 86 | 265 | 31 | 382 |
 
 ## 快捷鍵
 
@@ -616,12 +616,12 @@
 | [txtmux4RayConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L574) | Mux4RayConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [txtmux4RayXudpConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L590) | Mux4RayXudpConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [cmbmux4RayXudpProxyUDP443](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L606) | Mux4RayXudpProxyUDP443 | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
-| [togAutoRun](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L657) | AutoRun | 待做 | — |
+| [togAutoRun](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L657) | AutoRun | 部分 | [options/startup](src/desktop/options/startup.rs) · Windows 登入時啟動，可在儲存設定時更新本人登錄值，僅 mock 驗證 |
 | [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 部分 | [options](src/desktop/options.rs) · sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，歷史用量另行啟用，未包含 Xray |
 | [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 部分 | [options](src/desktop/options.rs) · sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，歷史用量另行啟用，未包含 Xray |
 | [togKeepOlderDedupl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L707) | KeepOlderDedupl | 部分 | [options](src/desktop/options.rs) · 手動去重可保留首筆或末筆 |
 | [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 部分 | [options](src/desktop/options.rs) · 依篩選結果前 500 筆調整位址欄寬 |
-| [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 待做 | — |
+| [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 部分 | [options](src/desktop/options.rs) · Windows 啟動時隱藏至系統匣，需系統匣可用 |
 | [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 部分 | [options](src/desktop/options.rs) · 停止核心及測試時可拖放排序單一節點 |
 | [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 待做 | — |
