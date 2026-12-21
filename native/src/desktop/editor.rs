@@ -3,7 +3,7 @@ use crate::{Engine, Profile};
 use gpui::{Context, KeyDownEvent, div, prelude::*, px, rgb, rgba};
 use serde_json::{Value, json};
 
-const KINDS: [(i64, &str); 9] = [
+const KINDS: [(i64, &str); 10] = [
     (5, "VLESS"),
     (1, "VMess"),
     (6, "Trojan"),
@@ -12,6 +12,7 @@ const KINDS: [(i64, &str); 9] = [
     (10, "HTTP"),
     (7, "Hysteria2"),
     (8, "TUIC"),
+    (9, "WireGuard"),
     (11, "AnyTLS"),
 ];
 const BLUE: u32 = 0x1464ea;
@@ -37,6 +38,19 @@ enum Field {
     Header,
     WsHost,
     Path,
+    WgPublic,
+    Psk,
+    Addresses,
+    Reserved,
+    Dns,
+    Ports,
+    Hop,
+    Up,
+    Down,
+    GeckoMin,
+    GeckoMax,
+    Spider,
+    Pqv,
 }
 use Field::*;
 
@@ -147,10 +161,30 @@ impl Editor {
             ])
         }
         if n.kind == 7 {
-            list.push((Obfs, "Salamander 混淆密碼", "選填"))
+            list.extend([
+                (Obfs, "Salamander / Gecko 混淆密碼", "選填"),
+                (GeckoMin, "Gecko 最小封包", "啟用 Gecko 時填寫"),
+                (GeckoMax, "Gecko 最大封包", "啟用 Gecko 時填寫"),
+                (Ports, "跳埠範圍", "例如 2000-2020,3030"),
+                (Hop, "跳埠間隔（秒）", "例如 30 或 8-12"),
+                (Up, "上行（Mbps）", "預設自動"),
+                (Down, "下行（Mbps）", "預設自動"),
+            ])
+        }
+        if n.kind == 9 {
+            list.extend([
+                (WgPublic, "對端公鑰", "32 位元組 Base64"),
+                (Psk, "預共享金鑰", "選填"),
+                (Addresses, "介面位址", "CIDR，以逗號分隔"),
+                (Reserved, "保留位", "例如 1,2,3"),
+                (Mtu, "WireGuard MTU", "1420"),
+                (Dns, "WireGuard DNS", "IP，以逗號分隔"),
+            ])
         }
         list.push(if matches!(n.kind, 1 | 5) {
             (Secret, "UUID", "請貼上 UUID")
+        } else if n.kind == 9 {
+            (Secret, "私鑰", "32 位元組 Base64")
         } else {
             (Secret, "密碼", "請輸入密碼")
         });
@@ -166,6 +200,8 @@ impl Editor {
                 list.extend([
                     (Public, "Reality 公鑰", "Base64URL"),
                     (Short, "Short ID", "最多 16 個十六進位字元"),
+                    (Spider, "SpiderX", "選填，僅 Xray"),
+                    (Pqv, "ML-DSA-65 驗證金鑰", "選填，僅 Xray"),
                 ])
             }
         }
@@ -331,19 +367,36 @@ impl Editor {
                 "seed",
                 "mtu",
                 "mux",
+                "publickey",
+                "presharedkey",
+                "address",
+                "reserved",
+                "dns",
+                "mport",
+                "hop",
+                "up",
+                "down",
+                "minPacketSize",
+                "maxPacketSize",
+                "spx",
+                "pqv",
             ] {
                 if let Some(v) = n.extra[key].as_str().filter(|v| !v.is_empty()) {
                     extra[key] = json!(v)
                 }
             }
-            if n.kind == 7 && extra["obfs-password"].is_string() {
+            if n.kind == 7
+                && (extra["minPacketSize"].is_string() || extra["maxPacketSize"].is_string())
+            {
+                extra["obfs"] = json!("gecko");
+            } else if n.kind == 7 && extra["obfs-password"].is_string() {
                 extra["obfs"] = json!("salamander");
             }
             n.extra = extra;
         }
         for e in [Engine::Sing, Engine::Xray] {
             if (crate::protocols::xray_only(&n) && matches!(e, Engine::Sing))
-                || (matches!(n.kind, 7 | 8 | 11) && matches!(e, Engine::Xray))
+                || (matches!(n.kind, 8 | 11) && matches!(e, Engine::Xray))
             {
                 continue;
             }
@@ -369,6 +422,19 @@ impl Field {
             Header => "headerType",
             WsHost => "host",
             Path => "path",
+            WgPublic => "publickey",
+            Psk => "presharedkey",
+            Addresses => "address",
+            Reserved => "reserved",
+            Dns => "dns",
+            Ports => "mport",
+            Hop => "hop",
+            Up => "up",
+            Down => "down",
+            GeckoMin => "minPacketSize",
+            GeckoMax => "maxPacketSize",
+            Spider => "spx",
+            Pqv => "pqv",
             _ => unreachable!(),
         }
     }
@@ -438,7 +504,7 @@ fn field(
 ) -> impl IntoElement + 'static {
     let active = ed.focus == f;
     let val = ed.value(f);
-    let masked = matches!(f, Secret | Obfs) && !ed.show_secret;
+    let masked = matches!(f, Secret | Obfs | Psk) && !ed.show_secret;
     let mut display = if masked {
         "•".repeat(val.chars().count())
     } else {
@@ -547,6 +613,8 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                         if name != "reality" {
                             ed.node.extra["pbk"] = Value::Null;
                             ed.node.extra["sid"] = Value::Null;
+                            ed.node.extra["spx"] = Value::Null;
+                            ed.node.extra["pqv"] = Value::Null;
                         }
                         if name == "none" {
                             ed.node.sni.clear();
@@ -632,7 +700,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
         if crate::protocols::xray_only(n) {
             body = body.child("此設定僅支援 Xray。")
         }
-        if matches!(n.kind, 7 | 8 | 11) {
+        if matches!(n.kind, 8 | 11) {
             body = body.child(
                 div()
                     .text_xs()
@@ -774,6 +842,11 @@ mod tests {
         for p in crate::protocols::samples()
             .into_iter()
             .chain(crate::protocols::sing_samples())
+            .chain(
+                crate::protocols::advanced_samples()
+                    .into_iter()
+                    .map(|(p, _)| p),
+            )
         {
             let saved = Editor::new(Some(&p)).profile().unwrap();
             for e in [Engine::Sing, Engine::Xray] {

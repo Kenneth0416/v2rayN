@@ -12,7 +12,7 @@ pub fn upgrade(
     short_id: &str,
     fingerprint: &str,
 ) -> bool {
-    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 11)
+    if !matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11)
         || p.advanced
         || !p.extra.is_null()
         || (p.kind != 8 && !p.user.is_empty())
@@ -38,6 +38,19 @@ pub fn upgrade(
                     args["obfs"] = json!("salamander");
                     "obfs-password"
                 }
+                (false, 9, "wgpublickey") => "publickey",
+                (false, 9, "wgpresharedkey") => "presharedkey",
+                (false, 9, "wginterfaceaddress") => "address",
+                (false, 9, "wgreserved") => "reserved",
+                (false, 9, "wgmtu") => "mtu",
+                (false, 9, "wgdns") => "dns",
+                (false, 7, "ports") => "mport",
+                (false, 7, "hopinterval") => "hop",
+                (false, 7, "upmbps" | "downmbps") if val == -1 => continue,
+                (false, 7, "upmbps") => "up",
+                (false, 7, "downmbps") => "down",
+                (false, 7, "geckominpacketsize") => "minPacketSize",
+                (false, 7, "geckomaxpacketsize") => "maxPacketSize",
                 (false, 8, "congestioncontrol") => "congestion_control",
                 (false, 5, "flow") => "flow",
                 (false, 5, "vlessencryption") if val == "none" => continue,
@@ -74,6 +87,15 @@ pub fn upgrade(
                 }
                 _ => return false,
             };
+            let val = if val.is_u64()
+                && matches!(
+                    target,
+                    "mtu" | "hop" | "up" | "down" | "minPacketSize" | "maxPacketSize"
+                ) {
+                json!(val.to_string())
+            } else {
+                val
+            };
             if !val.is_string()
                 || (!args[target].is_null() && args[target] != "" && args[target] != val)
             {
@@ -81,6 +103,9 @@ pub fn upgrade(
             }
             args[target] = val;
         }
+    }
+    if args["minPacketSize"].is_string() || args["maxPacketSize"].is_string() {
+        args["obfs"] = json!("gecko");
     }
     let mut candidate = p.clone();
     candidate.extra = args;
@@ -162,6 +187,6 @@ fn singbox_sqlite_fields() {
         }
         assert!(upgrade(&mut p, proto, "", "", "", "", ""));
         assert!(super::outbound(&p, false).is_ok());
-        assert!(super::outbound(&p, true).is_err());
+        assert_eq!(super::outbound(&p, true).is_ok(), kind == 7);
     }
 }

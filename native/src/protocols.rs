@@ -1,10 +1,11 @@
+mod extended;
 mod transport;
 pub use transport::{advanced_samples, xray_only};
 pub mod database;
 mod links;
 pub use links::{share, sing_samples};
 fn sing_only(kind: i64) -> bool {
-    matches!(kind, 7 | 8 | 11)
+    matches!(kind, 8 | 11)
 }
 fn supported(p: &Profile) -> bool {
     p.kind == 4
@@ -74,6 +75,7 @@ fn link(line: &str) -> Option<Profile> {
         "socks" | "socks5" => 4,
         "hysteria2" | "hy2" => 7,
         "tuic" => 8,
+        "wireguard" => 9,
         "anytls" => 11,
         _ => return None,
     };
@@ -99,6 +101,9 @@ fn link(line: &str) -> Option<Profile> {
             continue;
         }
         match k.as_ref() {
+            "publickey" | "presharedkey" | "reserved" | "address" | "mtu" | "dns" if kind == 9 => {}
+            "spx" | "pqv" if kind == 5 => {}
+            "mport" | "hop" | "up" | "down" | "minPacketSize" | "maxPacketSize" if kind == 7 => {}
             "type" | "security" | "sni" | "flow" | "fp" | "pbk" | "sid" | "host" | "path"
             | "alpn" => {}
             "authority" | "serviceName" | "mode" | "seed" | "mtu" | "headerType"
@@ -115,6 +120,14 @@ fn link(line: &str) -> Option<Profile> {
         }
         args[k.as_ref()] = Value::String(v.into_owned());
     }
+    if kind == 7 && args["obfs"] == "gecko" {
+        if args["minPacketSize"].is_null() {
+            args["minPacketSize"] = json!("512")
+        }
+        if args["maxPacketSize"].is_null() {
+            args["maxPacketSize"] = json!("1200")
+        }
+    }
     let mut p = Profile::demo(kind);
     p.host = url.host_str()?.trim_matches(['[', ']']).to_string();
     p.port = url
@@ -125,7 +138,7 @@ fn link(line: &str) -> Option<Profile> {
     p.network = args["type"].as_str().unwrap_or("tcp").to_owned();
     p.security = args["security"]
         .as_str()
-        .unwrap_or(if kind == 6 || sing_only(kind) {
+        .unwrap_or(if matches!(kind, 6 | 7) || sing_only(kind) {
             "tls"
         } else {
             "none"
@@ -257,7 +270,10 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     if matches!(p.kind, 1 | 5) && uuid::Uuid::parse_str(&p.password).is_err() {
         return Err("無效 UUID");
     }
-    if sing_only(p.kind) {
+    if p.kind == 9 {
+        return extended::wg(p, xray);
+    }
+    if p.kind == 7 || sing_only(p.kind) {
         return links::outbound_sing(p, xray);
     }
     let ws = p.network == "ws";
@@ -283,7 +299,12 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     {
         return Err("Vision 需要 VLESS TCP + TLS 或 Reality");
     }
-    if !reality && (!get("pbk").is_empty() || !get("sid").is_empty()) {
+    if !reality
+        && (!get("spx").is_empty()
+            || !get("pqv").is_empty()
+            || !get("pbk").is_empty()
+            || !get("sid").is_empty())
+    {
         return Err("Reality 參數不完整");
     }
     if !tls && (!p.sni.is_empty() || !get("fp").is_empty() || !get("alpn").is_empty()) {
@@ -403,6 +424,12 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
             }
             if xray {
                 security["publicKey"] = json!(key);
+                if !get("spx").is_empty() {
+                    security["spiderX"] = json!(get("spx"))
+                }
+                if !get("pqv").is_empty() {
+                    security["mldsa65Verify"] = json!(get("pqv"))
+                }
                 security["shortId"] = json!(sid)
             } else {
                 security["reality"] = json!({"enabled":true,"public_key":key,"short_id":sid})

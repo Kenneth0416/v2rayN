@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 19 | 9 | 16 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 23 | 60 | 60 | 143 |
-| 設定與操作 | 45 | 72 | 265 | 382 |
+| 選單 | 23 | 61 | 59 | 143 |
+| 設定與操作 | 45 | 88 | 249 | 382 |
 
 ## 快捷鍵
 
@@ -165,7 +165,7 @@
 | [menuAddShadowsocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L99) | 新增 [Shadowsocks] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddTrojanServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L103) | 新增 [Trojan] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddHysteria2Server](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L107) | 新增 [Hysteria2] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 待做 | — |
+| [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由節點編輯器新增 WireGuard，限 Xray |
 | [menuAddMasqueServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L115) | 新增 [MASQUE] 節點 | 待做 | — |
 | [menuAddSocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L119) | 新增 [SOCKS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
 | [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
@@ -374,24 +374,24 @@
 | [txtId6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L485) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [togmuxEnabled6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L500) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
 | [txtId7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L533) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [txtPath7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L553) | SalamanderPass | 待做 | — |
-| [txtMinGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L564) | GeckoMinPacketSize | 待做 | — |
-| [txtMaxGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L570) | GeckoMaxPacketSize | 待做 | — |
+| [txtPath7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L553) | SalamanderPass | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
+| [txtMinGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L564) | GeckoMinPacketSize | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
+| [txtMaxGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L570) | GeckoMaxPacketSize | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
 | [txtHy2RealmUrl](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L582) | Hy2RealmUrl | 待做 | — |
-| [txtPorts7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L604) | Ports | 待做 | — |
-| [txtHopInt7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L630) | HopInterval | 待做 | — |
-| [txtUpMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L650) | UpMbps | 待做 | — |
-| [txtDownMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L656) | DownMbps | 待做 | — |
+| [txtPorts7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L604) | Ports | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
+| [txtHopInt7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L630) | HopInterval | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
+| [txtUpMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L650) | UpMbps | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
+| [txtDownMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L656) | DownMbps | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
 | [txtId8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L686) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtSecurity8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L701) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbCongestionControl8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L716) | CongestionControl | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [txtId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L750) | SelectedSource.Password | 待做 | — |
-| [txtPublicKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L765) | WgPublicKey | 待做 | — |
-| [txtPreSharedKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L781) | WgPresharedKey | 待做 | — |
-| [txtPath9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L797) | WgReserved | 待做 | — |
-| [txtRequestHost9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L813) | WgInterfaceAddress | 待做 | — |
-| [txtShortId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L829) | WgMtu | 待做 | — |
-| [txtDns](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L846) | WgDns | 待做 | — |
+| [txtId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L750) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
+| [txtPublicKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L765) | WgPublicKey | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
+| [txtPreSharedKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L781) | WgPresharedKey | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
+| [txtPath9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L797) | WgReserved | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
+| [txtRequestHost9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L813) | WgInterfaceAddress | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
+| [txtShortId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L829) | WgMtu | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
+| [txtDns](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L846) | WgDns | 部分 | [editor](src/desktop/editor.rs) · Xray WireGuard 金鑰、保留位、介面、MTU 和 DNS |
 | [txtId11](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L877) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtId12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L909) | SelectedSource.Username | 待做 | — |
 | [txtSecurity12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L924) | SelectedSource.Password | 待做 | — |
@@ -449,8 +449,8 @@
 | [cmbFingerprint2](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1962) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1978) | SelectedSource.PublicKey | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtShortId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1994) | SelectedSource.ShortId | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [txtSpiderX](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L2010) | SelectedSource.SpiderX | 待做 | — |
-| [txtMldsa65Verify](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L2026) | SelectedSource.Mldsa65Verify | 待做 | — |
+| [txtSpiderX](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L2010) | SelectedSource.SpiderX | 部分 | [editor](src/desktop/editor.rs) · Reality 路徑及 ML-DSA-65 驗證金鑰，限 Xray |
+| [txtMldsa65Verify](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L2026) | SelectedSource.Mldsa65Verify | 部分 | [editor](src/desktop/editor.rs) · Reality 路徑及 ML-DSA-65 驗證金鑰，限 Xray |
 
 ### [BackupAndRestoreView.xaml](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml)
 

@@ -88,9 +88,25 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
             }
         }
     }
+    let spider = if db
+        .prepare("SELECT SpiderX FROM ProfileItem LIMIT 0")
+        .is_ok()
+    {
+        "SpiderX"
+    } else {
+        "''"
+    };
+    let verify = if db
+        .prepare("SELECT Mldsa65Verify FROM ProfileItem LIMIT 0")
+        .is_ok()
+    {
+        "Mldsa65Verify"
+    } else {
+        "''"
+    };
     let sub = if has_group { "Subid" } else { "''" };
     let sql=format!("SELECT Remarks, ConfigType, Address, Port, Username, Password, Network, StreamSecurity, Sni,
- coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none') OR coalesce(Cert,'')<>'' OR coalesce(CertSha,'')<>'' OR coalesce(EchConfigList,'')<>'' OR coalesce(VerifyPeerCertByName,'')<>'' OR coalesce(Finalmask,'')<>'', ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub}
+ coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none') OR coalesce(Cert,'')<>'' OR coalesce(CertSha,'')<>'' OR coalesce(EchConfigList,'')<>'' OR coalesce(VerifyPeerCertByName,'')<>'' OR coalesce(Finalmask,'')<>'', ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify}
  FROM ProfileItem ORDER BY rowid");
     let mut query = db.prepare(&sql)?;
     query
@@ -122,7 +138,7 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
                     name.clone()
                 };
             }
-            if matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 11) {
+            if matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 11) {
                 if !crate::protocols::database::upgrade(
                     &mut p,
                     &s(10)?,
@@ -145,6 +161,14 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
                     p.extra["alpn"] = serde_json::json!(s(16)?)
                 } else {
                     p.advanced = true
+                }
+            }
+            if p.kind == 5 && p.extra.is_object() {
+                for (col, key) in [(18, "spx"), (19, "pqv")] {
+                    let val = s(col)?;
+                    if !val.is_empty() {
+                        p.extra[key] = serde_json::json!(val)
+                    }
                 }
             }
             Ok(p)

@@ -1,6 +1,10 @@
 use super::{Profile, Value, json};
 pub fn xray_only(p: &Profile) -> bool {
-    matches!(p.network.as_str(), "xhttp" | "kcp")
+    p.kind == 9
+        || ["spx", "pqv"]
+            .iter()
+            .any(|k| p.extra[*k].as_str().is_some_and(|s| !s.is_empty()))
+        || matches!(p.network.as_str(), "xhttp" | "kcp")
         || p.extra["headerType"] == "http"
         || p.extra["mode"] == "multi"
         || p.extra["authority"].as_str().is_some_and(|s| !s.is_empty())
@@ -148,6 +152,7 @@ pub fn advanced_samples() -> Vec<(Profile, bool)> {
         }
         rows.push((p, true));
     }
+    rows.extend(super::extended::samples());
     rows
 }
 #[test]

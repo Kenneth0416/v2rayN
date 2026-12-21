@@ -2,7 +2,7 @@ use super::{Engine, Profile, STANDARD_NO_PAD, URL_SAFE_NO_PAD, Url, Value, json,
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
 pub(super) fn outbound_sing(p: &Profile, xray: bool) -> Result<Value, &'static str> {
-    if xray {
+    if xray && p.kind != 7 {
         return Err("此節點請切換至 sing-box");
     }
     let get = |k: &str| p.extra[k].as_str().unwrap_or_default();
@@ -26,16 +26,7 @@ pub(super) fn outbound_sing(p: &Profile, xray: bool) -> Result<Value, &'static s
     }
     let mut out = json!({"server":p.host,"server_port":p.port,"password":p.password,"tls":tls});
     match p.kind {
-        7 => {
-            out["type"] = json!("hysteria2");
-            match (get("obfs"), get("obfs-password")) {
-                ("", "") => {}
-                ("salamander", pass) if !pass.is_empty() => {
-                    out["obfs"] = json!({"type":"salamander","password":pass})
-                }
-                _ => return Err("只支援 Salamander 混淆"),
-            }
-        }
+        7 => return super::extended::hy(p, out, xray),
         8 => {
             uuid::Uuid::parse_str(&p.user).map_err(|_| "TUIC 需要 UUID")?;
             out["type"] = json!("tuic");
@@ -94,6 +85,7 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         }
         5 => ("vless", p.password.clone()),
         6 => ("trojan", encode(&p.password)),
+        9 => ("wireguard", encode(&p.password)),
         7 => ("hysteria2", encode(&p.password)),
         8 => ("tuic", format!("{}:{}", p.user, encode(&p.password))),
         11 => ("anytls", encode(&p.password)),
@@ -154,6 +146,19 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         "obfs",
         "obfs-password",
         "congestion_control",
+        "publickey",
+        "presharedkey",
+        "reserved",
+        "address",
+        "dns",
+        "spx",
+        "pqv",
+        "mport",
+        "hop",
+        "up",
+        "down",
+        "minPacketSize",
+        "maxPacketSize",
     ] {
         if !get(key).is_empty() {
             url.query_pairs_mut().append_pair(key, get(key));
