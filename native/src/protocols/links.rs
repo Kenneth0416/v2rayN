@@ -81,9 +81,11 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
         source.extra = json!({})
     }
     if p.kind != 4 {
-        if ["pin", "verify", "cert", "ech"]
-            .iter()
-            .any(|k| p.extra[*k].as_str().is_some_and(|s| !s.is_empty()))
+        if p.extra["cert"].as_str().is_some_and(|v| !v.is_empty())
+            || !matches!(p.kind, 5..=7)
+                && ["pin", "verify", "ech"]
+                    .iter()
+                    .any(|k| p.extra[*k].as_str().is_some_and(|s| !s.is_empty()))
         {
             return Err("此分享格式無法安全攜帶自訂憑證與 ECH");
         }
@@ -180,6 +182,15 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
                     &p.network
                 },
             );
+    }
+    for (k, name) in [
+        ("pin", if p.kind == 7 { "pinSHA256" } else { "pcs" }),
+        ("verify", "vcn"),
+        ("ech", "ech"),
+    ] {
+        if !get(k).is_empty() {
+            url.query_pairs_mut().append_pair(name, get(k));
+        }
     }
     if !p.sni.is_empty() {
         url.query_pairs_mut().append_pair("sni", &p.sni);
@@ -297,4 +308,28 @@ fn naive_credentials_and_default_port() {
     ] {
         assert!(parse(invalid).is_empty())
     }
+}
+
+#[test]
+fn pin_roundtrips_and_duplicate_rejection() {
+    let digest = "ab".repeat(32);
+    for (prefix, key) in [
+        ("trojan://test@example.invalid:443", "pcs"),
+        ("hy2://test@example.invalid", "pinSHA256"),
+    ] {
+        let raw = format!("{prefix}?{key}={digest}&vcn=example.invalid");
+        let p = parse(&raw).pop().unwrap();
+        assert_eq!(p.extra["pin"], digest);
+        let out = outbound(&p, true).unwrap();
+        assert_eq!(
+            out["streamSettings"]["tlsSettings"]["pinnedPeerCertSha256"],
+            digest
+        );
+        assert!(outbound(&p, false).is_err());
+        let link = share(&p).unwrap();
+        assert!(link.contains(key));
+        assert_eq!(outbound(&parse(&link)[0], true).unwrap(), out);
+        assert!(parse(&format!("{raw}&pcs={digest}")).is_empty());
+    }
+    assert!(parse("hy2://test@example.invalid?pinSHA256=aa").is_empty());
 }

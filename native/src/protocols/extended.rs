@@ -229,6 +229,9 @@ pub fn samples() -> Vec<(Profile, bool)> {
     endpoint.extra["presharedkey"] = json!(STANDARD.encode([77; 32]));
     endpoint.extra["mtu"] = json!("1350");
     let mut hy = super::sing_samples().remove(0);
+    let mut pinned = hy.clone();
+    pinned.extra["pin"] = json!("cb".repeat(32));
+    pinned.extra["verify"] = json!("example.invalid");
     let mut realm = hy.clone();
     realm.extra["realm"] = json!("realm://public@example.invalid/test?stun=stun.invalid:3478");
     hy.extra["mport"] = json!("2048-2060,3030");
@@ -251,6 +254,7 @@ pub fn samples() -> Vec<(Profile, bool)> {
         (ss, false),
         (mux, true),
         (reality, true),
+        (pinned, true),
         (realm.clone(), true),
         (realm, false),
         (gecko.clone(), true),

@@ -252,8 +252,7 @@ fn transport_roundtrip() {
         if xray_only(&p) {
             assert!(super::outbound(&p, false).is_err());
         }
-        if p.extra["pin"].is_string()
-            || matches!(p.kind, 10 | 14)
+        if matches!(p.kind, 10 | 14)
             || p.extra["mux"] == "1"
             || p.extra["fm"].is_string()
             || p.extra["extra"].is_string()

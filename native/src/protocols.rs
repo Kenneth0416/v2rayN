@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod fixtures;
 mod inner;
 #[cfg(feature = "desktop")]
 pub use inner::inner_uri;
@@ -118,6 +120,8 @@ fn link(line: &str) -> Option<Profile> {
             continue;
         }
         match k.as_ref() {
+            "pcs" | "ech" | "vcn" if matches!(kind, 5..=7) => {}
+            "pinSHA256" if kind == 7 => {}
             "uot" if matches!(kind, 3 | 12) && v == "1" => {}
             "publickey" | "presharedkey" | "reserved" | "address" | "mtu" | "dns" if kind == 9 => {}
             "spx" | "pqv" if kind == 5 => {}
@@ -135,10 +139,15 @@ fn link(line: &str) -> Option<Profile> {
             "spx" if v == "/" => continue,
             _ => return None,
         }
-        if !args[k.as_ref()].is_null() {
+        let key = match k.as_ref() {
+            "pcs" | "pinSHA256" => "pin",
+            "vcn" => "verify",
+            other => other,
+        };
+        if !args[key].is_null() {
             return None;
         }
-        args[k.as_ref()] = Value::String(v.into_owned());
+        args[key] = Value::String(v.into_owned());
     }
     if kind == 7 && args["obfs"] == "gecko" {
         if args["minPacketSize"].is_null() {
@@ -307,7 +316,7 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     let custom_tls = ["cert", "pin", "verify", "ech"]
         .iter()
         .any(|k| !get(k).is_empty());
-    if custom_tls && (!xray || !matches!(p.kind, 1 | 5 | 6 | 7) || p.security != "tls") {
+    if custom_tls && (!xray || !matches!(p.kind, 1 | 5..=7) || p.security != "tls") {
         return Err("自訂憑證、ECH 需要 Xray TLS");
     }
     if p.kind == 10 {
