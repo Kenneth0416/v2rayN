@@ -7,6 +7,7 @@ use std::{
     sync::mpsc,
     time::Instant,
 };
+mod feeds;
 type FeedResult = Result<(String, Vec<Profile>), &'static str>;
 #[derive(Default)]
 pub(super) struct Tools {
@@ -14,6 +15,10 @@ pub(super) struct Tools {
     proxy: bool,
     feed: Option<mpsc::Receiver<FeedResult>>,
     sources: Vec<String>,
+    prefs: HashMap<String, feeds::Prefs>,
+    draft: Option<feeds::Prefs>,
+    flow: feeds::Flow,
+    flow_open: bool,
     index: usize,
     next: Option<Instant>,
     loaded: bool,
@@ -50,7 +55,10 @@ fn location() -> Option<PathBuf> {
             .join("sources.v2vault"),
     )
 }
-fn save_sources(urls: &[String]) -> Result<(), &'static str> {
+fn save_sources(
+    urls: &[String],
+    prefs: &HashMap<String, feeds::Prefs>,
+) -> Result<(), &'static str> {
     let path = location().ok_or("需要 Windows")?;
     let dir = path.parent().unwrap();
     std::fs::create_dir_all(dir).map_err(|_| "目錄無法建立")?;
@@ -61,6 +69,7 @@ fn save_sources(urls: &[String]) -> Result<(), &'static str> {
         .map(|url| {
             let mut p = Profile::demo(0);
             p.password = url.clone();
+            p.extra = serde_json::to_value(prefs.get(url)).unwrap();
             p
         })
         .collect::<Vec<_>>();
@@ -78,7 +87,7 @@ fn valid(url: &str) -> bool {
                 && u.fragment().is_none()
         })
 }
-fn fetch(url: String, proxied: bool, port: u16) -> FeedResult {
+fn fetch(url: String, proxied: bool, port: u16, p: &feeds::Prefs) -> FeedResult {
     if !valid(&url) {
         return Err("需要 HTTPS 訂閱網址");
     }
@@ -86,6 +95,7 @@ fn fetch(url: String, proxied: bool, port: u16) -> FeedResult {
     cmd.args([
         "-q",
         "--silent",
+        "--globoff",
         "--fail",
         "--proto",
         "=https",
@@ -114,7 +124,12 @@ fn fetch(url: String, proxied: bool, port: u16) -> FeedResult {
         .stderr(Stdio::null())
         .spawn()
         .map_err(|_| "找不到 curl.exe")?;
-    writeln!(child.stdin.take().unwrap(), "url = \"{url}\"").map_err(|_| "輸入失敗")?;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(p.input(&url).as_bytes())
+        .map_err(|_| "輸入失敗")?;
     let res = child.wait_with_output().map_err(|_| "訂閱失敗")?;
     if !res.status.success() || !res.stdout.ends_with(b"200") {
         return Err("無法下載訂閱，原有節點保留");
@@ -148,7 +163,21 @@ impl Panel {
         self.engine.validate(&cfg)?;
         self.engine.spawn(&cfg, false)
     }
+    fn interval(&self) -> Duration {
+        self.tools
+            .sources
+            .get(self.tools.index)
+            .and_then(|u| self.tools.prefs.get(u))
+            .cloned()
+            .unwrap_or_default()
+            .interval()
+    }
     fn feed_start(&mut self, url: String, proxied: bool) {
+        self.feed_work(url, proxied, feeds::Flow::default())
+    }
+    fn feed_work(&mut self, url: String, proxied: bool, flow: feeds::Flow) {
+        let prefs = self.tools.prefs.get(&url).cloned().unwrap_or_default();
+        let engine = self.engine;
         if self.tools.feed.is_some() {
             self.status = "更新進行中".into();
             return;
@@ -166,7 +195,7 @@ impl Panel {
         self.status = "正在下載訂閱".into();
         let port = self.options.port();
         std::thread::spawn(move || {
-            let _ = tx.send(fetch(url, proxied, port));
+            let _ = tx.send(feeds::run(url, proxied, port, prefs, flow, engine));
         });
     }
     pub(super) fn service_poll(&mut self, cx: &mut Context<Self>) {
@@ -174,12 +203,13 @@ impl Panel {
             && self.session.is_none()
             && self.tools.feed.is_none()
         {
-            self.tools.next = Some(Instant::now() + Duration::from_secs(21600));
+            self.tools.next = Some(Instant::now() + self.interval());
             if let Some(url) = self.tools.sources.get(self.tools.index) {
                 self.feed_start(url.clone(), false)
             }
         }
         if self.editor.is_none()
+            && self.page != "builder"
             && self.popup.is_empty()
             && let Some(Ok(res)) = self.tools.feed.as_ref().map(|rx| rx.try_recv())
         {
@@ -189,6 +219,7 @@ impl Panel {
                     if !self.tools.sources.contains(&url) {
                         self.tools.sources.push(url.clone())
                     }
+                    self.tools.draft = None;
                     self.tools.index = self.tools.sources.iter().position(|x| x == &url).unwrap();
                     let n = self.tools.index + 1;
 
@@ -208,7 +239,7 @@ impl Panel {
                     self.selected = None;
                     self.group = n;
                     self.refresh();
-                    self.status = if save_sources(&self.tools.sources).is_ok() {
+                    self.status = if save_sources(&self.tools.sources, &self.tools.prefs).is_ok() {
                         format!("訂閱 {n} 已更新，共 {count} 筆 · 請儲存清單")
                     } else {
                         "已載入，來源儲存失敗".into()
@@ -220,6 +251,10 @@ impl Panel {
         }
     }
     pub(super) fn service_action(&mut self, act: &str, cx: &mut Context<Self>) {
+        if act.starts_with("sub") && act != "subscribe" {
+            feeds::action(self, act, cx);
+            return;
+        }
         match act {
             #[cfg(windows)]
             "keys" => {
@@ -242,7 +277,7 @@ impl Panel {
             "forget" if self.tools.feed.is_none() => {
                 if let Some(source) = self.tools.sources.get_mut(self.tools.index) {
                     let old = std::mem::take(source);
-                    if save_sources(&self.tools.sources).is_ok() {
+                    if save_sources(&self.tools.sources, &self.tools.prefs).is_ok() {
                         self.tools.next = None;
                         self.status = "已移除來源並保留原有節點".into();
                         self.service_action("cycle", cx)
@@ -263,7 +298,7 @@ impl Panel {
                     self.status = "請複製有效且未重複的 HTTPS 網址".into()
                 } else if let Some(source) = self.tools.sources.get_mut(self.tools.index) {
                     let old = std::mem::replace(source, value);
-                    if save_sources(&self.tools.sources).is_ok() {
+                    if save_sources(&self.tools.sources, &self.tools.prefs).is_ok() {
                         self.tools.next = None;
                         self.status = "已更換來源，請手動更新".into()
                     } else {
@@ -313,6 +348,7 @@ impl Panel {
                 false,
             ),
             "cycle" => {
+                self.tools.next = None;
                 if !self.tools.sources.is_empty() {
                     let n = self.tools.sources.len();
                     self.tools.index = (1..=n)
@@ -330,7 +366,7 @@ impl Panel {
                 self.tools.next = if self.tools.next.is_some() {
                     None
                 } else {
-                    Some(Instant::now() + Duration::from_secs(21600))
+                    Some(Instant::now() + self.interval())
                 }
             }
             "http" if self.session.is_none() => {
@@ -390,8 +426,11 @@ impl Panel {
     }
     pub(super) fn service_view(&self, cx: &mut Context<Self>) -> gpui::Div {
         let row = || div().flex().gap_2().items_center();
-        let body = div().flex().flex_col().gap_4();
+        let body = div().flex().flex_col().flex_1().min_h_0().gap_2();
         if self.page == "feeds" {
+            if self.tools.draft.is_some() {
+                return feeds::render(self, cx);
+            }
             let label = self
                 .tools
                 .sources
@@ -427,13 +466,14 @@ impl Panel {
                             if self.tools.next.is_some() {
                                 "停止自動更新"
                             } else {
-                                "每 6 小時直接更新"
+                                "按間隔自動更新"
                             },
                             false,
                             cx,
                         )),
                 )
                 .child("自動更新只在本次執行、核心停止時更新選取的來源。")
+                .child(feeds::render(self, cx))
         } else {
             body.child(format!(
                 "本機 SOCKS5    127.0.0.1:{}      HTTP    {}",self.options.port(),
@@ -465,6 +505,11 @@ impl Panel {
         if !self.tools.loaded {
             self.tools.loaded = true;
             if let Some(rows) = location().and_then(|p| crate::vault::load(&p).ok()) {
+                for p in &rows {
+                    if let Ok(prefs) = serde_json::from_value(p.extra.clone()) {
+                        self.tools.prefs.insert(p.password.clone(), prefs);
+                    }
+                }
                 self.tools.sources = rows
                     .into_iter()
                     .map(|p| p.password)

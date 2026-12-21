@@ -1,0 +1,382 @@
+use super::*;
+#[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub(super) struct Prefs {
+    pub disabled: bool,
+    pub title: String,
+    pub memo: String,
+    pub ua: String,
+    pub headers: String,
+    pub filter: String,
+    pub more: String,
+    pub minutes: u32,
+    pub order: i32,
+}
+impl Prefs {
+    pub fn interval(&self) -> Duration {
+        Duration::from_secs(if self.minutes == 0 {
+            21600
+        } else {
+            u64::from(self.minutes) * 60
+        })
+    }
+    fn pattern(&self) -> Result<regex::Regex, &'static str> {
+        regex::RegexBuilder::new(&self.filter)
+            .size_limit(1024 * 1024)
+            .build()
+            .map_err(|_| "無效的過濾正則式")
+    }
+    fn urls(&self) -> impl Iterator<Item = &str> {
+        self.more.split_whitespace()
+    }
+    pub fn check(&self) -> Result<(), &'static str> {
+        if self.urls().count() > 8 || !self.urls().all(valid) {
+            return Err("最多 8 個附加 HTTPS 來源");
+        }
+        if self.headers.len() > 8192
+            || self.ua.len() > 512
+            || self.filter.len() > 1024
+            || self.more.len() > 16384
+        {
+            return Err("訂閱設定過長");
+        }
+        let safe = |s: &str| !s.chars().any(|c| c.is_control() || matches!(c, '"' | '\\'));
+        if !safe(&self.ua)
+            || self.headers.lines().any(|s| {
+                !safe(s)
+                    || !s.split_once(':').is_some_and(|(k, _)| {
+                        !k.is_empty()
+                            && k.bytes().all(|v| v.is_ascii_alphanumeric() || v == b'-')
+                            && !matches!(
+                                k.to_ascii_lowercase().as_str(),
+                                "host"
+                                    | "content-length"
+                                    | "transfer-encoding"
+                                    | "connection"
+                                    | "proxy-authorization"
+                            )
+                    })
+            })
+        {
+            return Err("請每行填寫一個安全的 HTTP 標頭");
+        }
+        self.pattern()?;
+        Ok(())
+    }
+    pub fn input(&self, url: &str) -> String {
+        let mut s = format!("url = \"{url}\"\n");
+        if !self.ua.is_empty() {
+            s += &format!("user-agent = \"{}\"\n", self.ua)
+        }
+        for line in self.headers.lines() {
+            s += &format!("header = \"{line}\"\n")
+        }
+        s
+    }
+}
+#[derive(Default, Clone, Copy)]
+pub(super) struct Flow {
+    pub test: bool,
+    pub remove: bool,
+    pub sort: bool,
+    pub via: bool,
+}
+impl Flow {
+    fn finish(self, mut items: Vec<(Profile, Option<u64>)>) -> Result<Vec<Profile>, &'static str> {
+        if self.remove {
+            items.retain(|v| v.1.is_some())
+        }
+        if items.is_empty() {
+            return Err("無可用結果，已保留原節點");
+        }
+        if self.sort {
+            items.sort_by_key(|i| i.1.unwrap_or(u64::MAX))
+        }
+        Ok(items.into_iter().map(|v| v.0).collect())
+    }
+}
+pub(super) fn run(
+    url: String,
+    via: bool,
+    port: u16,
+    p: Prefs,
+    flow: Flow,
+    engine: Engine,
+) -> FeedResult {
+    p.check()?;
+    if p.disabled {
+        return Err("此來源已停用");
+    }
+    let filter = p.pattern()?;
+    let mut list = fetch(url.clone(), via, port, &p)?.1;
+    // Never forward a source's authentication headers to additional URLs.
+    for extra in p.urls() {
+        list.extend(fetch(extra.to_owned(), via, port, &Prefs::default())?.1);
+        if list.len() > 20000 {
+            return Err("訂閱節點過多");
+        }
+    }
+    list.retain(|v| filter.is_match(&v.name));
+    if list.is_empty() {
+        return Err("沒有符合的節點，保留原清單");
+    }
+    if flow.test {
+        let test =
+            diagnostic::background(list.iter().cloned().enumerate().collect(), engine, "real");
+        let mut times = vec![None; list.len()];
+        let mut count = 0;
+        for (i, v) in &test.rx {
+            times[i] = v.strip_suffix(" ms").and_then(|s| s.parse().ok());
+            count += 1
+        }
+        if count != list.len() {
+            return Err("測試中斷，保留原節點");
+        }
+        list = flow.finish(list.into_iter().zip(times).collect())?;
+    }
+    Ok((url, list))
+}
+pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
+    let t = &mut s.tools;
+    let Some(url) = t.sources.get(t.index).filter(|u| !u.is_empty()).cloned() else {
+        s.status = "請先加入來源".into();
+        return;
+    };
+    if t.feed.is_some() {
+        s.status = "請等候更新完成".into();
+        return;
+    }
+    let clip = || {
+        cx.read_from_clipboard()
+            .and_then(|c| c.text())
+            .unwrap_or_default()
+            .trim()
+            .to_string()
+    };
+    match act {
+        "subedit" => t.draft = Some(t.prefs.get(&url).cloned().unwrap_or_default()),
+        "subcancel" => t.draft = None,
+        "subshare" => {
+            cx.write_to_clipboard(gpui::ClipboardItem::new_string(url));
+            s.status = "已複製含憑證的訂閱網址".into()
+        }
+        "subflow" => t.flow_open = !t.flow_open,
+        "subtest" => {
+            t.flow.test = !t.flow.test;
+            if !t.flow.test {
+                t.flow.remove = false;
+                t.flow.sort = false
+            }
+        }
+        "subremove" => {
+            t.flow.remove = !t.flow.remove;
+            t.flow.test = true
+        }
+        "subsort" => {
+            t.flow.sort = !t.flow.sort;
+            t.flow.test = true
+        }
+        "subvia" => t.flow.via = !t.flow.via,
+        "subrun" => {
+            let f = t.flow;
+            s.feed_work(url, f.via, f)
+        }
+        "subsave" => {
+            if let Some(p) = t.draft.clone() {
+                if let Err(e) = p.check() {
+                    s.status = e.into();
+                    return;
+                }
+                let mut prefs = t.prefs.clone();
+                prefs.insert(url, p);
+                if save_sources(&t.sources, &prefs).is_ok() {
+                    t.prefs = prefs;
+                    t.draft = None;
+                    t.next = None;
+                    s.status = "來源選項已儲存，排程已停止".into()
+                } else {
+                    s.status = "儲存失敗".into()
+                }
+            }
+        }
+        _ => {
+            if let Some(p) = &mut t.draft {
+                match act {
+                    "subenable" => p.disabled = !p.disabled,
+                    "subtitle" => p.title = clip(),
+                    "submemo" => p.memo = clip(),
+                    "subua" => p.ua = clip(),
+                    "subheaders" => p.headers = clip(),
+                    "subfilter" => p.filter = clip(),
+                    "submore" => p.more = clip(),
+                    "subminutes" => {
+                        if let Ok(n) = clip().parse() {
+                            p.minutes = n
+                        } else {
+                            s.status = "間隔請輸入非負整數".into()
+                        }
+                    }
+                    "suborder" => {
+                        if let Ok(n) = clip().parse() {
+                            p.order = n
+                        } else {
+                            s.status = "順序請輸入整數".into()
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
+    let t = &s.tools;
+    let row = || div().flex().gap_2().items_center();
+    let body = div()
+        .id("feed-controls")
+        .overflow_y_scroll()
+        .flex_1()
+        .min_h_0()
+        .flex()
+        .flex_col()
+        .gap_2();
+    if let Some(p) = &t.draft {
+        return div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child("點欄位以剪貼簿覆寫，空白可清除。附加網址以空白分隔，僅主網址使用自訂標頭。")
+            .children(
+                [
+                    ("subtitle", "名稱", p.title.clone()),
+                    ("submemo", "備註", p.memo.clone()),
+                    ("subfilter", "節點名稱正則", p.filter.clone()),
+                    ("submore", "附加網址", format!("{} 項", p.urls().count())),
+                    ("subua", "User-Agent", p.ua.clone()),
+                    (
+                        "subheaders",
+                        "請求標頭",
+                        format!("{} 行", p.headers.lines().count()),
+                    ),
+                    (
+                        "subminutes",
+                        "每隔幾分鐘更新",
+                        format!("{} 分鐘", p.interval().as_secs() / 60),
+                    ),
+                    ("suborder", "列表順序", p.order.to_string()),
+                ]
+                .into_iter()
+                .map(|(k, l, v)| {
+                    row()
+                        .child(btn(k, l, false, cx))
+                        .child(v.chars().take(70).collect::<String>())
+                }),
+            )
+            .child(
+                row()
+                    .child(btn(
+                        "subenable",
+                        if p.disabled { "已停用" } else { "已啟用" },
+                        !p.disabled,
+                        cx,
+                    ))
+                    .child(btn("subsave", "儲存", true, cx))
+                    .child(btn("subcancel", "取消", false, cx)),
+            );
+    }
+    let mut ids = (0..t.sources.len())
+        .filter(|i| !t.sources[*i].is_empty())
+        .collect::<Vec<_>>();
+    ids.sort_by_key(|i| t.prefs.get(&t.sources[*i]).map_or(0, |p| p.order));
+    let f = t.flow;
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .flex_1()
+        .min_h_0()
+        .child(
+            row()
+                .child(btn("subedit", "編輯來源", false, cx))
+                .child(btn("subshare", "複製私密網址", false, cx))
+                .child(btn(
+                    "subflow",
+                    if t.flow_open {
+                        "關閉流程"
+                    } else {
+                        "訂閱工作流程"
+                    },
+                    t.flow_open,
+                    cx,
+                ))
+                .child(btn("nodes", "返回", false, cx)),
+        )
+        .when(t.flow_open, |v| {
+            v.child(
+                row()
+                    .child(btn("subvia", "使用代理", f.via, cx))
+                    .child(btn("subtest", "測試真延遲", f.test, cx))
+                    .child(btn("subremove", "移除失敗", f.remove, cx))
+                    .child(btn("subsort", "按延遲排序", f.sort, cx))
+                    .child(btn("subrun", "執行選取來源", true, cx)),
+            )
+        })
+        .child(body.children(ids.into_iter().map(|i| {
+            let url = &t.sources[i];
+            let p = t.prefs.get(url).cloned().unwrap_or_default();
+            let host = url::Url::parse(url)
+                .ok()
+                .and_then(|u| u.host_str().map(String::from))
+                .unwrap_or_default();
+            div()
+                .id(("source", i))
+                .px_3()
+                .py_2()
+                .rounded_md()
+                .cursor_pointer()
+                .bg(rgb(if i == t.index { 0xdceaff } else { 0xf6f9fe }))
+                .child(format!(
+                    "{}     {}    {}    {}",
+                    i + 1,
+                    p.title,
+                    host,
+                    if p.disabled { "停用" } else { "啟用" }
+                ))
+                .on_click(cx.listener(move |s, _, _, cx| {
+                    s.tools.index = i;
+                    s.tools.next = None;
+                    cx.notify()
+                }))
+        })))
+}
+#[test]
+fn validate_headers_and_results() {
+    let mut p = Prefs {
+        headers: "Authorization: Bearer token".into(),
+        ..Default::default()
+    };
+    assert!(p.check().is_ok());
+    for h in ["Host: other", "A: bad\"\nurl = x", "X: a\rb"] {
+        p.headers = h.into();
+        assert!(p.check().is_err())
+    }
+    let f = Flow {
+        test: true,
+        remove: true,
+        sort: true,
+        via: false,
+    };
+    assert!(f.finish(vec![(Profile::demo(4), None)]).is_err());
+    assert_eq!(
+        f.finish(vec![
+            (Profile::demo(4), Some(50)),
+            (Profile::demo(5), Some(2)),
+            (Profile::demo(6), None)
+        ])
+        .unwrap()
+        .iter()
+        .map(|p| p.kind)
+        .collect::<Vec<_>>(),
+        [5, 4]
+    );
+}

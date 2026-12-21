@@ -6551,6 +6551,7 @@ dependencies = [
  "image",
  "percent-encoding",
  "qrcode",
+ "regex",
  "rfd",
  "rqrr",
  "rusqlite",

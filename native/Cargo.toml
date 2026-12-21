@@ -5,6 +5,7 @@ edition="2024"
 publish=false
 
 [dependencies]
+regex='1'
 qrcode={version='0.14',default-features=false,optional=true}
 rqrr={version='0.10',optional=true}
 image={version='0.25',default-features=false,features=['png'],optional=true}

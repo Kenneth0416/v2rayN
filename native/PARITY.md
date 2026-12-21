@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 34 | 68 | 41 | 143 |
-| 設定與操作 | 59 | 125 | 198 | 382 |
+| 選單 | 35 | 71 | 37 | 143 |
+| 設定與操作 | 72 | 131 | 179 | 382 |
 
 ## 快捷鍵
 
@@ -178,7 +178,7 @@
 | [menuSubUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L163) | 更新全部訂閱 (透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubGroupUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L167) | 更新目前訂閱 (不透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubGroupUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L171) | 更新目前訂閱 (透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
-| [menuSubscriptionWorkflow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L176) | 訂閱更新工作流程 | 待做 | — |
+| [menuSubscriptionWorkflow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L176) | 訂閱更新工作流程 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 訂閱更新工作流程 |
 | [menuSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L184) | 設定 | 部分 | [view](src/desktop/view.rs) · 頂部選單及工具列 |
 | [menuOptionSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L194) | 參數設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
 | [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [rules](src/desktop/rules.rs) · 本次原生路由、預設出口及 DNS IP |
@@ -306,12 +306,12 @@
 | [menuSubAdd](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L33) | SubAddCmd | 部分 | [tools](src/desktop/tools.rs) · 從剪貼簿新增 HTTPS 來源 |
 | [menuSubDelete](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L43) | SubDeleteCmd | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
 | [menuSubEdit](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L53) | SubEditCmd | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
-| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 待做 | — |
-| [menuClose](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L72) | Button | 待做 | — |
+| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回及來源選擇 |
+| [menuClose](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L72) | Button | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回及來源選擇 |
 | [menuSubAdd2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L98) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 從剪貼簿新增 HTTPS 來源 |
 | [menuSubDelete2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L102) | 刪除 | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
 | [menuSubEdit2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L106) | 編輯 | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
-| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 待做 | — |
+| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回及來源選擇 |
 
 ## 設定與操作
 
@@ -766,47 +766,47 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L33) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L39) | 取消 | 待做 | — |
-| [txtRemarks](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L80) | SelectedSource.Remarks | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L33) | 確定 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L39) | 取消 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L80) | SelectedSource.Remarks | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [cmbSubItemType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L97) | SubItemType | 待做 | — |
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools](src/desktop/tools.rs) · HTTPS 來源與固定更新週期 |
-| [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 待做 | — |
-| [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 待做 | — |
-| [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools](src/desktop/tools.rs) · HTTPS 來源與固定更新週期 |
-| [txtFilter](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L214) | 普通分組此處請留空 | 待做 | — |
+| [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
+| [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
+| [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
+| [txtFilter](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L214) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
 | [cmbConvertTarget](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L231) | 不需要轉換時請留空 | 待做 | — |
-| [txtUserAgent](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L246) | 普通分組此處請留空 | 待做 | — |
+| [txtUserAgent](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L246) | 普通分組此處請留空 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [cmbPreResolve](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L263) | 普通分組此處請留空 | 待做 | — |
-| [txtRequestHeaders](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L281) | SelectedSource.RequestHeaders | 待做 | — |
-| [txtSort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L303) | SelectedSource.Sort | 待做 | — |
+| [txtRequestHeaders](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L281) | SelectedSource.RequestHeaders | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
+| [txtSort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L303) | SelectedSource.Sort | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [cmbCustomCoreType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L336) | CustomCoreType | 待做 | — |
 | [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L351) | *自訂設定的 Socks 埠值，可留空；當設定此值後，將使用 Xray/sing-box (Tun) 額外啟動一個前置 Socks 服務，提供分流和速度顯示等功能 | 待做 | — |
 | [txtPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L369) | 請確保節點別名存在並且唯一 | 待做 | — |
 | [btnSelectPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L379) | 選擇節點 | 待做 | — |
 | [txtNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L395) | 請確保節點別名存在並且唯一 | 待做 | — |
 | [btnSelectNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L405) | 選擇節點 | 待做 | — |
-| [txtMemo](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L421) | SelectedSource.Memo | 待做 | — |
+| [txtMemo](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L421) | SelectedSource.Memo | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 
 ### [SubscriptionWorkflowView.xaml](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml)
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnRun](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L25) | 運行工作流程 | 待做 | — |
-| [btnClose](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L31) | 關閉 | 待做 | — |
-| [subscriptionList](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L56) | IsBusy | 待做 | — |
-| [Remarks](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L64) | ToggleButton | 待做 | — |
-| [subscriptionOptions](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L101) | IsBusy | 待做 | — |
-| [chkUseProxy](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L113) | 通过代理更新 | 部分 | [tools](src/desktop/tools.rs) · 可經代理更新，無工作流 |
-| [chkAutoTest](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L128) | 更新後測試真連線延遲 | 待做 | — |
-| [chkAutoRemove](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L143) | 按測試結果移除無效 | 待做 | — |
-| [chkAutoSort](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L158) | 按測試結果排序 | 待做 | — |
+| [btnRun](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L25) | 運行工作流程 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
+| [btnClose](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L31) | 關閉 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
+| [subscriptionList](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L56) | IsBusy | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每次選取一個來源 |
+| [Remarks](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L64) | ToggleButton | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每次選取一個來源 |
+| [subscriptionOptions](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L101) | IsBusy | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每次選取一個來源 |
+| [chkUseProxy](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L113) | 通过代理更新 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
+| [chkAutoTest](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L128) | 更新後測試真連線延遲 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
+| [chkAutoRemove](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L143) | 按測試結果移除無效 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
+| [chkAutoSort](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L158) | 按測試結果排序 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
 
 ### [SubSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml)
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 待做 | — |
+| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回及來源選擇 |
 
 ### [ThemeSettingView.xaml](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml)
 
