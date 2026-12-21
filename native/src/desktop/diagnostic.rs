@@ -1,4 +1,6 @@
 mod probe;
+mod safety;
+pub use safety::insecure;
 pub const UDP_TARGETS: [&str; 8] = [
     "ntp:pool.ntp.org",
     "ntp:time.google.com",
@@ -40,6 +42,9 @@ impl Drop for Test {
     }
 }
 pub fn background(list: Vec<(usize, Profile)>, engine: Engine, mode: &'static str) -> Test {
+    // The original FastRealping action queues the whole visible list,
+    // then runs exactly the same HTTP latency probe as Realping.
+    let mode = if mode == "fast" { "real" } else { mode };
     let (tx, rx) = mpsc::channel();
     let stop = Arc::new(AtomicBool::new(false));
     let settings = options::current();

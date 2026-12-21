@@ -31,3 +31,5 @@ Mark AddServer2Window 'togSingBoxEndpoint' custom 'Endpoint' '自訂出站可改
 Mark ProfilesView 'menuExport2InnerUri' actions 'inner_uri' 'v2rayn:// v4 出站、節點、代理鏈與自動測速群組；不輸出完整設定'
 Mark ProfilesView 'menuUdpTestServer' diagnostic 'probe::udp' '透過 SOCKS5 UDP ASSOCIATE 驗證 NTP、DNS 或 STUN 回覆'
 Mark ProfilesView 'colIpInfo' diagnostic 'probe::ip' '依要求經核心查詢出口 IP、國別和城市'
+Mark ProfilesView 'menuRemoveInsecureServer' diagnostic/safety 'fn insecure' '依原版檢查 Xray 未加密的公網 VLESS 及 Trojan'
+Mark ProfilesView 'btnFastRealPing' diagnostic 'FastRealping' '針對目前可見清單執行真實延遲測試'

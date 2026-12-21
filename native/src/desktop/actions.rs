@@ -417,6 +417,22 @@ impl Panel {
                 self.marked = self.visible.iter().copied().collect();
                 self.selected = self.visible.first().copied()
             }
+            "insecure" if self.session.is_none() => {
+                self.marked = self
+                    .visible
+                    .iter()
+                    .copied()
+                    .filter(|i| {
+                        let p = &self.rows[*i];
+                        diagnostic::insecure(p, self.options.preferred(p.kind, self.engine))
+                    })
+                    .collect();
+                self.selected = self.marked.first().copied();
+                self.status = format!("找到 {} 個可見的未加密公網節點", self.marked.len());
+                if self.selected.is_some() {
+                    self.popup = "confirm"
+                }
+            }
             "delete" => self.popup = "confirm",
             "remove" => {
                 let count = ids.len();
@@ -558,9 +574,9 @@ impl Panel {
                 self.batch = Some(batch::Batch::start(&self.rows, &list));
                 self.status = "TCP 測試中".into()
             }
-            "real" | "speed" | "mixed" | "udp" | "ipinfo" => {
+            "real" | "speed" | "mixed" | "udp" | "ipinfo" | "fast" => {
                 self.batch = None;
-                let list = if ids.is_empty() {
+                let list = if act == "fast" || ids.is_empty() {
                     self.visible.clone()
                 } else {
                     ids

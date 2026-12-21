@@ -90,7 +90,7 @@ foreach($file in Get-ChildItem "$views/*.xaml" | Sort-Object Name){
         if($attr -match 'ResUI\.(\w+)'){$key=$Matches[1]}
         if(!$name){$name=$key}
         if(!$name -and $attr -match 'Binding\s+([\w.]+)'){$name=$Matches[1]; if($name -eq "System"){continue}}
-        if(!$name -and $v -eq "ProfilesView" -and $kind -eq "MenuItem"){$name="MenuItem / cmbMoveToGroup"};if(!$name){$name="$kind #$line"}
+        if(!$name -and $v -eq "ProfilesView" -and $kind -eq "MenuItem"){$name="cmbMoveToGroup"};if(!$name){$name="$kind #$line"}
         $title=if($key -and $labels[$key]){$labels[$key]}elseif($bind[$name]){$bind[$name]}else{$kind}
         $gesture=Attr $tag InputGestureText
         if($gesture){$title+=" · $gesture"}
@@ -114,7 +114,7 @@ foreach($file in Get-ChildItem "$views/*.xaml.cs" | Sort-Object Name){
         if($s -like '*Keyboard.IsKeyDown(Key.LeftCtrl)*'){$ctrl=$true}
         if($s -eq 'else'){$ctrl=$false}
         if($s -match 'new MenuItem\('){
-            AddRow '選單' "v2rayN.Windows/Views/$($file.Name)" ($i+1) 'menuWebsiteItem' '依核心清單動態產生的網站連結' $null
+            AddRow '選單' "v2rayN.Windows/Views/$($file.Name)" ($i+1) 'menuWebsiteItem' '依核心清單動態產生的網站連結' $map['MainWindow/menuWebsiteItem']
         }
         if($s -notmatch '(?:case |e\.Key (?:==|is) )Key\.(\w+)'){continue}
         $name=$Matches[1]; if($name -eq "System"){continue}

@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 38 | 95 | 10 | 143 |
-| 設定與操作 | 86 | 262 | 34 | 382 |
+| 選單 | 38 | 98 | 7 | 143 |
+| 設定與操作 | 86 | 263 | 33 | 382 |
 
 ## 快捷鍵
 
@@ -204,7 +204,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuWebsiteItem](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L456) | 依核心清單動態產生的網站連結 | 待做 | — |
+| [menuWebsiteItem](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L456) | 依核心清單動態產生的網站連結 | 部分 | [updates](src/desktop/updates.rs) · 讀取鎖定清單，查詢原版及核心發行記錄，開啟 GitHub |
 
 ### [MsgView.xaml](../v2rayN/v2rayN.Windows/Views/MsgView.xaml)
 
@@ -225,7 +225,7 @@
 | [menuCopyServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L134) | 複製所選 | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuRemoveServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L138) | 移除所選 (多選) · Back | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuRemoveDuplicateServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L143) | 移除重複 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
-| [menuRemoveInsecureServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L147) | 移除不安全的配置 | 待做 | — |
+| [menuRemoveInsecureServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L147) | 移除不安全的配置 | 部分 | [diagnostic/safety](src/desktop/diagnostic/safety.rs) · 依原版檢查 Xray 未加密的公網 VLESS 及 Trojan |
 | [menuRemoveInvalidServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L151) | 按測試結果移除無效 | 部分 | [actions](src/desktop/actions.rs) · 選取失敗結果後 Delete 確認 |
 | [menuTcpingServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L156) | 測試延遲 Tcping (多選) · Ctrl+O | 已接上 | [batch](src/desktop/batch.rs) · TCP 測試 |
 | [menuRealPingServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L161) | 測試真連線延遲 (多選) · Ctrl+R | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
@@ -233,7 +233,7 @@
 | [menuSpeedServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L170) | 測試速度 (多選) · Ctrl+T | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
 | [menuSortServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L175) | 按測試結果排序 | 部分 | [actions](src/desktop/actions.rs) · 按 TCP 延遲排序 |
 | [menuMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L180) | 移至訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
-| [MenuItem / cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L184) | MenuItem | 待做 | — |
+| [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L184) | SelectedMoveToGroup | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
 | [menuMoveTo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L198) | 移至上下 | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuMoveTop](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L199) | 上移至頂部 · T | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuMoveUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L204) | 上移 · U | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
@@ -686,7 +686,7 @@
 | [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 剪貼簿加入 HTTPS 來源 |
 | [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L60) | 過濾器，按 Enter 執行 | 已接上 | [actions](src/desktop/actions.rs) · 文字篩選 |
 | [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 部分 | [options](src/desktop/options.rs) · 點擊位址欄標題切換自適應寬度 |
-| [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 待做 | — |
+| [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 針對目前可見清單執行真實延遲測試 |
 | [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
 | [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
 | [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |

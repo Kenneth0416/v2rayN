@@ -3,6 +3,7 @@ use crate::{Engine, Profile};
 use gpui::{Context, KeyDownEvent, div, prelude::*, px, rgb, rgba};
 use serde_json::{Value, json};
 
+const PAGE: usize = 4096;
 const LIMIT: usize = 2 * 1024 * 1024;
 const BLUE: u32 = 0x1464ea;
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -85,6 +86,26 @@ impl Custom {
         self.selected = true;
         self.warning = None
     }
+    fn page(&self) -> usize {
+        if self.focus == Body && !self.selected {
+            self.cursor.min(self.body.len().saturating_sub(1)) / PAGE
+        } else {
+            0
+        }
+    }
+    fn move_page(&mut self, forward: bool) {
+        let index = self.page();
+        let next = if forward {
+            index + 1
+        } else {
+            index.saturating_sub(1)
+        };
+        self.focus = Body;
+        self.cursor = self
+            .body
+            .ceil_char_boundary((PAGE * next).min(self.body.len()));
+        self.selected = false;
+    }
     fn load(&mut self) -> Result<(), &'static str> {
         let path = std::path::Path::new(self.path.trim());
         if !path.is_absolute()
@@ -117,6 +138,32 @@ impl Custom {
         let mut cursor = i;
         let mut insertion = "";
         match k {
+            "pageup" | "pagedown" if f == Body => {
+                self.move_page(k == "pagedown");
+                return;
+            }
+            "up" | "down" if f == Body => {
+                let start = text[..i].rfind('\n').map_or(0, |n| n + 1);
+                let col = text[start..i].chars().count();
+                let target = if k == "up" {
+                    if start == 0 {
+                        return;
+                    }
+                    text[..start - 1].rfind('\n').map_or(0, |n| n + 1)
+                } else {
+                    let Some(end) = text[i..].find('\n') else {
+                        return;
+                    };
+                    i + end + 1
+                };
+                cursor = target
+                    + text[target..]
+                        .chars()
+                        .take_while(|c| *c != '\n')
+                        .take(col)
+                        .map(char::len_utf8)
+                        .sum::<usize>();
+            }
             "left" => cursor = if self.selected { 0 } else { prev },
             "right" => cursor = if self.selected { text.len() } else { next },
             "home" => cursor = text[..i].rfind('\n').map_or(0, |n| n + 1),
@@ -265,6 +312,7 @@ fn action(s: &mut Panel, id: &str) {
                 ed.warning = Some(e)
             }
         }
+        "上頁" | "下頁" => ed.move_page(id == "下頁"),
         "編輯" => {
             ed.focus(Body);
             ed.selected = false
@@ -328,6 +376,14 @@ pub(super) fn key(s: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
             );
         }
         "a" if ctrl => ed.selected = true,
+        "home" if ctrl => {
+            ed.cursor = 0;
+            ed.selected = false
+        }
+        "end" if ctrl => {
+            ed.cursor = ed.value(ed.focus).len();
+            ed.selected = false
+        }
         "v" if ctrl => {
             if let Some(t) = cx.read_from_clipboard().and_then(|v| v.text()) {
                 ed.edit("", &t.replace("\r\n", "\n"))
@@ -365,9 +421,19 @@ fn input(
     cx: &mut Context<Panel>,
 ) -> impl IntoElement + 'static {
     let active = f == ed.focus;
-    let mut value = ed.value(f).to_string();
+    let (from, to) = if f == Body {
+        let page = ed.page();
+        (
+            ed.body.ceil_char_boundary(page * PAGE),
+            ed.body
+                .ceil_char_boundary(((page + 1) * PAGE).min(ed.body.len())),
+        )
+    } else {
+        (0, ed.value(f).len())
+    };
+    let mut value = ed.value(f)[from..to].to_owned();
     if active && !ed.selected {
-        value.insert(ed.cursor, '│')
+        value.insert(ed.cursor - from, '│')
     }
     if f == Body && value.is_empty() {
         value = "從檔案載入，或在這裡貼上 JSON".into()
@@ -386,7 +452,9 @@ fn input(
         .rounded_md()
         .on_click(cx.listener(move |s, _, _, cx| {
             if let Some(e) = s.custom.as_mut() {
-                e.focus(f);
+                if f != Body || e.focus != Body {
+                    e.focus(f);
+                }
                 if f == Body {
                     e.selected = false
                 };
@@ -394,27 +462,7 @@ fn input(
             }
         }));
     if f == Body {
-        let line = ed.body[..if active { ed.cursor } else { 0 }]
-            .bytes()
-            .filter(|c| *c == b'\n')
-            .count();
-        field = field.h(px(182.)).overflow_y_scroll().flex().flex_col();
-        for (i, row) in value
-            .lines()
-            .enumerate()
-            .skip(if active && !ed.selected {
-                line.saturating_sub(4)
-            } else {
-                0
-            })
-            .take(220)
-        {
-            field = field.child(div().flex_shrink_0().text_xs().child(format!(
-                "{:>4}   {}",
-                i + 1,
-                row.chars().take(800).collect::<String>()
-            )))
-        }
+        field = field.h(px(182.)).overflow_y_scroll().text_xs().child(value)
     } else {
         field = field.child(div().truncate().child(value))
     }
@@ -450,7 +498,7 @@ pub(super) fn render(s: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
  .child(div().flex().items_center().justify_between().child(div().text_xl().font_weight(gpui::FontWeight::BOLD).child(if ed.outbound{"自訂出站"}else{"自訂核心設定"})).child(tools))
  .child(names)
  .child(div().flex().items_end().gap_2().child(input(ed,Path,"來源檔案 · 儲存時保留副本，不修改原檔",cx)).child(chip("瀏覽",false,cx)).child(chip("重新載入",false,cx)))
- .child(div().flex().items_center().gap_2().child(chip("編輯",ed.focus==Body,cx)).child(chip("格式化",false,cx)).child(div().text_xs().child("Ctrl+A 全選　Ctrl+V 貼上　Ctrl+Enter 儲存")))
+ .child(div().flex().items_center().gap_2().child(chip("編輯",ed.focus==Body,cx)).child(chip("格式化",false,cx)).when(ed.body.len()>PAGE,|v|v.child(chip("上頁",false,cx)).child(format!("{} / {}",ed.page()+1,ed.body.len().div_ceil(PAGE))).child(chip("下頁",false,cx))).child(div().text_xs().child("Ctrl+A 全選　Ctrl+V 貼上　Ctrl+Enter 儲存")))
  .child(input(ed,Body,"JSON 設定",cx))
  .child(div().rounded_md().p_2().bg(rgb(0xfff5df)).text_color(rgb(0x835313)).text_xs().child("自訂設定可讀寫本機檔案、開啟網路服務或改變流量路徑。請先確認來源和內容。完整設定的 SOCKS 入站須監聽 127.0.0.1，埠與本機或前置埠一致。"))
  .child(div().flex().items_center().justify_between().child(chip("我已檢查並信任此設定",ed.trusted,cx)).child(div().flex().gap_2().child(chip("取消",false,cx)).child(chip("確定",true,cx))))
@@ -472,6 +520,22 @@ pub(super) fn render(s: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unicode_page_navigation() {
+        let mut ed = Custom::new(None, true);
+        ed.body = "甲".repeat(3000);
+        ed.move_page(true);
+        assert_eq!(ed.page(), 1);
+        assert!(ed.body.is_char_boundary(ed.cursor));
+        ed.move_page(false);
+        assert_eq!(ed.cursor, 0);
+        ed.body = "甲\n乙\n丙".into();
+        ed.edit("right", "");
+        ed.edit("down", "");
+        assert_eq!(&ed.body[..ed.cursor], "甲\n乙");
+        ed.edit("up", "");
+        assert_eq!(&ed.body[..ed.cursor], "甲");
+    }
     #[test]
     fn import_edit_and_consent() {
         let dir = tempfile::tempdir().unwrap();

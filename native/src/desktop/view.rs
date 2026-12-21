@@ -610,12 +610,12 @@ impl Render for Panel {
                             .child(self.qr.clone()),
                     )
                     .child(btn("copyqr", "複製分享內容", false, cx)),
-                "confirm" => inner.child("確定從清單移除所選節點？").child(btn(
-                    "remove",
-                    "確認移除",
-                    true,
-                    cx,
-                )),
+                "confirm" => inner
+                    .child(format!(
+                        "確定從清單移除 {} 個所選節點？",
+                        self.marked.len().max(1)
+                    ))
+                    .child(btn("remove", "確認移除", true, cx)),
                 _ => inner.child("節點操作").child(
                     div()
                         .id("options")
@@ -634,6 +634,8 @@ impl Render for Panel {
                                 ("export", "複製核心設定（含憑證）"),
                                 ("exportfile", "另存核心設定 JSON（含憑證）"),
                                 ("failed", "選取測試失敗的節點"),
+                                ("insecure", "檢查並移除不安全節點…"),
+                                ("fast", "快速測試清單真實延遲"),
                                 ("folder", "開啟程式目錄"),
                                 ("proxycmd", "複製代理環境變數"),
                                 ("save", "另存加密清單"),
