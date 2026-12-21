@@ -5,6 +5,7 @@ mod editor;
 mod group;
 #[cfg(windows)]
 mod hotkeys;
+mod logs;
 mod options;
 mod rules;
 mod tools;
@@ -47,6 +48,7 @@ struct Panel {
     qr: String,
     popup: &'static str,
     page: &'static str,
+    logs: logs::Logs,
     history: Vec<String>,
     rows: Vec<Profile>,
     selected: Option<usize>,
@@ -108,6 +110,9 @@ impl Panel {
     }
     fn poll(&mut self, cx: &mut Context<Self>) {
         self.service_poll(cx);
+        if logs::poll(self) {
+            cx.notify()
+        }
         if self.options.traffic.poll(self.session.is_some()) {
             cx.notify()
         }
@@ -337,6 +342,7 @@ pub fn run() {
                         qr: String::new(),
                         popup: "",
                         page: "nodes",
+                        logs: Default::default(),
                         history: vec![],
                         rows: if matches!(
                             std::env::args().nth(1).as_deref(),

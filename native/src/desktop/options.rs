@@ -209,6 +209,12 @@ fn path() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
     Some(root.join("v2rayN-rs").join("options.json"))
 }
+pub(super) fn log_path(engine: Engine) -> Option<PathBuf> {
+    Some(path()?.with_file_name(match engine {
+        Engine::Xray => "xray-error.log",
+        Engine::Sing => "sing-box.log",
+    }))
+}
 fn persist(path: &Path, s: &Settings) -> Result<(), &'static str> {
     if !s.valid() {
         return Err("設定超出範圍");
@@ -296,11 +302,7 @@ fn apply_saved(
 ) -> Result<(), &'static str> {
     use serde_json::json;
     if d.logs {
-        let root = path().ok_or("找不到日誌目錄")?;
-        let file = root.with_file_name(match engine {
-            Engine::Xray => "xray-error.log",
-            Engine::Sing => "sing-box.log",
-        });
+        let file = log_path(engine).ok_or("找不到日誌目錄")?;
         let dest = file.to_str().ok_or("日誌路徑無效")?;
         cfg["log"] = match engine {
             Engine::Xray => json!({"loglevel":LOG_LEVEL[d.level],"access":"none","error":dest}),

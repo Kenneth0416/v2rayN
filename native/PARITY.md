@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 35 | 71 | 37 | 143 |
-| 設定與操作 | 72 | 131 | 179 | 382 |
+| 選單 | 37 | 71 | 35 | 143 |
+| 設定與操作 | 76 | 132 | 174 | 382 |
 
 ## 快捷鍵
 
@@ -210,10 +210,10 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuMsgViewSelectAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L92) | 全選 · Ctrl+A | 待做 | — |
-| [menuMsgViewCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L97) | 複製 · Ctrl+C | 待做 | — |
-| [menuMsgViewCopyAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L102) | 複製所有 | 部分 | [actions](src/desktop/actions.rs) · 應用事件紀錄複製與清空 |
-| [menuMsgViewClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L106) | 清除所有 | 部分 | [actions](src/desktop/actions.rs) · 應用事件紀錄複製與清空 |
+| [menuMsgViewSelectAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L92) | 全選 · Ctrl+A | 部分 | [logs](src/desktop/logs.rs) · 可全選、Ctrl 或 Shift 選取多行，支援複製整行 |
+| [menuMsgViewCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L97) | 複製 · Ctrl+C | 部分 | [logs](src/desktop/logs.rs) · 可全選、Ctrl 或 Shift 選取多行，支援複製整行 |
+| [menuMsgViewCopyAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L102) | 複製所有 | 已接上 | [logs](src/desktop/logs.rs) · 複製目前顯示的所有記錄 |
+| [menuMsgViewClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L106) | 清除所有 | 已接上 | [logs](src/desktop/logs.rs) · 清空畫面，不刪除核心日誌檔 |
 
 ### [ProfilesView.xaml](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml)
 
@@ -574,12 +574,12 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbMsgFilter](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L23) | 過濾 (允許正則) | 待做 | — |
-| [btnCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L33) | 複製所有 | 待做 | — |
-| [btnClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L43) | 清除所有 | 待做 | — |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L58) | 自動重新整理 | 待做 | — |
-| [togScrollToEnd](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L69) | 自動滾動到末尾 | 待做 | — |
-| [txtMsg](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L76) | TextBox | 部分 | [view](src/desktop/view.rs) · 活動紀錄，未提供完整核心日誌 |
+| [cmbMsgFilter](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L23) | 過濾 (允許正則) | 部分 | [logs](src/desktop/logs.rs) · 提供原版預設與自訂正規表示式，尚未持久化 |
+| [btnCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L33) | 複製所有 | 已接上 | [logs](src/desktop/logs.rs) · 複製目前顯示的所有記錄 |
+| [btnClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L43) | 清除所有 | 已接上 | [logs](src/desktop/logs.rs) · 清空畫面，不刪除核心日誌檔 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L58) | 自動重新整理 | 已接上 | [logs](src/desktop/logs.rs) · 暫停及恢復更新，可自動捲至末行 |
+| [togScrollToEnd](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L69) | 自動滾動到末尾 | 已接上 | [logs](src/desktop/logs.rs) · 暫停及恢復更新，可自動捲至末行 |
+| [txtMsg](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L76) | TextBox | 部分 | [logs](src/desktop/logs.rs) · 切換應用與兩種核心日誌，讀取末 96 KiB、最多 300 行 |
 
 ### [OptionSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml)
 

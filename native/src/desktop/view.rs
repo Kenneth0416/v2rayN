@@ -278,11 +278,7 @@ impl Panel {
             .child(btn("messages", "資訊", self.tab == 0, cx))
             .child(btn("proxies", "代理", self.tab == 1, cx))
             .child(btn("connections", "連線", self.tab == 2, cx))
-            .child(div().flex_1())
-            .when(self.tab == 0, |v| {
-                v.child(btn("copylog", "複製", false, cx).px_2())
-                    .child(btn("clearlog", "清空", false, cx).px_2())
-            });
+            .child(div().flex_1());
         let lines = match self.tab {
             0 => self.history.iter().rev().cloned().collect::<Vec<_>>(),
             1 => vec![
@@ -304,6 +300,9 @@ impl Panel {
                 }
             }
         };
+        if self.tab == 0 {
+            return card().child(tabs).child(logs::render(self, cx));
+        }
         card().child(tabs).child(
             div()
                 .id("details")
@@ -347,16 +346,7 @@ impl Panel {
                     }),
                 ))
             }
-            "logs" => {
-                view = view.child(
-                    div().id("log").overflow_y_scroll().flex_1().children(
-                        self.history
-                            .iter()
-                            .rev()
-                            .map(|v| div().py_2().child(v.clone())),
-                    ),
-                )
-            }
+            "logs" => view = view.child(logs::render(self, cx)),
             _ => view = view.child(self.service_view(cx)),
         }
         view
@@ -404,6 +394,7 @@ impl Render for Panel {
                     ("options", "設定"),
                     ("network", "網路"),
                     ("rules", "路由"),
+                    ("logs", "日誌"),
                     ("help", "說明"),
                     ("reload", "重新載入"),
                 ]

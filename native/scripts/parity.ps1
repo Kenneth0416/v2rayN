@@ -33,7 +33,6 @@ Mark MainWindow 'menuRoutingSetting menuDNSSetting menuOptionSetting' tools 'loa
 Mark MainWindow 'menuBackupAndRestore' actions '"save"' '只含 Windows 加密節點清單'
 Mark MainWindow 'menuReload' actions '"reload"' '重新啟動核心' $true
 Mark MainWindow 'menuHelp' actions '"help"' '快捷鍵說明'
-Mark MsgView 'txtMsg' view 'self.history' '活動紀錄，未提供完整核心日誌'
 $map['MainWindow/menuCheckUpdate']=@('部分','[更新腳本](scripts/update-core.ps1) · 可檢查核心版本，未接入 GUI')
 $map['CheckUpdateView/btnCheckOnly']=@('部分','[版本檢查](compatibility.ps1) · 命令列檢查')
 $map['CheckUpdateView/btnCheckUpdate']=@('部分','[更新腳本](scripts/update-core.ps1) · 限兩個核心')
@@ -61,7 +60,6 @@ Mark SubEditWindow 'txtUrl txtAutoUpdateInterval' tools 'feed_start' 'HTTPS 來�
 Mark SubscriptionWorkflowView 'chkUseProxy' tools '"via"' '可經代理更新，無工作流'
 Mark MainWindow 'menuGlobalHotkeySetting' hotkeys 'RegisterHotKey' '三組自訂熱鍵，本次執行有效'
 Mark ProfilesView 'menuSortServerResult' actions '"sort"' '按 TCP 延遲排序'
-Mark MsgView 'menuMsgViewCopyAll menuMsgViewClear' actions '"copylog"' '應用事件紀錄複製與清空'
 Mark SubSettingWindow 'menuSubDelete menuSubDelete2 menuSubEdit menuSubEdit2' tools '"forget"' '更換網址及移除訂閱來源'
 Mark MainWindow 'gridMain gridMain1 gridMain2' view 'self.layout' '三種佈局切換'
 foreach($extension in Get-ChildItem "$PSScriptRoot/parity-*.ps1" | Sort-Object Name){. $extension.FullName}
