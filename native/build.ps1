@@ -56,6 +56,11 @@ foreach($item in (Get-Content compatibility.json -Raw | ConvertFrom-Json)){
   $entries=@($archive.Entries | Where-Object Name -eq $item.exe)
   if($entries.Count -ne 1){throw 'Unexpected archive'}
   [IO.Compression.ZipFileExtensions]::ExtractToFile($entries[0],"$PSScriptRoot/$stage/$dir/$($item.exe)")
+  if($item.exe -eq 'sing-box.exe'){
+   $dll=@($archive.Entries | Where-Object Name -eq 'libcronet.dll')
+   if($dll.Count -ne 1){throw 'Missing or ambiguous Cronet library'}
+   [IO.Compression.ZipFileExtensions]::ExtractToFile($dll[0],"$PSScriptRoot/$stage/$dir/libcronet.dll")
+  }
  }finally{$archive.Dispose()}
 }
 Test-Bundle $stage
