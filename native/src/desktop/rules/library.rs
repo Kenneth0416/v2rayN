@@ -11,6 +11,8 @@ pub(super) struct Bundle {
     sort: i32,
     rules: Vec<Value>,
     final_tag: String,
+    #[serde(default)]
+    srs_dir: String,
     #[serde(default = "as_is")]
     domain_strategy: String,
     #[serde(default = "automatic")]
@@ -160,16 +162,24 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                 let item = &p.rules.library.items[p.rules.library.one()?];
                 policy["rules"] = json!(item.rules);
                 policy["final"] = json!(item.final_tag);
+                policy["srs_dir"] = json!(item.srs_dir);
                 policy["domain_strategy"] = json!(item.domain_strategy);
                 policy["resolve_strategy"] = json!(item.resolve_strategy);
-                p.engine
-                    .configured(&crate::Profile::demo(6), p.options.port(), &policy)?;
+                let cfg =
+                    p.engine
+                        .configured(&crate::Profile::demo(6), p.options.port(), &policy)?;
+                if has_regions(&item.rules) {
+                    p.engine
+                        .validate(&cfg)
+                        .map_err(|_| "地區規則驗證失敗，請更新 geoip.dat、geosite.dat 或 .srs")?
+                }
                 p.tools.policy = Some(policy);
                 open(p);
                 p.status = "已設為本次活動規則，下次啟動核心生效".into();
             } else {
                 s.rows = item.rules.clone();
                 s.final_tag = item.final_tag.clone();
+                s.srs_dir = item.srs_dir.clone();
                 s.domain_strategy = item.domain_strategy.clone();
                 s.resolve_strategy = item.resolve_strategy.clone();
                 s.selected.clear();
@@ -194,6 +204,21 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                     }
                 }
                 "sets-import" => {
+                    for (label, raw) in PRESETS {
+                        if items.iter().any(|v| v.remarks == label) {
+                            continue;
+                        }
+                        let (rules, tag) = preset(raw)?;
+                        items.push(Bundle {
+                            remarks: label.into(),
+                            sort: (items.len() as i32 + 1) * 10,
+                            rules,
+                            final_tag: tag,
+                            domain_strategy: as_is(),
+                            resolve_strategy: automatic(),
+                            srs_dir: s.srs_dir.clone(),
+                        })
+                    }
                     for (label, tag) in [
                         ("全域代理", "proxy"),
                         ("全域直連", "direct"),
@@ -205,6 +230,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                                 sort: (items.len() as i32 + 1) * 10,
                                 rules: vec![],
                                 final_tag: tag.into(),
+                                srs_dir: String::new(),
                                 domain_strategy: as_is(),
                                 resolve_strategy: automatic(),
                             });
@@ -217,6 +243,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                         sort: l.sort.trim().parse().map_err(|_| "排序須為整數")?,
                         rules: s.rows.clone(),
                         final_tag: s.final_tag.clone(),
+                        srs_dir: s.srs_dir.clone(),
                         domain_strategy: s.domain_strategy.clone(),
                         resolve_strategy: s.resolve_strategy.clone(),
                     };
@@ -299,6 +326,7 @@ mod tests {
             sort: 20,
             rules: vec![json!({"network":"udp","outboundTag":"proxy"})],
             final_tag: "direct".into(),
+            srs_dir: String::new(),
             domain_strategy: as_is(),
             resolve_strategy: automatic(),
         };
@@ -314,5 +342,57 @@ mod tests {
         assert_eq!(items[1].rules[0]["network"], "udp");
         persist(&path, &[]).unwrap();
         assert!(load(&path).unwrap().is_empty());
+    }
+}
+
+const PRESETS: [(&str, &str); 3] = [
+    (
+        "V4-繞過大陸 (Whitelist)",
+        include_str!("../../../../v2rayN/ServiceLib/Sample/custom_routing_white"),
+    ),
+    (
+        "V4-黑名單 (Blacklist)",
+        include_str!("../../../../v2rayN/ServiceLib/Sample/custom_routing_black"),
+    ),
+    (
+        "V4-全域 (Global)",
+        include_str!("../../../../v2rayN/ServiceLib/Sample/custom_routing_global"),
+    ),
+];
+fn preset(raw: &str) -> Result<(Vec<Value>, String)> {
+    let mut rows: Vec<Value> = serde_json::from_str(raw).map_err(|_| "上游規則格式不支援")?;
+    let mut tag = String::from("proxy");
+    if let Some(last) = rows.pop_if(|row| {
+        row["port"] == "0-65535"
+            && row.as_object().is_some_and(|o| {
+                o.keys()
+                    .all(|key| matches!(key.as_str(), "port" | "remarks" | "outboundTag"))
+            })
+    }) {
+        tag = last["outboundTag"]
+            .as_str()
+            .ok_or("上游最終出口無效")?
+            .to_owned();
+    }
+    for row in &mut rows {
+        validate(row)?;
+        row["id"] = json!(uuid::Uuid::new_v4().simple().to_string());
+    }
+    Ok((rows, tag))
+}
+#[test]
+fn upstream_templates() {
+    for (name, raw) in PRESETS {
+        let (rows, tag) = preset(raw).unwrap();
+        assert!(has_regions(&rows));
+        assert_eq!(
+            tag,
+            if name.contains("Blacklist") {
+                "direct"
+            } else {
+                "proxy"
+            }
+        );
+        assert!(rows.iter().all(|row| row["port"] != "0-65535"))
     }
 }

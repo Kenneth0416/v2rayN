@@ -17,6 +17,7 @@ pub struct Rules {
     editing: Option<Value>,
     field: &'static str,
     final_tag: String,
+    srs_dir: String,
     domain_strategy: String,
     resolve_strategy: String,
     autosort: bool,
@@ -52,6 +53,7 @@ pub fn open(p: &mut Panel) {
         aaaa: o["block_aaaa"] == true,
         binding: o["block_binding"] == true,
         rows: o["rules"].as_array().cloned().unwrap_or_default(),
+        srs_dir: o["srs_dir"].as_str().unwrap_or_default().to_owned(),
         final_tag: o["final"].as_str().unwrap_or("proxy").into(),
         dns: o["dns"].as_str().unwrap_or("").into(),
         ..Default::default()
@@ -267,6 +269,15 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 arr.push(json!(val))
             }
         }
+        "srs-folder" => {
+            if let Some(dir) = rfd::FileDialog::new()
+                .set_title("選擇含 geoip-*.srs 與 geosite-*.srs 的目錄")
+                .pick_folder()
+            {
+                s.srs_dir = dir.to_str().ok_or("目錄路徑無效")?.to_string()
+            }
+        }
+        "srs-clear" => s.srs_dir.clear(),
         "autosort" => s.autosort = !s.autosort,
         "domain-mode" => {
             s.domain_strategy = match s.domain_strategy.as_str() {
@@ -461,6 +472,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             v["block_aaaa"] = json!(p.rules.aaaa);
             v["block_binding"] = json!(p.rules.binding);
             v["final"] = json!(p.rules.final_tag);
+            v["srs_dir"] = json!(p.rules.srs_dir);
             if p.rules.dns.trim().is_empty() {
                 v.as_object_mut().unwrap().remove("dns");
             } else {
@@ -469,7 +481,11 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             let config = p
                 .engine
                 .configured(&crate::Profile::demo(6), p.options.port(), &v)?;
-            if p.rules.compat.enabled[usize::from(matches!(p.engine, crate::Engine::Sing))] {
+            if has_regions(&p.rules.rows) {
+                p.engine.validate(&config).map_err(
+                    |_| "請確認核心支援所選地區資料，並更新 geoip.dat、geosite.dat 或 .srs",
+                )?
+            } else if p.rules.compat.enabled[usize::from(matches!(p.engine, crate::Engine::Sing))] {
                 p.engine.validate(&config)?;
             }
             p.tools.policy = Some(v);
@@ -751,7 +767,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             )
             .child(
                 row()
-                    .child(b("sets-import", "匯入基本範本"))
+                    .child(b("sets-import", "匯入上游與基本範本"))
                     .child(b("sets-all", "全選"))
                     .child(b("sets-delete", "移除"))
                     .child(b("sets-load", "載入草稿")),
@@ -864,6 +880,16 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .child(b("dns-options", "進階 DNS")),
     )
     .child(strategy_row().child(b("from-url", "從網址匯入")))
+    .child(
+        row()
+            .child(b("srs-folder", "sing-box 規則目錄"))
+            .child(div().flex_1().truncate().child(if s.srs_dir.is_empty() {
+                "例：geosite-cn.srs、geoip-cn.srs".into()
+            } else {
+                s.srs_dir.clone()
+            }))
+            .child(b("srs-clear", "清除")),
+    )
     .child("優先順序由上至下，先於簡易網域規則。Ctrl 點選多筆，雙擊編輯。")
     .child(
         div()
@@ -966,4 +992,19 @@ fn preview_append_replace() {
     s.merge(true).unwrap();
     assert_eq!(s.rows.len(), 4096);
     assert_ne!(s.rows[0]["id"], s.rows[1]["id"]);
+}
+
+fn has_regions(rows: &[Value]) -> bool {
+    rows.iter().any(|row| {
+        row["enabled"] != false
+            && ["domain", "ip"].iter().any(|key| {
+                row[*key].as_array().is_some_and(|a| {
+                    a.iter().any(|v| {
+                        v.as_str().is_some_and(|name| {
+                            name.starts_with("geosite:") || name.starts_with("geoip:")
+                        })
+                    })
+                })
+            })
+    })
 }

@@ -49,6 +49,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             k.as_str(),
             "domain_strategy"
                 | "resolve_strategy"
+                | "srs_dir"
                 | "dns_strategy"
                 | "dns_tcp"
                 | "x_dns"
@@ -305,6 +306,31 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             }
         } else {
             let mut route = json!({"final":"proxy"});
+            let tags = translated
+                .iter()
+                .filter_map(|r| r["rule_set"].as_array())
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect::<std::collections::BTreeSet<_>>();
+            if !tags.is_empty() {
+                let path = options["srs_dir"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .ok_or("請選取含 geoip-*.srs 與 geosite-*.srs 的目錄")?;
+                let root = std::path::Path::new(path);
+                if !root.is_absolute() || path.starts_with(['\\', '/']) && cfg!(windows) {
+                    return Err("規則目錄須為本機絕對路徑");
+                }
+                let mut files = vec![];
+                for tag in tags {
+                    let file = root.join(format!("{tag}.srs"));
+                    if !file.is_file() {
+                        return Err("選定的目錄缺少對應的 geoip 或 geosite .srs 檔案");
+                    }
+                    files.push(json!({"tag":tag,"type":"local","format":"binary","path":file}));
+                }
+                route["rule_set"] = json!(files)
+            }
             if let Some(settings) = dns_settings {
                 let default = settings["final"].as_str().unwrap_or("custom");
                 route["default_domain_resolver"] = json!(default);
@@ -343,6 +369,11 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                         .iter()
                         .filter(|v| {
                             v.get("ip_cidr").is_some()
+                                || v["rule_set"].as_array().is_some_and(|a| {
+                                    a.iter().any(|v| {
+                                        v.as_str().is_some_and(|t| t.starts_with("geoip-"))
+                                    })
+                                })
                                 || v["rules"]
                                     .as_array()
                                     .is_some_and(|a| a.iter().any(|v| v.get("ip_cidr").is_some()))
@@ -480,6 +511,45 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
         }
         if arr.is_empty() {
             continue;
+        }
+        let kind = if key == "ip" { "geoip" } else { "geosite" };
+        let prefix = format!("{kind}:");
+        let mut regions = vec![];
+        for name in arr.iter().filter_map(|v| v.as_str()?.strip_prefix(&prefix)) {
+            if name.is_empty()
+                || name.len() > 80
+                || !name
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+            {
+                return Err("區域規則名稱僅限英數、連字號和底線");
+            }
+            regions.push(format!("{kind}-{}", name.to_ascii_lowercase()));
+        }
+        if !regions.is_empty() {
+            if regions.len() != arr.len()
+                || (!x
+                    && [
+                        "rule_set",
+                        "ip_cidr",
+                        "domain",
+                        "domain_keyword",
+                        "domain_suffix",
+                    ]
+                    .iter()
+                    .any(|k| r.get(*k).is_some()))
+            {
+                return Err("請將區域條件獨立為一條規則");
+            }
+            if x {
+                r[key] = json!(arr)
+            } else {
+                r["rule_set"] = json!(regions)
+            }
+            continue;
+        }
+        if !x && r.get("rule_set").is_some() {
+            return Err("請將區域條件獨立為一條規則");
         }
         let mut out = Vec::<String>::new();
         let target = if x { "ip" } else { "ip_cidr" };
@@ -1095,4 +1165,23 @@ fn custom_dns_priority() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn local_rulesets() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut opts = json!({"rules":[{"domain":["geosite:cn"],"outboundTag":"direct"},{"ip":["geoip:private"],"outboundTag":"direct"}],"srs_dir":dir.path()});
+    let mut cfg = json!({"inbounds":[],"outbounds":[{}]});
+    let mut ray = cfg.clone();
+    apply(&mut ray, true, &opts).unwrap();
+    assert_eq!(ray["routing"]["rules"][0]["domain"][0], "geosite:cn");
+    assert!(apply(&mut cfg, false, &opts).is_err());
+    for name in ["geoip-private.srs", "geosite-cn.srs"] {
+        std::fs::write(dir.path().join(name), []).unwrap()
+    }
+    apply(&mut cfg, false, &opts).unwrap();
+    assert_eq!(cfg["route"]["rule_set"].as_array().unwrap().len(), 2);
+    assert_eq!(cfg["route"]["rules"][0]["rule_set"][0], "geosite-cn");
+    opts["rules"][0]["domain"] = json!(["geosite:../file"]);
+    assert!(convert(&opts["rules"][0], false).is_err());
 }

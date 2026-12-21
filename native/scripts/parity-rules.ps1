@@ -10,7 +10,7 @@ Mark DNSSettingWindow 'txtHosts' rules 'clearhosts' '貼上 Hosts 精確網域�
 Mark DNSSettingWindow 'togBlockBindingQuery togBlockAAAAQuery' rules 'block_binding' 'sing-box 核心查詢類型封鎖'
 Mark RoutingSettingWindow 'menuRoutingAdvancedAdd2 menuRoutingAdvancedAdd menuRoutingAdvancedRemove menuRoutingAdvancedSelectAll lstRoutings ctrl-a delete backspace' rules 'sets-delete' '本機具名規則集，支援多選、載入、刪除與更新' $true
 Mark RoutingSettingWindow 'menuRoutingAdvancedSetDefault enter' rules 'sets-use' '設為本次活動規則，未跨重啟自動啟用'
-Mark RoutingSettingWindow 'menuRoutingAdvancedImportRules menuRoutingAdvancedImportRules2' rules 'sets-import' '內建三種基本出口範本，未支援遠端規則集'
+Mark RoutingSettingWindow 'menuRoutingAdvancedImportRules menuRoutingAdvancedImportRules2' rules 'sets-import' '本機匯入上游 V4 三組及基本範本，區域分類取決於本機檔案'
 Mark RoutingRuleSettingWindow 'txtRemarks txtSort' rules 'bundle-sort' '本機規則集名稱及排序' $true
 Mark RoutingRuleDetailsWindow 'chkAutoSort' rules 'autosort' '儲存時排序與去除重複網域和 IP' $true
 Mark RoutingSettingWindow 'cmbdomainStrategy cmbdomainStrategy4Singbox' rules 'domain-mode' '可編輯本次策略，sing-box 主動解析須指定 DNS'
@@ -26,3 +26,4 @@ Mark DNSSettingWindow 'togRayCustomDNSEnableCompatible togSBCustomDNSEnableCompa
 Mark DNSSettingWindow 'btnImportDefConfig4V2rayCompatible btnImportDefConfig4SingboxCompatible' rules 'custom-view' '提供不需外部地理資料的基礎範本'
 Mark DNSSettingWindow 'cmbBootstrapDNS cmbdomainDNSAddressCompatible cmbdomainDNSAddress2Compatible' rules 'bootstrap' '共用節點解析 DNS IP，僅 UDP 53'
 Mark DNSSettingWindow 'cmbDirectDNSStrategy cmbProxyDialDNSStrategy cmbdomainStrategy4FreedomCompatible cmbdomainStrategy4OutCompatible' rules 'compat.write' '可選 auto、ipv4 或 ipv6'
+Mark RoutingRuleSettingWindow 'txtCustomRulesetPath4Singbox btnBrowseCustomRulesetPath4Singbox' rules 'srs-folder' 'sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄'

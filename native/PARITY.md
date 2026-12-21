@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 37 | 86 | 20 | 143 |
-| 設定與操作 | 85 | 202 | 95 | 382 |
+| 設定與操作 | 85 | 204 | 93 | 382 |
 
 ## 快捷鍵
 
@@ -273,12 +273,12 @@
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
 | [menuRoutingAdvancedAdd2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L33) | RoutingAdvancedAddCmd | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
-| [menuRoutingAdvancedImportRules2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L43) | RoutingAdvancedImportRulesCmd | 部分 | [rules](src/desktop/rules.rs) · 內建三種基本出口範本，未支援遠端規則集 |
+| [menuRoutingAdvancedImportRules2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L43) | RoutingAdvancedImportRulesCmd | 部分 | [rules](src/desktop/rules.rs) · 本機匯入上游 V4 三組及基本範本，區域分類取決於本機檔案 |
 | [menuRoutingAdvancedAdd](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L120) | 新增規則集 | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 | [menuRoutingAdvancedRemove](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L124) | 移除所選規則 · Back | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 | [menuRoutingAdvancedSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L129) | 全選 · Ctrl+A | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 | [menuRoutingAdvancedSetDefault](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L134) | 設為活動規則 · Enter | 部分 | [rules](src/desktop/rules.rs) · 設為本次活動規則，未跨重啟自動啟用 |
-| [menuRoutingAdvancedImportRules](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L140) | 一鍵匯入規則集 | 部分 | [rules](src/desktop/rules.rs) · 內建三種基本出口範本，未支援遠端規則集 |
+| [menuRoutingAdvancedImportRules](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L140) | 一鍵匯入規則集 | 部分 | [rules](src/desktop/rules.rs) · 本機匯入上游 V4 三組及基本範本，區域分類取決於本機檔案 |
 
 ### [StatusBarView.xaml](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml)
 
@@ -735,8 +735,8 @@
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L177) | SelectedRouting.Url | 部分 | [rules](src/desktop/rules.rs) · 本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加 |
 | [txtCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L195) | SelectedRouting.CustomIcon | 待做 | — |
 | [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 待做 | — |
-| [txtCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L224) | SelectedRouting.CustomRulesetPath4Singbox | 待做 | — |
-| [btnBrowseCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L234) | 瀏覽 | 待做 | — |
+| [txtCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L224) | SelectedRouting.CustomRulesetPath4Singbox | 部分 | [rules](src/desktop/rules.rs) · sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄 |
+| [btnBrowseCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L234) | 瀏覽 | 部分 | [rules](src/desktop/rules.rs) · sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄 |
 | [cmbFinalOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L253) | FinalOutboundTag | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |
 | [lstRules](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L270) | SelectedSource | 已接上 | [rules](src/desktop/rules.rs) · 依序編輯路由，支援多選與輸出 v2rayN JSON |
 
