@@ -467,8 +467,7 @@ impl Panel {
             "pacdefault" => self.tools.pac_path = None,
             "unchanged" => {
                 self.tools.unchanged = true;
-                self.status =
-                    "保留目前代理設定，已停用自動切換。停止核心仍會還原本程式的代理。".into()
+                self.status = "保留目前代理設定。停止核心仍會還原本程式的代理。".into()
             }
             "pac" => {
                 self.tools.unchanged = false;

@@ -246,6 +246,7 @@ pub(super) struct Clash {
     rx: Option<mpsc::Receiver<Option<Reply>>>,
     proxies: Proxies,
     delays: HashMap<String, Option<u64>>,
+    focus_proxy: Option<String>,
     sort: usize,
     stop_proxy: bool,
     tab: u8,
@@ -324,6 +325,30 @@ pub(super) fn poll(p: &mut Panel) -> bool {
 }
 pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel>) -> bool {
     let c = &mut p.clash;
+    if p.page == "nodes"
+        && p.tab == 1
+        && p.editor.is_none()
+        && !p.typing
+        && p.popup.is_empty()
+        && c.ep.is_some()
+    {
+        match ev.keystroke.key.as_str() {
+            "f5" => c.send(Action::Reload),
+            "enter" if c.proxies.selector && c.focus_proxy.is_some() => {
+                if let Some(name) = c
+                    .focus_proxy
+                    .clone()
+                    .filter(|name| c.proxies.details.iter().any(|item| item.0 == *name))
+                    && c.rx.is_none()
+                {
+                    c.send(Action::Select(name))
+                }
+            }
+            _ => return false,
+        }
+        cx.notify();
+        return true;
+    }
     if p.page != "nodes"
         || p.tab != 2
         || !c.editing
@@ -611,7 +636,10 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
                 .flex_1()
                 .min_h_0()
                 .child(div().py_1().text_color(rgb(0x60728b)).child(if g.selector {
-                    format!("Policy · 全域模式出口 {}", g.active)
+                    format!(
+                        "Policy · 全域模式出口 {}    F5 更新 · 選取後按 Enter 套用",
+                        g.active
+                    )
                 } else {
                     "目前出口 · 若需切換模式，請於設定啟用全域與直連切換".into()
                 }))
@@ -630,7 +658,24 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
                         .py_1()
                         .border_b_1()
                         .border_color(rgb(0xe2e9f4))
-                        .child(div().flex_1().truncate().child(format!("{name} · {kind}")))
+                        .child({
+                            let focus = name.clone();
+                            div()
+                                .id(("proxy-focus", i))
+                                .flex_1()
+                                .truncate()
+                                .cursor_pointer()
+                                .bg(rgb(if c.focus_proxy.as_ref() == Some(&name) {
+                                    0xdbeafe
+                                } else {
+                                    0xffffff
+                                }))
+                                .child(format!("{name} · {kind}"))
+                                .on_click(cx.listener(move |p, _, _, cx| {
+                                    p.clash.focus_proxy = Some(focus.clone());
+                                    cx.notify()
+                                }))
+                        })
                         .child(elapsed)
                         .when(!busy, |v| {
                             v.child(

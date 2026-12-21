@@ -10,9 +10,9 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 32 | 10 | 2 | 44 |
+| 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 37 | 84 | 22 | 143 |
+| 選單 | 37 | 86 | 20 | 143 |
 | 設定與操作 | 85 | 198 | 99 | 382 |
 
 ## 快捷鍵
@@ -33,8 +33,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [f5 (Key.F5)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L38) | ProxiesView_KeyDown · ProxiesReload() | 待做 | — |
-| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L42) | ProxiesView_KeyDown · SetActiveProxy() | 待做 | — |
+| [f5 (Key.F5)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L38) | ProxiesView_KeyDown · ProxiesReload() | 部分 | [clash](src/desktop/clash.rs) · 代理頁重新整理與選取後套用，限已啟用的本機 API |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L42) | ProxiesView_KeyDown · SetActiveProxy() | 部分 | [clash](src/desktop/clash.rs) · 代理頁重新整理與選取後套用，限已啟用的本機 API |
 
 ### [MainWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs)
 
@@ -288,8 +288,8 @@
 | [menuSystemProxyClear2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L119) | BlSystemProxyClear | 部分 | [tray](src/desktop/tray.rs) · 還原原有設定，並非無條件清除 |
 | [menuSystemProxySet](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L128) | 自動設定系統代理 | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
 | [menuSystemProxySet2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L134) | BlSystemProxySet | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
-| [menuSystemProxyNothing](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L143) | 不改變系統代理 | 待做 | — |
-| [menuSystemProxyNothing2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L149) | BlSystemProxyNothing | 待做 | — |
+| [menuSystemProxyNothing](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L143) | 不改變系統代理 | 部分 | [tools](src/desktop/tools.rs) · 保持目前設定，停止核心時還原由此程式啟用的代理 |
+| [menuSystemProxyNothing2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L149) | BlSystemProxyNothing | 部分 | [tools](src/desktop/tools.rs) · 保持目前設定，停止核心時還原由此程式啟用的代理 |
 | [menuSystemProxyPac](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L158) | PAC 模式 | 部分 | [tools](src/desktop/tools.rs) · 本機 PAC 及 WinINet 還原，尚待真機驗證 |
 | [menuSystemProxyPac2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L164) | BlSystemProxyPac | 部分 | [tools](src/desktop/tools.rs) · 本機 PAC 及 WinINet 還原，尚待真機驗證 |
 | [menuAddServerViaClipboard2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L174) | 從剪貼簿匯入分享連結 | 部分 | [tray](src/desktop/tray.rs) · 托盤貼上與螢幕 QR 掃描 |
