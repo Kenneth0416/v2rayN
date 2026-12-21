@@ -281,7 +281,7 @@ impl Panel {
             "dav" => self.page = "dav",
             "updates" => self.page = "updates",
             #[cfg(windows)]
-            "hide" if self._tray.is_some() => cx.hide(),
+            "hide" if self._tray.is_some() => tray::hide(self),
             "remember" => self.remember(),
             "previous" => self.resume(true),
             "open" => self.open(),

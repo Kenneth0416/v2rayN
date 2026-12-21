@@ -46,6 +46,7 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
     while let Ok(event) = MenuEvent::receiver().try_recv() {
         match event.id.0.as_str() {
             "show" => {
+                show(panel);
                 cx.activate(true);
                 window.activate_window()
             }
@@ -61,6 +62,8 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
             }
             id => {
                 if panel.editor.is_none()
+                    && panel.custom.is_none()
+                    && !matches!(panel.page, "pick" | "builder")
                     && panel.popup.is_empty()
                     && let Some(act) = [
                         "paste", "scan", "update", "via", "enable", "restore", "proxycmd", "folder",
@@ -73,6 +76,43 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
                     }
                     panel.action(act, cx)
                 }
+            }
+        }
+    }
+}
+
+// GPUI's Windows hide implementation is a no-op. Keep the owning thread's HWND.
+pub(super) fn hide(panel: &mut Panel) {
+    if panel._tray.is_none() || panel.hidden.is_some() {
+        return;
+    }
+    use windows_sys::Win32::UI::{
+        Input::KeyboardAndMouse::GetActiveWindow, WindowsAndMessaging::*,
+    };
+    // SAFETY: only change a top-level window on this GUI thread in our own process.
+    unsafe {
+        let hwnd = GetActiveWindow();
+        let mut owner = 0;
+        if hwnd.is_null()
+            || GetWindowThreadProcessId(hwnd, &mut owner) == 0
+            || owner != std::process::id()
+        {
+            return;
+        }
+        if ShowWindow(hwnd, SW_HIDE) != 0 {
+            panel.hidden = Some(hwnd as usize)
+        }
+    }
+}
+pub(super) fn show(panel: &mut Panel) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    if let Some(id) = panel.hidden.take() {
+        // SAFETY: validate ownership again, in case the window was destroyed.
+        unsafe {
+            let hwnd = id as windows_sys::Win32::Foundation::HWND;
+            let mut owner = 0;
+            if GetWindowThreadProcessId(hwnd, &mut owner) != 0 && owner == std::process::id() {
+                ShowWindow(hwnd, SW_RESTORE);
             }
         }
     }

@@ -72,6 +72,8 @@ struct Panel {
     visible: Vec<usize>,
     filter: Option<i64>,
     #[cfg(windows)]
+    hidden: Option<usize>,
+    #[cfg(windows)]
     _tray: Option<tray_icon::TrayIcon>,
 }
 impl Panel {
@@ -322,6 +324,7 @@ pub fn run() {
                                     {
                                         match key {
                                             1 => {
+                                                tray::show(s);
                                                 cx.activate(true);
                                                 _window.activate_window()
                                             }
@@ -401,6 +404,8 @@ pub fn run() {
                             vec![]
                         },
                         filter: None,
+                        #[cfg(windows)]
+                        hidden: None,
                         #[cfg(windows)]
                         _tray: tray::build(),
                         engine: if tun() { Engine::Sing } else { Engine::Xray },
