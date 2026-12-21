@@ -185,6 +185,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                 policy["srs_dir"] = json!(item.srs_dir);
                 policy["domain_strategy"] = json!(item.domain_strategy);
                 policy["resolve_strategy"] = json!(item.resolve_strategy);
+                crate::network::bind_profiles(&mut policy, &p.rows)?;
                 let cfg =
                     p.engine
                         .configured(&crate::Profile::demo(6), p.options.port(), &policy)?;

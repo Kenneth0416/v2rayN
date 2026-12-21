@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 90 | 15 | 143 |
-| 設定與操作 | 86 | 245 | 51 | 382 |
+| 設定與操作 | 86 | 246 | 50 | 382 |
 
 ## 快捷鍵
 
@@ -710,7 +710,7 @@
 | [togEnabled](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L59) | Enabled | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [cmbRuleType](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L73) | RuleType | 部分 | [rules](src/desktop/rules.rs) · 路由、DNS 或兩者，僅 DNS 限網域及直連或代理解析器 |
 | [cmbOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L97) | OutboundTag | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
-| [btnSelectProfile](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L113) | 選擇節點 | 待做 | — |
+| [btnSelectProfile](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L113) | 選擇節點 | 部分 | [rules](src/desktop/rules.rs) · 選擇唯一名稱節點，套用時建立本次快照，規則集不儲存憑證 |
 | [txtPort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L132) | Port | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [clbProtocol](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L156) | ListBox | 已接上 | [rules](src/desktop/rules.rs) · 協定多選，自動啟用路由嗅探 |
 | [clbInboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L183) | ListBox | 部分 | [rules](src/desktop/rules.rs) · 支援 SOCKS、HTTP、TUN 入站，未啟用時拒絕套用 |

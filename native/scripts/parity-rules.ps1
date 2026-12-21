@@ -32,3 +32,4 @@ Mark DNSSettingWindow 'togParallelQuery cmbDirectExpectedIPs' rules 'parallel' '
 Mark DNSSettingWindow 'togServeStale' rules 'stale' 'Xray serveStale 與 sing-box optimistic' $true
 Mark RoutingRuleDetailsWindow 'cmbRuleType' rules 'rule-kind' '路由、DNS 或兩者，僅 DNS 限網域及直連或代理解析器'
 Mark RoutingRuleSettingWindow 'txtCustomIcon btnBrowseCustomIcon' rules 'sets-icon' '選擇本機 PNG，將 32 px 縮圖存入規則集並顯示於清單'
+Mark RoutingRuleDetailsWindow 'btnSelectProfile' rules 'choose-node' '選擇唯一名稱節點，套用時建立本次快照，規則集不儲存憑證'

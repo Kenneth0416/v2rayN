@@ -15,6 +15,8 @@ pub struct Rules {
     rows: Vec<Value>,
     selected: BTreeSet<usize>,
     editing: Option<Value>,
+    pick: bool,
+    search: String,
     field: &'static str,
     final_tag: String,
     srs_dir: String,
@@ -104,12 +106,18 @@ fn import(raw: &str) -> Result<Vec<Value>> {
         return Err("規則筆數須為 1 到 4096");
     }
     for v in &data {
+        if crate::network::profile_name(v).is_some() {
+            return Err("匯入規則不可自動指定本機節點，請改用 proxy 後手動選擇");
+        }
         validate(v)?;
     }
     Ok(data)
 }
 impl Rules {
     fn text(&self, k: &str) -> String {
+        if k == "node-search" {
+            return self.search.clone();
+        }
         if k == "bootstrap" {
             return self.compat.bootstrap.clone();
         }
@@ -141,6 +149,10 @@ impl Rules {
             .unwrap_or_else(|| v[k].as_str().unwrap_or("").into())
     }
     fn set(&mut self, s: String) {
+        if self.field == "node-search" {
+            self.search = s;
+            return;
+        }
         if self.field == "bootstrap" {
             self.compat.bootstrap = s;
             return;
@@ -402,6 +414,15 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 v["enabled"] = json!(v["enabled"] == false)
             }
         }
+        "choose-node" => {
+            s.pick = true;
+            s.field = "node-search";
+            s.search.clear()
+        }
+        "exit-pick" => {
+            s.pick = false;
+            s.field = ""
+        }
         "target" => {
             if let Some(ref mut v) = s.editing {
                 v["outboundTag"] = json!(next(v["outboundTag"].as_str().unwrap_or("")))
@@ -521,6 +542,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             } else {
                 v["dns"] = json!(p.rules.dns.trim())
             }
+            crate::network::bind_profiles(&mut v, &p.rows)?;
             let config = p
                 .engine
                 .configured(&crate::Profile::demo(6), p.options.port(), &v)?;
@@ -551,7 +573,9 @@ pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     if name == "escape" {
         dispatch(
             p,
-            if p.rules.remote.visible || !p.rules.incoming.is_empty() {
+            if p.rules.pick {
+                "exit-pick"
+            } else if p.rules.remote.visible || !p.rules.incoming.is_empty() {
                 "import-cancel"
             } else {
                 "close"
@@ -564,6 +588,9 @@ pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
         let mut val = p.rules.text(p.rules.field);
         match name {
             "enter" => {
+                if p.rules.pick {
+                    return;
+                }
                 if p.rules.editing.is_some() {
                     dispatch(p, "commit", cx);
                     return;
@@ -711,6 +738,50 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                     .child(b("import-cancel", "返回")),
             );
     }
+    if s.pick {
+        let query = s.search.to_lowercase();
+        let rows = p
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, node)| {
+                matches!(node.kind, 1 | 3..=12 | 14)
+                    && !node.advanced
+                    && !matches!(node.name.as_str(), "" | "direct" | "block" | "proxy")
+                    && node.name.to_lowercase().contains(&query)
+            })
+            .take(200)
+            .map(|(i, node)| {
+                let name = node.name.clone();
+                row()
+                    .id(i)
+                    .rounded_md()
+                    .cursor_pointer()
+                    .p_2()
+                    .hover(|r| r.bg(rgb(0xe5f0ff)))
+                    .child(node.protocol())
+                    .child(div().flex_1().truncate().child(name.clone()))
+                    .child(node.group_name.clone())
+                    .on_click(cx.listener(move |p, _, _, cx| {
+                        if let Some(v) = p.rules.editing.as_mut() {
+                            v["outboundTag"] = json!(name)
+                        }
+                        dispatch(p, "exit-pick", cx)
+                    }))
+            });
+        return view
+            .child("選擇出口節點 · 依名稱搜尋，最多顯示 200 筆")
+            .child(field("node-search", "名稱"))
+            .child(
+                div()
+                    .id("rule-nodes")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .children(rows),
+            )
+            .child("節點名稱必須唯一。套用時使用當前節點快照，節點變更後請重新套用。")
+            .child(b("exit-pick", "返回條件"));
+    }
     if let Some(v) = &s.editing {
         let chosen = |key: &str, name: &str| {
             v[key]
@@ -778,7 +849,11 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .flex()
             .flex_col()
             .gap_2()
-            .child(field("remarks", "備註"))
+            .child(
+                row()
+                    .child(field("remarks", "備註").flex_1())
+                    .child(b("choose-node", "選擇節點")),
+            )
             .child(controls)
             .when(v["ruleType"] == 2, |d| {
                 d.child("僅 DNS 模式只接受網域，請在進階 DNS 設定直連與預設解析器。")

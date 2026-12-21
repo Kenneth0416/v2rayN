@@ -73,6 +73,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 | "block_aaaa"
                 | "block_binding"
                 | "rules"
+                | "session_nodes"
                 | "final"
                 | "dns"
                 | "direct"
@@ -185,12 +186,22 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
         _ => return Err("未知預設出口"),
     };
     let mut translated = vec![];
+    let mut nodes = std::collections::BTreeMap::<String, Value>::new();
     if let Some(arr) = custom {
         if arr.len() > 4096 {
             return Err("過多路由規則");
         }
         for item in arr {
-            if let Some(v) = convert(item, xray)? {
+            if let Some(mut v) = convert(item, xray)? {
+                if let Some(name) = profile_name(item) {
+                    let next = nodes.len();
+                    if !nodes.contains_key(name) {
+                        let mut outbound = linked_outbound(options, name, xray)?;
+                        outbound["tag"] = json!(format!("route-profile-{next}"));
+                        nodes.insert(name.to_string(), outbound);
+                    }
+                    v[if xray { "outboundTag" } else { "outbound" }] = nodes[name]["tag"].clone();
+                }
                 if item["ruleType"] == 2 {
                     if configured.is_some() || !use_dns {
                         return Err("僅 DNS 規則需啟用基本 DNS");
@@ -431,6 +442,12 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             next["route"] = route;
         }
     }
+    if !nodes.is_empty() {
+        next["outbounds"]
+            .as_array_mut()
+            .ok_or("缺少出站設定")?
+            .extend(nodes.into_values())
+    }
     *cfg = next;
     Ok(())
 }
@@ -533,8 +550,11 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
     }
     let tag = item["outboundTag"]
         .as_str()
-        .filter(|s| matches!(*s, "direct" | "proxy" | "block"))
+        .filter(|s| !s.trim().is_empty() && s.len() <= 256 && !s.chars().any(char::is_control))
         .ok_or("出口無效")?;
+    if item["ruleType"] == 2 && profile_name(item).is_some() {
+        return Err("僅 DNS 規則不支援指定節點");
+    }
     let mut r = json!({});
     for key in ["domain", "ip"] {
         if item[key].is_null() {
@@ -1349,4 +1369,87 @@ fn direct_dns_policy() {
     assert_eq!(ray["routing"]["rules"][0]["inboundTag"][0], "dns-direct");
     v["rules"][0]["port"] = json!("443");
     assert!(convert(&v["rules"][0], true).is_err());
+}
+
+// A policy can name another local profile. Only the GUI may bind that name
+// to a session snapshot. The process-local token is never part of RuleSet JSON.
+fn profile_token() -> &'static str {
+    static TOKEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    TOKEN.get_or_init(|| uuid::Uuid::new_v4().to_string())
+}
+pub fn profile_name(rule: &Value) -> Option<&str> {
+    rule["outboundTag"]
+        .as_str()
+        .filter(|s| !matches!(*s, "proxy" | "direct" | "block"))
+}
+#[cfg(any(feature = "desktop", test))]
+pub fn bind_profiles(policy: &mut Value, profiles: &[crate::Profile]) -> Result<()> {
+    let mut map = serde_json::Map::new();
+    let rules = policy["rules"].as_array().ok_or("請選擇規則")?;
+    for name in rules
+        .iter()
+        .filter(|v| v["enabled"] != false)
+        .filter_map(profile_name)
+    {
+        if map.contains_key(name) {
+            continue;
+        }
+        if map.len() >= 32 {
+            return Err("最多支援 32 個額外出口");
+        }
+        let mut candidates = profiles.iter().filter(|p| p.name == name);
+        let node = candidates
+            .next()
+            .ok_or("指定的出口節點不存在，請重新選擇")?;
+        if candidates.next().is_some() {
+            return Err("出口節點名稱重複，請先重新命名");
+        }
+        if !matches!(node.kind, 1 | 3..=12 | 14) || node.advanced {
+            return Err("不支援自訂設定或群組作為出口");
+        }
+        map.insert(name.to_owned(), json!(node));
+    }
+    policy.as_object_mut().unwrap().remove("session_nodes");
+    if !map.is_empty() {
+        policy["session_nodes"] = json!({"session":profile_token(),"profiles":map})
+    }
+    Ok(())
+}
+fn linked_outbound(policy: &Value, name: &str, xray: bool) -> Result<Value> {
+    let linked = &policy["session_nodes"];
+    if linked["session"] != profile_token() {
+        return Err("請在路由設定選取本機出口節點");
+    }
+    let node = serde_json::from_value::<crate::Profile>(linked["profiles"][name].clone())
+        .map_err(|_| "此節點尚未綁定")?;
+    let engine = if xray {
+        crate::Engine::Xray
+    } else {
+        crate::Engine::Sing
+    };
+    engine.outbound(&node)
+}
+#[test]
+fn session_targets_only() {
+    let mut node = crate::Profile::demo(6);
+    node.name = "backup".into();
+    let mut opts = json!({"rules":[{"outboundTag":"backup","network":"tcp","ruleType":1},{"outboundTag":"backup","network":"udp","ruleType":1}]});
+    let cfg = || json!({"inbounds":[],"outbounds":[{}]});
+    assert!(apply(&mut cfg(), true, &opts).is_err());
+    assert!(bind_profiles(&mut opts, &[node.clone(), node.clone()]).is_err());
+    bind_profiles(&mut opts, &[node]).unwrap();
+    assert!(!opts["rules"].to_string().contains("test-only"));
+    for x in [false, true] {
+        let mut config = cfg();
+        apply(&mut config, x, &opts).unwrap();
+        assert_eq!(config["outbounds"].as_array().unwrap().len(), 2);
+        assert_eq!(config["outbounds"][1]["tag"], "route-profile-0");
+        assert_eq!(
+            config[if x { "routing" } else { "route" }]["rules"][0]
+                [if x { "outboundTag" } else { "outbound" }],
+            "route-profile-0"
+        );
+    }
+    opts["session_nodes"]["session"] = json!("fake");
+    assert!(apply(&mut cfg(), false, &opts).is_err());
 }
