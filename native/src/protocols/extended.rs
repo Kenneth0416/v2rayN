@@ -129,7 +129,12 @@ pub fn hy(p: &Profile, mut out: Value, xray: bool) -> Result<Value, &'static str
     } else if !get("obfs-password").is_empty() {
         return Err("缺少混淆種類");
     }
-    if !get("mport").is_empty() {
+    if !get("realm").is_empty() {
+        if !get("mport").is_empty() || !get("hop").is_empty() {
+            return Err("Realm 與跳埠無法同時使用");
+        }
+        super::realm::apply(p, &mut out, &mut masks)?;
+    } else if !get("mport").is_empty() {
         let ports = get("mport")
             .split(',')
             .map(|s| range(s, 1))
@@ -207,6 +212,8 @@ pub fn samples() -> Vec<(Profile, bool)> {
     w.password = STANDARD.encode([33; 32]);
     w.extra = json!({"publickey":STANDARD.encode([44;32]),"address":"10.1.2.3/32","reserved":"1,2,3","dns":"1.1.1.1"});
     let mut hy = super::sing_samples().remove(0);
+    let mut realm = hy.clone();
+    realm.extra["realm"] = json!("realm://public@example.invalid/test?stun=stun.invalid:3478");
     hy.extra["mport"] = json!("2048-2060,3030");
     hy.extra["hop"] = json!("8-12");
     hy.extra["up"] = json!("10");
@@ -227,6 +234,8 @@ pub fn samples() -> Vec<(Profile, bool)> {
         (ss, false),
         (mux, true),
         (reality, true),
+        (realm.clone(), true),
+        (realm, false),
         (gecko.clone(), true),
         (gecko, false),
         (w, true),

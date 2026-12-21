@@ -221,6 +221,9 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
             url.query_pairs_mut().append_pair(key, get(key));
         }
     }
+    if p.kind == 7 && !get("realm").is_empty() {
+        url = super::realm::export(p, &url)?
+    }
     url.set_fragment(Some(&encode(&p.name)));
     Ok(url.to_string())
 }

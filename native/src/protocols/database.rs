@@ -45,6 +45,7 @@ pub fn upgrade(
                 (false, 9, "wgreserved") => "reserved",
                 (false, 9, "wgmtu") => "mtu",
                 (false, 9, "wgdns") => "dns",
+                (false, 7, "hy2realmurl") => "realm",
                 (false, 7, "ports") => "mport",
                 (false, 7, "hopinterval") => "hop",
                 (false, 7, "upmbps" | "downmbps") if val == -1 => continue,

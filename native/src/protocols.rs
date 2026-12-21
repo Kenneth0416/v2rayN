@@ -1,5 +1,6 @@
 pub mod certificates;
 mod extended;
+mod realm;
 pub use extended::header_json;
 mod transport;
 pub use transport::{advanced_samples, xray_only};
@@ -67,6 +68,9 @@ pub fn parse(text: &str) -> Vec<Profile> {
 
 fn link(line: &str) -> Option<Profile> {
     let (scheme, rest) = line.split_once("://")?;
+    if matches!(scheme, "hysteria2+realm" | "hysteria2+realm+http") {
+        return realm::parse(line);
+    }
     if scheme == "vmess" {
         return vmess(rest);
     }

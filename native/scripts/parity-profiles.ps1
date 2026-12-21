@@ -23,3 +23,4 @@ Mark AddServerWindow 'txtAlterId' editor 'Alter ID' 'VMess 連結與雙核心 Al
 Mark AddServerWindow 'txtHttpHeadersJson' editor 'HTTP 自訂標頭' 'JSON 字串與字串陣列，Xray 合併為逗號分隔字串'
 Mark AddServerWindow 'txtEchConfigList txtVerifyPeerCertByName txtCertSha256Pinning txtCert' editor '驗證憑證名稱' 'Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先'
 Mark AddServerWindow 'btnFetchCert btnFetchCertChain' editor '取得憑證鏈' '使用平台信任根驗證 TLS，載入葉憑證或伺服器傳送的鏈及指紋'
+Mark AddServerWindow 'txtHy2RealmUrl' editor 'Realm URL' '雙核心 Hysteria2 Realm、重複 STUN 參數、分享與匯入，須與節點位址相符'

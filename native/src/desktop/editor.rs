@@ -51,6 +51,7 @@ enum Field {
     Down,
     GeckoMin,
     GeckoMax,
+    Realm,
     Spider,
     Pqv,
     MasquePath,
@@ -242,6 +243,7 @@ impl Editor {
         }
         if n.kind == 7 {
             list.extend([
+                (Realm, "Realm URL", "realm://權杖@主機/名稱?stun=…"),
                 (Obfs, "Salamander / Gecko 混淆密碼", "選填"),
                 (GeckoMin, "Gecko 最小封包", "啟用 Gecko 時填寫"),
                 (GeckoMax, "Gecko 最大封包", "啟用 Gecko 時填寫"),
@@ -492,6 +494,7 @@ impl Editor {
                 "method",
                 "flow",
                 "obfs-password",
+                "realm",
                 "congestion_control",
                 "authority",
                 "serviceName",
@@ -592,6 +595,7 @@ impl Field {
             Down => "down",
             GeckoMin => "minPacketSize",
             GeckoMax => "maxPacketSize",
+            Realm => "realm",
             Spider => "spx",
             Pqv => "pqv",
             MasquePath => "masquePath",
@@ -759,6 +763,7 @@ fn field(
         f,
         Secret
             | Obfs
+            | Realm
             | Psk
             | HttpHeaders
             | MasqueHeaders

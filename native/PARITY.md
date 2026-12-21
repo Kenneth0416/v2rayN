@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 10 | 2 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 37 | 84 | 22 | 143 |
-| 設定與操作 | 85 | 197 | 100 | 382 |
+| 設定與操作 | 85 | 198 | 99 | 382 |
 
 ## 快捷鍵
 
@@ -377,7 +377,7 @@
 | [txtPath7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L553) | SalamanderPass | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
 | [txtMinGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L564) | GeckoMinPacketSize | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
 | [txtMaxGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L570) | GeckoMaxPacketSize | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
-| [txtHy2RealmUrl](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L582) | Hy2RealmUrl | 待做 | — |
+| [txtHy2RealmUrl](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L582) | Hy2RealmUrl | 部分 | [editor](src/desktop/editor.rs) · 雙核心 Hysteria2 Realm、重複 STUN 參數、分享與匯入，須與節點位址相符 |
 | [txtPorts7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L604) | Ports | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
 | [txtHopInt7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L630) | HopInterval | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
 | [txtUpMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L650) | UpMbps | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
