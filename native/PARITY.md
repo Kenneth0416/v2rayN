@@ -13,7 +13,7 @@
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 34 | 66 | 43 | 143 |
-| 設定與操作 | 55 | 100 | 227 | 382 |
+| 設定與操作 | 56 | 103 | 223 | 382 |
 
 ## 快捷鍵
 
@@ -597,8 +597,8 @@
 | [togNewPort4LAN](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L202) | NewPort4LAN | 待做 | — |
 | [txtuser](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L216) | User | 待做 | — |
 | [txtpass](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L231) | Pass | 待做 | — |
-| [toglogEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L246) | LogEnabled | 待做 | — |
-| [cmbloglevel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L260) | Loglevel | 待做 | — |
+| [toglogEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L246) | LogEnabled | 部分 | [options](src/desktop/options.rs) · 核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用 |
+| [cmbloglevel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L260) | Loglevel | 部分 | [options](src/desktop/options.rs) · 核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用 |
 | [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 部分 | [options](src/desktop/options.rs) · 套用至未指定指紋的支援 TLS 節點 |
 | [cmbdefUserAgent](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L292) | DefUserAgent | 部分 | [options](src/desktop/options.rs) · WS / HTTP Upgrade 可選預設標頭 |
 | [cmbmux4SboxProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L314) | Mux4SboxProtocol | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
@@ -625,7 +625,7 @@
 | [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 待做 | — |
 | [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 待做 | — |
-| [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 待做 | — |
+| [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 部分 | [options](src/desktop/options.rs) · sing-box 支援 system、chrome、mozilla 憑證來源 |
 | [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 部分 | [options](src/desktop/options.rs) · 提供 Windows 字型清單，非全部系統字型 |
 | [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 待做 | — |
 | [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
@@ -655,7 +655,7 @@
 | [txtRouteExcludeAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1302) | TunRouteExcludeAddress | 部分 | [options](src/desktop/options.rs) · TUN 自動路由可略過三段私有 IPv4 網址 |
 | [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
 | [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
-| [cmbDnsMode](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1362) | TunDnsMode | 待做 | — |
+| [cmbDnsMode](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1362) | TunDnsMode | 已接上 | [options](src/desktop/options.rs) · TUN DNS 模式支援預設、disabled、native 及 hijack |
 | [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 待做 | — |
 | [cmbCoreType3](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1429) | CoreType3 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |

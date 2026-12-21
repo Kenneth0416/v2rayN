@@ -54,9 +54,15 @@ fn measure(
     prefs: &options::Settings,
 ) -> Option<String> {
     let addr = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?;
-    let cfg = e
+    let e = if crate::protocols::xray_only(p) {
+        Engine::Xray
+    } else {
+        prefs.preferred(p.kind, e)
+    };
+    let mut cfg = e
         .configured(p, addr.port(), &serde_json::Value::Null)
         .ok()?;
+    prefs.apply_test(&mut cfg, e).ok()?;
     let mut proc = e.spawn(&cfg, false).ok()?;
     let start = Instant::now();
     while std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(100)).is_err() {

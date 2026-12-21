@@ -12,3 +12,6 @@ Mark OptionSettingWindow 'txtUpMbps txtDownMbps' options 'brutalUp' 'Hysteria2 �
 Mark OptionSettingWindow 'togenableCacheFile4Sbox' options 'cache_file' 'sing-box 快取儲存於使用者設定目錄' $true
 Mark OptionSettingWindow 'cmbIcmpRoutingPolicy' options 'ICMP' 'sing-box TUN 支援全部五種 ICMP 路由策略' $true
 Mark OptionSettingWindow 'txtRouteExcludeAddress' options 'route_exclude_address' 'TUN 自動路由可略過三段私有 IPv4 網址'
+Mark OptionSettingWindow 'toglogEnabled cmbloglevel' options 'LOG_LEVEL' '核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用'
+Mark OptionSettingWindow 'cmbRootCertificateProvider' options 'CERT' 'sing-box 支援 system、chrome、mozilla 憑證來源'
+Mark OptionSettingWindow 'cmbDnsMode' options 'TUN_DNS' 'TUN DNS 模式支援預設、disabled、native 及 hijack' $true

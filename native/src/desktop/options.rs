@@ -5,6 +5,9 @@ use std::{
     sync::{OnceLock, RwLock},
 };
 
+const LOG_LEVEL: [&str; 4] = ["warning", "error", "info", "debug"];
+const TUN_DNS: [&str; 4] = ["預設", "disabled", "native", "hijack"];
+const CERT: [&str; 3] = ["system", "chrome", "mozilla"];
 const CORES: [&str; 3] = ["跟隨目前核心", "Xray", "sing-box"];
 const KINDS: [(usize, &str, &str); 7] = [
     (1, "core1", "VMess"),
@@ -57,6 +60,10 @@ const PING: [&str; 4] = [
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct Settings {
+    logs: bool,
+    level: usize,
+    cert: usize,
+    dns_mode: usize,
     cores: [usize; 11],
     keep_older: bool,
     up: usize,
@@ -91,6 +98,10 @@ pub(super) struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            logs: false,
+            level: 0,
+            cert: 0,
+            dns_mode: 0,
             cores: [0; 11],
             keep_older: true,
             up: 0,
@@ -125,8 +136,34 @@ impl Default for Settings {
     }
 }
 impl Settings {
+    pub fn apply_test(
+        &self,
+        cfg: &mut serde_json::Value,
+        engine: Engine,
+    ) -> Result<(), &'static str> {
+        let mut settings = self.clone();
+        settings.logs = false;
+        settings.cache = false;
+        apply_saved(&settings, cfg, engine)
+    }
+    pub fn preferred(&self, kind: i64, current: Engine) -> Engine {
+        match kind {
+            8 | 11 => Engine::Sing,
+            9 => Engine::Xray,
+            1 | 3..=7 | 10 => match self.cores[kind as usize] {
+                1 => Engine::Xray,
+                2 => Engine::Sing,
+                _ => current,
+            },
+            _ => current,
+        }
+    }
+
     fn valid(&self) -> bool {
         self.port > 0
+            && self.level < LOG_LEVEL.len()
+            && self.dns_mode < TUN_DNS.len()
+            && self.cert < CERT.len()
             && self.cores.iter().all(|&c| c < CORES.len())
             && self.up < RATES.len()
             && self.down < RATES.len()
@@ -220,16 +257,7 @@ impl Options {
         self.saved.keep_older
     }
     pub fn preferred(&self, kind: i64, current: Engine) -> Engine {
-        match kind {
-            8 | 11 => Engine::Sing,
-            9 => Engine::Xray,
-            1 | 3..=7 | 10 => match self.saved.cores[kind as usize] {
-                1 => Engine::Xray,
-                2 => Engine::Sing,
-                _ => current,
-            },
-            _ => current,
-        }
+        self.saved.preferred(kind, current)
     }
     pub fn port(&self) -> u16 {
         self.saved.port
@@ -261,6 +289,23 @@ fn apply_saved(
     engine: Engine,
 ) -> Result<(), &'static str> {
     use serde_json::json;
+    if d.logs {
+        let root = path().ok_or("找不到日誌目錄")?;
+        let file = root.with_file_name(match engine {
+            Engine::Xray => "xray-error.log",
+            Engine::Sing => "sing-box.log",
+        });
+        let dest = file.to_str().ok_or("日誌路徑無效")?;
+        cfg["log"] = match engine {
+            Engine::Xray => json!({"loglevel":LOG_LEVEL[d.level],"access":"none","error":dest}),
+            Engine::Sing => {
+                json!({"level":if d.level==0{"warn"}else{LOG_LEVEL[d.level]},"output":dest,"timestamp":true})
+            }
+        };
+    }
+    if matches!(engine, Engine::Sing) && d.cert != 0 {
+        cfg["certificate"]["store"] = json!(CERT[d.cert]);
+    }
     let mut tun = false;
     let ins = cfg["inbounds"].as_array_mut().ok_or("找不到核心入站設定")?;
     for input in ins {
@@ -282,6 +327,9 @@ fn apply_saved(
             }
             Engine::Sing if input["type"] == "tun" => {
                 tun = true;
+                if d.dns_mode != 0 {
+                    input["dns_mode"] = json!(TUN_DNS[d.dns_mode]);
+                }
                 if d.exclude_private && d.auto_route {
                     input["route_exclude_address"] =
                         json!(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]);
@@ -310,6 +358,12 @@ fn apply_saved(
         let file = path().ok_or("找不到快取目錄")?.with_file_name("cache.db");
         cfg["experimental"]["cache_file"] =
             json!({"enabled":true,"path":file.to_str().ok_or("快取路徑無效")?});
+    }
+    if tun && d.dns_mode == 1 {
+        let rules = cfg["route"]["rules"]
+            .as_array_mut()
+            .ok_or("缺少 TUN 路由")?;
+        rules.retain(|r| r["action"] != "hijack-dns");
     }
     if tun && d.icmp != 0 {
         let rule = if d.icmp == 1 {
@@ -431,6 +485,10 @@ fn change(p: &mut Panel, id: &str) {
         "down" => d.down = (d.down + 1) % RATES.len(),
         "icmp" => d.icmp = (d.icmp + 1) % ICMP.len(),
         "exclude" => d.exclude_private = !d.exclude_private,
+        "logs" => d.logs = !d.logs,
+        "level" => d.level = (d.level + 1) % LOG_LEVEL.len(),
+        "cert" => d.cert = (d.cert + 1) % CERT.len(),
+        "dns_mode" => d.dns_mode = (d.dns_mode + 1) % TUN_DNS.len(),
         "cache" => d.cache = !d.cache,
         "port" => {
             o.editing = true;
@@ -578,6 +636,13 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             .into(),
         ),
         ("cache", "sing-box 啟用快取檔案", on(d.cache)),
+        (
+            "logs",
+            "核心日誌寫入設定目錄（可能包含連線資訊）",
+            on(d.logs),
+        ),
+        ("level", "日誌等級", LOG_LEVEL[d.level].into()),
+        ("cert", "sing-box 根憑證來源", CERT[d.cert].into()),
         ("up", "Hysteria2 預設上行", rate(d.up)),
         ("down", "Hysteria2 預設下行", rate(d.down)),
         ("udp", "Xray SOCKS UDP", on(d.udp)),
@@ -599,6 +664,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ("strict", "TUN 嚴格路由（需啟用自動路由）", on(d.strict)),
         ("ipv6", "TUN IPv6 位址", on(d.ipv6)),
         ("icmp", "TUN ICMP 路由", ICMP[d.icmp].into()),
+        ("dns_mode", "TUN DNS 模式", TUN_DNS[d.dns_mode].into()),
         (
             "exclude",
             "TUN 排除私有 IPv4 網段（自動路由）",
@@ -833,6 +899,44 @@ mod tests {
         assert!(matches!(o.preferred(7, Engine::Sing), Engine::Xray));
         assert!(matches!(o.preferred(8, Engine::Xray), Engine::Sing));
         assert!(matches!(o.preferred(-1, Engine::Sing), Engine::Sing));
+    }
+    #[test]
+    fn logging_dns_and_test_isolation() {
+        let s = Settings {
+            logs: true,
+            cache: true,
+            dns_mode: 1,
+            cert: 2,
+            ..Default::default()
+        };
+        let mut cfg = Engine::Sing
+            .configured(
+                &Profile::demo(6),
+                17808,
+                &serde_json::json!({"tun":true,"dns":"1.1.1.1"}),
+            )
+            .unwrap();
+        let mut test = cfg.clone();
+        apply_saved(&s, &mut cfg, Engine::Sing).unwrap();
+        assert_eq!(cfg["log"]["level"], "warn");
+        assert_eq!(cfg["inbounds"][1]["dns_mode"], "disabled");
+        assert!(
+            cfg["route"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|r| r["action"] != "hijack-dns")
+        );
+        assert_eq!(cfg["certificate"]["store"], "mozilla");
+        assert_eq!(cfg["experimental"]["cache_file"]["enabled"], true);
+        s.apply_test(&mut test, Engine::Sing).unwrap();
+        assert!(test["log"].is_null() && test["experimental"].is_null());
+        let mut x = Engine::Xray
+            .configured(&Profile::demo(6), 17808, &serde_json::Value::Null)
+            .unwrap();
+        apply_saved(&s, &mut x, Engine::Xray).unwrap();
+        assert_eq!(x["log"]["loglevel"], "warning");
+        assert!(x["certificate"].is_null());
     }
     #[test]
     fn roundtrip() {
