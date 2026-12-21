@@ -363,6 +363,9 @@ impl Panel {
             "dedup" => {
                 let mut set = std::collections::HashSet::new();
                 let old = self.rows.len();
+                if !self.options.keep_older() {
+                    self.rows.reverse()
+                }
                 self.rows.retain(|p| {
                     let mut r = p.clone();
                     r.name.clear();
@@ -370,6 +373,9 @@ impl Panel {
                         || !matches!(r.kind, 1 | 3 | 4 | 5 | 6 | 7 | 8 | 10 | 11)
                         || set.insert(serde_json::to_vec(&r).unwrap())
                 });
+                if !self.options.keep_older() {
+                    self.rows.reverse()
+                }
                 self.selected = None;
                 self.reset_metrics();
                 self.refresh();
@@ -398,7 +404,16 @@ impl Panel {
                     self.options.port(),
                     &self.policy(),
                 ) {
-                    Ok(cfg) => {
+                    Ok(mut cfg) => {
+                        if let Err(err) = self
+                            .options
+                            .apply(&mut cfg, self.engine)
+                            .and_then(|_| self.engine.validate(&cfg))
+                        {
+                            self.status = err.into();
+                            cx.notify();
+                            return;
+                        }
                         if act == "exportfile" {
                             if let Some(path) = rfd::FileDialog::new()
                                 .set_title("儲存含明文憑證的設定")

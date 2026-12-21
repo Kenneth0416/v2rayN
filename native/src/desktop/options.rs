@@ -5,6 +5,25 @@ use std::{
     sync::{OnceLock, RwLock},
 };
 
+const CORES: [&str; 3] = ["跟隨目前核心", "Xray", "sing-box"];
+const KINDS: [(usize, &str, &str); 7] = [
+    (1, "core1", "VMess"),
+    (3, "core3", "Shadowsocks"),
+    (4, "core4", "SOCKS"),
+    (5, "core5", "VLESS"),
+    (6, "core6", "Trojan"),
+    (7, "core7", "Hysteria2"),
+    (10, "core10", "HTTP"),
+];
+const RATES: [u32; 10] = [0, 5, 10, 20, 50, 100, 200, 300, 500, 1000];
+const ICMP: [&str; 5] = ["rule", "direct", "unreachable", "drop", "reply"];
+fn rate(index: usize) -> String {
+    if index == 0 {
+        "預設".into()
+    } else {
+        format!("{} Mbps", RATES[index])
+    }
+}
 const STACKS: [&str; 4] = ["預設", "system", "mixed", "gvisor"];
 const MTUS: [u16; 6] = [0, 1280, 1400, 1500, 4000, 9000];
 const DEST: [&str; 4] = ["HTTP、TLS、QUIC", "HTTP、TLS", "HTTP", "TLS"];
@@ -38,6 +57,13 @@ const PING: [&str; 4] = [
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct Settings {
+    cores: [usize; 11],
+    keep_older: bool,
+    up: usize,
+    down: usize,
+    icmp: usize,
+    exclude_private: bool,
+    cache: bool,
     port: u16,
     udp: bool,
     sniff: bool,
@@ -65,6 +91,13 @@ pub(super) struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            cores: [0; 11],
+            keep_older: true,
+            up: 0,
+            down: 0,
+            icmp: 0,
+            exclude_private: false,
+            cache: false,
             port: 17808,
             udp: false,
             sniff: false,
@@ -94,6 +127,10 @@ impl Default for Settings {
 impl Settings {
     fn valid(&self) -> bool {
         self.port > 0
+            && self.cores.iter().all(|&c| c < CORES.len())
+            && self.up < RATES.len()
+            && self.down < RATES.len()
+            && self.icmp < ICMP.len()
             && self.stack < STACKS.len()
             && self.mtu < MTUS.len()
             && self.dest < DEST.len()
@@ -179,6 +216,21 @@ impl Options {
     pub fn apply(&self, cfg: &mut serde_json::Value, engine: Engine) -> Result<(), &'static str> {
         apply_saved(&self.saved, cfg, engine)
     }
+    pub fn keep_older(&self) -> bool {
+        self.saved.keep_older
+    }
+    pub fn preferred(&self, kind: i64, current: Engine) -> Engine {
+        match kind {
+            8 | 11 => Engine::Sing,
+            9 => Engine::Xray,
+            1 | 3..=7 | 10 => match self.saved.cores[kind as usize] {
+                1 => Engine::Xray,
+                2 => Engine::Sing,
+                _ => current,
+            },
+            _ => current,
+        }
+    }
     pub fn port(&self) -> u16 {
         self.saved.port
     }
@@ -209,6 +261,7 @@ fn apply_saved(
     engine: Engine,
 ) -> Result<(), &'static str> {
     use serde_json::json;
+    let mut tun = false;
     let ins = cfg["inbounds"].as_array_mut().ok_or("找不到核心入站設定")?;
     for input in ins {
         match engine {
@@ -228,6 +281,11 @@ fn apply_saved(
                 }
             }
             Engine::Sing if input["type"] == "tun" => {
+                tun = true;
+                if d.exclude_private && d.auto_route {
+                    input["route_exclude_address"] =
+                        json!(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]);
+                }
                 if d.stack != 0 {
                     input["stack"] = json!(STACKS[d.stack])
                 }
@@ -248,7 +306,45 @@ fn apply_saved(
             _ => {}
         }
     }
+    if matches!(engine, Engine::Sing) && d.cache {
+        let file = path().ok_or("找不到快取目錄")?.with_file_name("cache.db");
+        cfg["experimental"]["cache_file"] =
+            json!({"enabled":true,"path":file.to_str().ok_or("快取路徑無效")?});
+    }
+    if tun && d.icmp != 0 {
+        let rule = if d.icmp == 1 {
+            let outs = cfg["outbounds"].as_array_mut().ok_or("缺少出站")?;
+            if !outs.iter().any(|out| out["tag"] == "direct") {
+                outs.push(json!({"type":"direct","tag":"direct"}))
+            }
+            json!({"network":["icmp"],"action":"route","outbound":"direct"})
+        } else {
+            json!({"network":["icmp"],"action":"reject","method":if d.icmp==2{"default"} else {ICMP[d.icmp]}})
+        };
+        cfg["route"]["rules"]
+            .as_array_mut()
+            .ok_or("缺少 TUN 路由")?
+            .insert(0, rule);
+    }
     if let Some(out) = cfg["outbounds"].as_array_mut().and_then(|a| a.first_mut()) {
+        for (index, sb, xr) in [
+            (d.up, "up_mbps", "brutalUp"),
+            (d.down, "down_mbps", "brutalDown"),
+        ] {
+            if index == 0 {
+                continue;
+            }
+            if out["type"] == "hysteria2" && out[sb].is_null() {
+                out[sb] = json!(RATES[index])
+            }
+            if out["protocol"] == "hysteria" {
+                let q = &mut out["streamSettings"]["finalmask"]["quicParams"];
+                if q[xr].is_null() {
+                    q[xr] = json!(format!("{}mbps", RATES[index]));
+                    q["congestion"] = json!("brutal")
+                }
+            }
+        }
         match engine {
             Engine::Xray => {
                 if d.ua != 0
@@ -325,7 +421,17 @@ fn change(p: &mut Panel, id: &str) {
     let o = &mut p.options;
     o.editing = false;
     let d = &mut o.draft;
+    if let Some(&(i, _, _)) = KINDS.iter().find(|(_, key, _)| *key == id) {
+        d.cores[i] = (d.cores[i] + 1) % CORES.len();
+        return;
+    }
     match id {
+        "keep_older" => d.keep_older = !d.keep_older,
+        "up" => d.up = (d.up + 1) % RATES.len(),
+        "down" => d.down = (d.down + 1) % RATES.len(),
+        "icmp" => d.icmp = (d.icmp + 1) % ICMP.len(),
+        "exclude" => d.exclude_private = !d.exclude_private,
+        "cache" => d.cache = !d.cache,
         "port" => {
             o.editing = true;
             o.replace = true
@@ -430,6 +536,8 @@ fn button(
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
+        .min_w_0()
+        .truncate()
         .cursor_pointer()
         .rounded_md()
         .px_3()
@@ -446,7 +554,7 @@ fn button(
 pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static {
     let o = &p.options;
     let d = &o.draft;
-    let fields = [
+    let mut fields = vec![
         (
             "port",
             "本機 SOCKS5 連接埠",
@@ -459,6 +567,19 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             "雙擊節點",
             if d.activate { "啟動" } else { "編輯" }.into(),
         ),
+        (
+            "keep_older",
+            "重複節點處理",
+            if d.keep_older {
+                "保留首筆"
+            } else {
+                "保留末筆"
+            }
+            .into(),
+        ),
+        ("cache", "sing-box 啟用快取檔案", on(d.cache)),
+        ("up", "Hysteria2 預設上行", rate(d.up)),
+        ("down", "Hysteria2 預設下行", rate(d.down)),
         ("udp", "Xray SOCKS UDP", on(d.udp)),
         ("sniff", "Xray 流量嗅探", on(d.sniff)),
         ("dest", "Xray 嗅探協定", DEST[d.dest].to_string()),
@@ -477,6 +598,12 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ("auto_route", "TUN 自動路由", on(d.auto_route)),
         ("strict", "TUN 嚴格路由（需啟用自動路由）", on(d.strict)),
         ("ipv6", "TUN IPv6 位址", on(d.ipv6)),
+        ("icmp", "TUN ICMP 路由", ICMP[d.icmp].into()),
+        (
+            "exclude",
+            "TUN 排除私有 IPv4 網段（自動路由）",
+            on(d.exclude_private),
+        ),
         (
             "ua",
             "WebSocket / HTTP Upgrade 預設 User-Agent",
@@ -515,6 +642,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ("ping", "真實延遲網址", d.target(false).into()),
         ("download", "下載測速網址", d.target(true).into()),
     ];
+    fields.extend(KINDS.map(|(i, key, label)| (key, label, CORES[d.cores[i]].to_string())));
     div()
         .flex()
         .flex_col()
@@ -525,18 +653,36 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         .child(
             div()
                 .id("options-scroll")
+                .min_h_0()
+                .min_w_0()
                 .overflow_y_scroll()
                 .flex_1()
                 .children(fields.into_iter().map(|(id, title, value)| {
+                    let section = match id {
+                        "port" => Some("一般與顯示"),
+                        "cache" => Some("核心與傳輸"),
+                        "stack" => Some("TUN 虛擬網路介面"),
+                        "ua" => Some("多路複用與標頭"),
+                        "workers" => Some("連線測試"),
+                        "core1" => Some("按協定選擇啟動核心"),
+                        _ => None,
+                    };
                     div()
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .border_b_1()
-                        .border_color(rgb(0xe2e9f4))
-                        .py_2()
-                        .child(title)
-                        .child(button(id, value, id == "port" && o.editing, cx))
+                        .when_some(section, |v, heading| {
+                            v.child(div().pt_3().pb_1().text_color(rgb(0x1464ea)).child(heading))
+                        })
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .border_b_1()
+                                .border_color(rgb(0xe2e9f4))
+                                .py_2()
+                                .gap_2()
+                                .child(div().min_w(px(98.)).child(title))
+                                .child(button(id, value, id == "port" && o.editing, cx)),
+                        )
                 })),
         )
         .child(
@@ -627,6 +773,66 @@ mod tests {
             .unwrap();
         apply_saved(&s, &mut sb, Engine::Sing).unwrap();
         assert!(sb["outbounds"][0]["multiplex"].is_null());
+    }
+    #[test]
+    fn tun_rules_and_hy_limits() {
+        for icmp in 0..ICMP.len() {
+            let s = Settings {
+                icmp,
+                exclude_private: true,
+                up: 2,
+                down: 5,
+                ..Default::default()
+            };
+            let mut cfg = Engine::Sing
+                .configured(
+                    &Profile::demo(6),
+                    17808,
+                    &serde_json::json!({"tun":true,"dns":"1.1.1.1"}),
+                )
+                .unwrap();
+            apply_saved(&s, &mut cfg, Engine::Sing).unwrap();
+            assert_eq!(cfg["inbounds"][1]["route_exclude_address"][0], "10.0.0.0/8");
+            if icmp > 0 {
+                assert_eq!(cfg["route"]["rules"][0]["network"][0], "icmp");
+            }
+            if icmp == 1 {
+                assert!(
+                    cfg["outbounds"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|o| o["tag"] == "direct")
+                )
+            }
+            let mut hy =
+                serde_json::json!({"inbounds":[],"outbounds":[{"type":"hysteria2","up_mbps":123}]});
+            apply_saved(&s, &mut hy, Engine::Sing).unwrap();
+            assert_eq!(hy["outbounds"][0]["up_mbps"], 123);
+            assert_eq!(hy["outbounds"][0]["down_mbps"], 100);
+            assert!(hy["route"].is_null());
+            let mut xr = serde_json::json!({"inbounds":[],"outbounds":[{"protocol":"hysteria"}]});
+            apply_saved(&s, &mut xr, Engine::Xray).unwrap();
+            assert_eq!(
+                xr["outbounds"][0]["streamSettings"]["finalmask"]["quicParams"]["brutalUp"],
+                "10mbps"
+            );
+        }
+    }
+    #[test]
+    fn core_preferences() {
+        let mut o = Options {
+            saved: Settings::default(),
+            draft: Settings::default(),
+            entry: String::new(),
+            editing: false,
+            replace: false,
+        };
+        assert!(o.keep_older());
+        o.saved.cores[7] = 1;
+        assert!(matches!(o.preferred(7, Engine::Sing), Engine::Xray));
+        assert!(matches!(o.preferred(8, Engine::Xray), Engine::Sing));
+        assert!(matches!(o.preferred(-1, Engine::Sing), Engine::Sing));
     }
     #[test]
     fn roundtrip() {

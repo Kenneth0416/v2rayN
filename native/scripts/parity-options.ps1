@@ -6,3 +6,9 @@ Mark OptionSettingWindow 'cmbdefFingerprint' options 'fingerprint' '套用至未
 Mark OptionSettingWindow 'togAutoRoute togStrictRoute togEnableIPv6Address cmbStack cmbMtu' options 'auto_route' '套用至明確啟用的 sing-box TUN，僅預設值或預設組合'
 Mark OptionSettingWindow 'cmbdefUserAgent' options 'AGENTS' 'WS / HTTP Upgrade 可選預設標頭'
 Mark OptionSettingWindow 'txtmux4RayConcurrency txtmux4RayXudpConcurrency cmbmux4RayXudpProxyUDP443 cmbmux4SboxProtocol' options 'xudpConcurrency' '全域 Mux 與 XUDP 參數，部分協定且不套用 Vision'
+Mark OptionSettingWindow 'togKeepOlderDedupl' options 'keep_older' '手動去重可保留首筆或末筆'
+Mark OptionSettingWindow 'cmbCoreType1 cmbCoreType3 cmbCoreType4 cmbCoreType5 cmbCoreType6 cmbCoreType7' options 'fn preferred' '按節點協定指定啟動核心，支援 Xray 和 sing-box'
+Mark OptionSettingWindow 'txtUpMbps txtDownMbps' options 'brutalUp' 'Hysteria2 預設速率，保留節點自訂值，提供常見選項'
+Mark OptionSettingWindow 'togenableCacheFile4Sbox' options 'cache_file' 'sing-box 快取儲存於使用者設定目錄' $true
+Mark OptionSettingWindow 'cmbIcmpRoutingPolicy' options 'ICMP' 'sing-box TUN 支援全部五種 ICMP 路由策略' $true
+Mark OptionSettingWindow 'txtRouteExcludeAddress' options 'route_exclude_address' 'TUN 自動路由可略過三段私有 IPv4 網址'

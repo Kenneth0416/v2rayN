@@ -221,6 +221,14 @@ impl Panel {
             self.status = "請先選擇節點".into();
             return;
         };
+        if !tun() {
+            let p = &self.rows[i];
+            self.engine = if crate::protocols::xray_only(p) {
+                Engine::Xray
+            } else {
+                self.options.preferred(p.kind, self.engine)
+            };
+        }
         match self.start_node(i) {
             Ok(session) => {
                 self.active = self.selected;

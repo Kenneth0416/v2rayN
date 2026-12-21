@@ -13,7 +13,7 @@
 | 快捷鍵 | 19 | 9 | 16 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 23 | 61 | 59 | 143 |
-| 設定與操作 | 45 | 88 | 249 | 382 |
+| 設定與操作 | 47 | 98 | 237 | 382 |
 
 ## 快捷鍵
 
@@ -602,9 +602,9 @@
 | [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 部分 | [options](src/desktop/options.rs) · 套用至未指定指紋的支援 TLS 節點 |
 | [cmbdefUserAgent](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L292) | DefUserAgent | 部分 | [options](src/desktop/options.rs) · WS / HTTP Upgrade 可選預設標頭 |
 | [cmbmux4SboxProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L314) | Mux4SboxProtocol | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
-| [togenableCacheFile4Sbox](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L329) | EnableCacheFile4Sbox | 待做 | — |
-| [txtUpMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L349) | HyUpMbps | 待做 | — |
-| [txtDownMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L355) | HyDownMbps | 待做 | — |
+| [togenableCacheFile4Sbox](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L329) | EnableCacheFile4Sbox | 已接上 | [options](src/desktop/options.rs) · sing-box 快取儲存於使用者設定目錄 |
+| [txtUpMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L349) | HyUpMbps | 部分 | [options](src/desktop/options.rs) · Hysteria2 預設速率，保留節點自訂值，提供常見選項 |
+| [txtDownMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L355) | HyDownMbps | 部分 | [options](src/desktop/options.rs) · Hysteria2 預設速率，保留節點自訂值，提供常見選項 |
 | [togenableFragment](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L370) | EnableFragment | 待做 | — |
 | [cmbFragmentPackets](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L406) | FragmentPackets | 待做 | — |
 | [txtFragmentLengths](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L422) | FragmentLengths | 待做 | — |
@@ -619,7 +619,7 @@
 | [togAutoRun](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L657) | AutoRun | 待做 | — |
 | [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 待做 | — |
 | [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 待做 | — |
-| [togKeepOlderDedupl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L707) | KeepOlderDedupl | 待做 | — |
+| [togKeepOlderDedupl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L707) | KeepOlderDedupl | 部分 | [options](src/desktop/options.rs) · 手動去重可保留首筆或末筆 |
 | [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 待做 | — |
 | [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 待做 | — |
 | [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 待做 | — |
@@ -649,20 +649,20 @@
 | [togStrictRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1202) | TunStrictRoute | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
 | [cmbStack](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1216) | TunStack | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
 | [cmbMtu](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1232) | TunMtu | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
-| [cmbIcmpRoutingPolicy](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1249) | TunIcmpRouting | 待做 | — |
+| [cmbIcmpRoutingPolicy](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1249) | TunIcmpRouting | 已接上 | [options](src/desktop/options.rs) · sing-box TUN 支援全部五種 ICMP 路由策略 |
 | [togEnableIPv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1265) | TunEnableIPv6Address | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
 | [togEnableLegacyProtect](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1279) | TunEnableLegacyProtect | 待做 | — |
-| [txtRouteExcludeAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1302) | TunRouteExcludeAddress | 待做 | — |
+| [txtRouteExcludeAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1302) | TunRouteExcludeAddress | 部分 | [options](src/desktop/options.rs) · TUN 自動路由可略過三段私有 IPv4 網址 |
 | [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
 | [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
 | [cmbDnsMode](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1362) | TunDnsMode | 待做 | — |
-| [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 待做 | — |
+| [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 待做 | — |
-| [cmbCoreType3](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1429) | CoreType3 | 待做 | — |
-| [cmbCoreType4](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1444) | CoreType4 | 待做 | — |
-| [cmbCoreType5](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1459) | CoreType5 | 待做 | — |
-| [cmbCoreType6](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1474) | CoreType6 | 待做 | — |
-| [cmbCoreType7](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1489) | CoreType7 | 待做 | — |
+| [cmbCoreType3](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1429) | CoreType3 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
+| [cmbCoreType4](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1444) | CoreType4 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
+| [cmbCoreType5](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1459) | CoreType5 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
+| [cmbCoreType6](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1474) | CoreType6 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
+| [cmbCoreType7](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1489) | CoreType7 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType9](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1504) | CoreType9 | 待做 | — |
 | [cmbCoreType14](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1519) | CoreType14 | 待做 | — |
 
