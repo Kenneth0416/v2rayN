@@ -10,10 +10,10 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 29 | 10 | 5 | 44 |
+| 快捷鍵 | 32 | 10 | 2 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 37 | 71 | 35 | 143 |
-| 設定與操作 | 78 | 150 | 154 | 382 |
+| 選單 | 37 | 75 | 31 | 143 |
+| 設定與操作 | 83 | 152 | 147 | 382 |
 
 ## 快捷鍵
 
@@ -48,9 +48,9 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L108) | LstProfiles_PreviewKeyDown · menuSelectAll_Click(null, null) | 待做 | — |
-| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L116) | LstProfiles_PreviewKeyDown · SelectFinish() | 待做 | — |
-| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L146) | TxtServerFilter_PreviewKeyDown · RefreshServers() | 待做 | — |
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L108) | LstProfiles_PreviewKeyDown · menuSelectAll_Click(null, null) | 已接上 | [picker](src/desktop/picker.rs) · 跨組候選、全選、篩選確認與自動列寬 |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L116) | LstProfiles_PreviewKeyDown · SelectFinish() | 已接上 | [picker](src/desktop/picker.rs) · 跨組候選、全選、篩選確認與自動列寬 |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs#L146) | TxtServerFilter_PreviewKeyDown · RefreshServers() | 已接上 | [picker](src/desktop/picker.rs) · 跨組候選、全選、篩選確認與自動列寬 |
 
 ### [ProfilesView.xaml.cs](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs)
 
@@ -232,7 +232,7 @@
 | [menuUdpTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L166) | 測試 UDP 延遲（多選） | 待做 | — |
 | [menuSpeedServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L170) | 測試速度 (多選) · Ctrl+T | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
 | [menuSortServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L175) | 按測試結果排序 | 部分 | [actions](src/desktop/actions.rs) · 按 TCP 延遲排序 |
-| [menuMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L180) | 移至訂閱分組 | 待做 | — |
+| [menuMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L180) | 移至訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
 | [MenuItem / cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L184) | MenuItem | 待做 | — |
 | [menuMoveTo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L198) | 移至上下 | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuMoveTop](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L199) | 上移至頂部 · T | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
@@ -247,9 +247,9 @@
 | [menuExport2ShareUrl](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L241) | 匯出分享連結至剪貼簿 (多選) · Ctrl+C | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExport2ShareUrlBase64](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L246) | 匯出分享連結至剪貼簿 (多選) Base64 編碼 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExport2InnerUri](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L250) | 匯出 v2rayN 內部分享連結至剪貼簿（多選） | 待做 | — |
-| [menuGenGroupServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L256) | 生成策略組 | 待做 | — |
-| [menuGenGroupAllServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L257) | 所有配置項 | 待做 | — |
-| [menuGenGroupRegionServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L261) | 按區域分組 | 待做 | — |
+| [menuGenGroupServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L256) | 生成策略組 | 部分 | [picker](src/desktop/picker.rs) · 依上游 17 組地區過濾或整組生成 sing-box 快照 |
+| [menuGenGroupAllServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L257) | 所有配置項 | 部分 | [picker](src/desktop/picker.rs) · 依上游 17 組地區過濾或整組生成 sing-box 快照 |
+| [menuGenGroupRegionServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L261) | 按區域分組 | 部分 | [picker](src/desktop/picker.rs) · 依上游 17 組地區過濾或整組生成 sing-box 快照 |
 
 ### [RoutingRuleSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml)
 
@@ -670,12 +670,12 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L31) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L37) | 取消 | 待做 | — |
-| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L48) | 訂閱分組 | 待做 | — |
-| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L62) | 自動調整列寬 | 待做 | — |
-| [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L72) | 過濾器，按 Enter 執行 | 待做 | — |
-| [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L83) | SelectedProfile | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L31) | 確定 | 已接上 | [picker](src/desktop/picker.rs) · 跨組候選、全選、篩選確認與自動列寬 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L37) | 取消 | 已接上 | [picker](src/desktop/picker.rs) · 跨組候選、全選、篩選確認與自動列寬 |
+| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L48) | 訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 循環選取已有分組 |
+| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L62) | 自動調整列寬 | 已接上 | [picker](src/desktop/picker.rs) · 跨組候選、全選、篩選確認與自動列寬 |
+| [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L72) | 過濾器，按 Enter 執行 | 已接上 | [picker](src/desktop/picker.rs) · 跨組候選、全選、篩選確認與自動列寬 |
+| [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml#L83) | SelectedProfile | 已接上 | [picker](src/desktop/picker.rs) · 跨組候選、全選、篩選確認與自動列寬 |
 
 ### [ProfilesView.xaml](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml)
 
@@ -688,7 +688,7 @@
 | [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 待做 | — |
 | [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 待做 | — |
 | [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
-| [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 待做 | — |
+| [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
 | [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 待做 | — |
 | [colIpInfo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L355) | IP 資訊 | 待做 | — |
 | [colTodayDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L362) | 今日下載 | 待做 | — |

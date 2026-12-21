@@ -323,6 +323,7 @@ impl Panel {
                     "feeds" => "訂閱管理",
                     "network" => "網路設定",
                     "options" => "參數設定",
+                    "pick" => "選擇節點或目標分組",
                     "builder" => "策略群組與代理鏈",
                     "rules" => "路由規則與 DNS",
                     "logs" => "活動日誌",
@@ -331,6 +332,7 @@ impl Panel {
         );
         match self.page {
             "options" => view = view.child(options::render(self, cx)),
+            "pick" => view = view.child(picker::render(self, cx)),
             "builder" => view = view.child(group::render(self, cx)),
             "rules" => view = view.child(rules::render(self, cx)),
             "help" => {
@@ -557,6 +559,9 @@ impl Render for Panel {
                             [
                                 ("activate", "設為使用中 · Enter"),
                                 ("duplicate", "複製節點"),
+                                ("moveto", "移至訂閱分組"),
+                                ("genall", "生成策略組 · 全組"),
+                                ("genregion", "生成策略組 · 按地區"),
                                 ("copy", "複製分享連結 · Ctrl+C"),
                                 ("base64", "複製 Base64"),
                                 ("export", "複製核心設定（含憑證）"),

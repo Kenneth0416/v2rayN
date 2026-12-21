@@ -209,7 +209,7 @@ impl Panel {
             }
         }
         if self.editor.is_none()
-            && self.page != "builder"
+            && !matches!(self.page, "builder" | "pick")
             && self.popup.is_empty()
             && let Some(Ok(res)) = self.tools.feed.as_ref().map(|rx| rx.try_recv())
         {

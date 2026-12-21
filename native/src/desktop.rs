@@ -7,6 +7,7 @@ mod group;
 mod hotkeys;
 mod logs;
 mod options;
+mod picker;
 mod rules;
 mod tools;
 #[cfg(windows)]
@@ -33,6 +34,7 @@ struct Panel {
     tab: u8,
     connections: Vec<String>,
     last_check: std::time::Instant,
+    picker: picker::Picker,
     builder: group::Group,
     tools: tools::Tools,
     focus: gpui::FocusHandle,
@@ -320,6 +322,7 @@ pub fn run() {
                     let mut panel = Panel {
                         #[cfg(windows)]
                         keys: None,
+                        picker: Default::default(),
                         builder: Default::default(),
                         tools: tools::Tools::default(),
                         rules: Default::default(),

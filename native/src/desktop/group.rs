@@ -2,7 +2,7 @@ use super::view::btn;
 use super::*;
 #[derive(Default)]
 pub(super) struct Group {
-    rows: Vec<Profile>,
+    pub(super) rows: Vec<Profile>,
     edit: Option<usize>,
     chosen: std::collections::BTreeSet<usize>,
     name: String,
@@ -42,6 +42,7 @@ fn run(s: &mut Panel, a: &str) {
     let g = &mut s.builder;
     g.typing = false;
     match a {
+        "挑選成員" => picker::open(s, false),
         "名稱" => g.typing = true,
         "模式" => g.mode = (g.mode + 1) % 3,
         "全選" => g.chosen = (0..g.rows.len()).collect(),
@@ -222,6 +223,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .gap_2()
                 .child("候選節點")
                 .child(btn("filter", "切換協定", false, cx))
+                .child(button("挑選成員"))
                 .child(button("加入全部候選")),
         )
         .child(

@@ -44,6 +44,10 @@ impl Panel {
         if logs::key(self, ev, cx) {
             return;
         }
+        if self.page == "pick" && self.popup.is_empty() && self.editor.is_none() {
+            picker::key(self, ev, cx);
+            return;
+        }
         if self.page == "builder" && self.popup.is_empty() && self.editor.is_none() {
             group::key(self, ev, cx);
             return;
@@ -341,6 +345,8 @@ impl Panel {
                     self.toggle()
                 }
             }
+            "moveto" if i.is_some() => picker::open(self, true),
+            "genall" | "genregion" => picker::generate(self, act == "genregion"),
             "chain" => group::open(self, 0, None),
             "urltest" => group::open(self, 1, None),
             "selector" => group::open(self, 2, None),
