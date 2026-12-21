@@ -139,11 +139,12 @@ impl Panel {
             .or_else(|| crate::OPTIONS.get().cloned())
             .unwrap_or_default()
     }
-    pub(super) fn start_node(&self, i: usize) -> Result<Session, &'static str> {
+    pub(super) fn start_node(&mut self, i: usize) -> Result<Session, &'static str> {
         let mut cfg = self
             .engine
             .configured(&self.rows[i], self.options.port(), &self.policy())?;
         self.options.apply(&mut cfg, self.engine)?;
+        self.options.traffic.configure(&mut cfg, self.engine)?;
         self.engine.validate(&cfg)?;
         self.engine.spawn(&cfg, false)
     }

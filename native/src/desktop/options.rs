@@ -60,6 +60,8 @@ const PING: [&str; 4] = [
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct Settings {
+    stats: bool,
+    speed: bool,
     logs: bool,
     level: usize,
     cert: usize,
@@ -98,6 +100,8 @@ pub(super) struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            stats: false,
+            speed: true,
             logs: false,
             level: 0,
             cert: 0,
@@ -223,6 +227,7 @@ fn load(path: &Path) -> Option<Settings> {
         .filter(Settings::valid)
 }
 pub(super) struct Options {
+    pub traffic: Traffic,
     saved: Settings,
     draft: Settings,
     entry: String,
@@ -241,6 +246,7 @@ impl Default for Options {
         };
         *active().write().unwrap() = saved.clone();
         Self {
+            traffic: Traffic::default(),
             entry: saved.port.to_string(),
             draft: saved.clone(),
             saved,
@@ -485,6 +491,8 @@ fn change(p: &mut Panel, id: &str) {
         "down" => d.down = (d.down + 1) % RATES.len(),
         "icmp" => d.icmp = (d.icmp + 1) % ICMP.len(),
         "exclude" => d.exclude_private = !d.exclude_private,
+        "stats" => d.stats = !d.stats,
+        "speed" => d.speed = !d.speed,
         "logs" => d.logs = !d.logs,
         "level" => d.level = (d.level + 1) % LOG_LEVEL.len(),
         "cert" => d.cert = (d.cert + 1) % CERT.len(),
@@ -637,6 +645,12 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ),
         ("cache", "sing-box 啟用快取檔案", on(d.cache)),
         (
+            "stats",
+            "sing-box 工作階段統計（啟用本機認證 API）",
+            on(d.stats),
+        ),
+        ("speed", "顯示即時速率（需啟用統計）", on(d.speed)),
+        (
             "logs",
             "核心日誌寫入設定目錄（可能包含連線資訊）",
             on(d.logs),
@@ -759,6 +773,149 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                 .child(button("cancel", "取消", false, cx))
                 .child(button("save", "儲存設定", true, cx)),
         )
+}
+#[derive(Default)]
+pub(super) struct Traffic {
+    pending: Option<(std::net::SocketAddr, String, bool)>,
+    rx: Option<std::sync::mpsc::Receiver<String>>,
+    _stop: Option<std::sync::mpsc::Sender<()>>,
+    summary: Option<String>,
+}
+impl Traffic {
+    pub fn configure(
+        &mut self,
+        cfg: &mut serde_json::Value,
+        engine: Engine,
+    ) -> Result<(), &'static str> {
+        self.configure_for(cfg, engine, &current())
+    }
+    fn configure_for(
+        &mut self,
+        cfg: &mut serde_json::Value,
+        engine: Engine,
+        s: &Settings,
+    ) -> Result<(), &'static str> {
+        *self = Self::default();
+        if !s.stats || !matches!(engine, Engine::Sing) {
+            return Ok(());
+        }
+        let addr = std::net::TcpListener::bind("127.0.0.1:0")
+            .and_then(|l| l.local_addr())
+            .map_err(|_| "無法配置本機統計連接埠")?;
+        let secret = uuid::Uuid::new_v4().to_string();
+        cfg["experimental"]["clash_api"] = serde_json::json!({"external_controller":addr.to_string(),"secret":secret,"access_control_allow_origin":["http://127.0.0.1"]});
+        self.pending = Some((addr, secret, s.speed));
+        Ok(())
+    }
+    pub fn label(&self) -> Option<String> {
+        self.summary.clone()
+    }
+    pub fn poll(&mut self, running: bool) -> bool {
+        if !running {
+            let changed = self.summary.is_some();
+            *self = Self::default();
+            return changed;
+        }
+        if let Some((addr, secret, speed)) = self.pending.take() {
+            let (tx, rx) = std::sync::mpsc::sync_channel(1);
+            self.rx = Some(rx);
+            let (stop, stopped) = std::sync::mpsc::channel();
+            self._stop = Some(stop);
+            std::thread::spawn(move || {
+                let mut previous = None;
+                loop {
+                    let report = match sample(addr, &secret) {
+                        Some(totals) => {
+                            let now = std::time::Instant::now();
+                            let rates = previous.map(|(last, before)| {
+                                rate_delta(totals, before, now.duration_since(last).as_secs_f64())
+                            });
+                            previous = Some((now, totals));
+                            describe(totals, rates.filter(|_| speed))
+                        }
+                        None => "統計暫無資料".into(),
+                    };
+                    if tx.send(report).is_err() {
+                        break;
+                    }
+                    if !matches!(
+                        stopped.recv_timeout(std::time::Duration::from_secs(1)),
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+                    ) {
+                        break;
+                    }
+                }
+            });
+        }
+        if let Some(v) = self.rx.as_ref().and_then(|rx| rx.try_recv().ok())
+            && self.summary.as_ref() != Some(&v)
+        {
+            self.summary = Some(v);
+            return true;
+        }
+        false
+    }
+}
+#[derive(Deserialize, Debug, PartialEq, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+struct Totals {
+    upload_total: u64,
+    download_total: u64,
+}
+fn sample(addr: std::net::SocketAddr, secret: &str) -> Option<Totals> {
+    use std::{
+        io::{Read, Write},
+        time::{Duration, Instant},
+    };
+    let timeout = Duration::from_millis(500);
+    let mut stream = std::net::TcpStream::connect_timeout(&addr, timeout).ok()?;
+    stream.set_read_timeout(Some(timeout)).ok()?;
+    stream.set_write_timeout(Some(timeout)).ok()?;
+    write!(stream,"GET /connections HTTP/1.0\r\nHost: {addr}\r\nAuthorization: Bearer {secret}\r\nConnection: close\r\n\r\n").ok()?;
+    let start = Instant::now();
+    let mut buf = [0u8; 8192];
+    let mut data = Vec::new();
+    while start.elapsed() < timeout && data.len() < 2 * 1024 * 1024 {
+        let n = stream.read(&mut buf).ok()?;
+        if n == 0 {
+            let text = std::str::from_utf8(&data).ok()?;
+            let (head, body) = text.split_once("\r\n\r\n")?;
+            if head.split_whitespace().nth(1) != Some("200") {
+                return None;
+            }
+            return serde_json::from_str(body).ok();
+        }
+        data.extend_from_slice(&buf[..n]);
+    }
+    None
+}
+fn rate_delta(now: Totals, before: Totals, secs: f64) -> Totals {
+    let rate = |a: u64, b: u64| (a.saturating_sub(b) as f64 / secs.max(0.001)) as u64;
+    Totals {
+        upload_total: rate(now.upload_total, before.upload_total),
+        download_total: rate(now.download_total, before.download_total),
+    }
+}
+fn describe(t: Totals, rates: Option<Totals>) -> String {
+    fn size(n: u64) -> String {
+        let mut v = n as f64;
+        for unit in ["B", "KiB", "MiB", "GiB"] {
+            if v < 1024. {
+                return format!("{v:.1}{unit}");
+            }
+            v /= 1024.;
+        }
+        format!("{v:.1}TiB")
+    }
+    let mut text = format!("↑{} ↓{}", size(t.upload_total), size(t.download_total));
+    if let Some(r) = rates {
+        text.push_str(&format!(
+            " · ↑{}/s ↓{}/s",
+            size(r.upload_total),
+            size(r.download_total)
+        ))
+    }
+    text
 }
 #[cfg(test)]
 mod tests {
@@ -888,6 +1045,7 @@ mod tests {
     #[test]
     fn core_preferences() {
         let mut o = Options {
+            traffic: Traffic::default(),
             saved: Settings::default(),
             draft: Settings::default(),
             entry: String::new(),
@@ -937,6 +1095,52 @@ mod tests {
         apply_saved(&s, &mut x, Engine::Xray).unwrap();
         assert_eq!(x["log"]["loglevel"], "warning");
         assert!(x["certificate"].is_null());
+    }
+    #[test]
+    fn local_statistics() {
+        let mut traffic = Traffic::default();
+        let mut cfg = serde_json::json!({});
+        let mut s = Settings::default();
+        traffic.configure_for(&mut cfg, Engine::Sing, &s).unwrap();
+        assert!(cfg["experimental"].is_null());
+        s.stats = true;
+        traffic.configure_for(&mut cfg, Engine::Xray, &s).unwrap();
+        assert!(cfg["experimental"].is_null());
+        traffic.configure_for(&mut cfg, Engine::Sing, &s).unwrap();
+        let api = &cfg["experimental"]["clash_api"];
+        assert!(
+            api["external_controller"]
+                .as_str()
+                .unwrap()
+                .starts_with("127.0.0.1:")
+        );
+        assert_eq!(api["secret"].as_str().unwrap().len(), 36);
+        let prev = Totals {
+            upload_total: 0,
+            download_total: 100,
+        };
+        let next = Totals {
+            upload_total: 2048,
+            download_total: 99,
+        };
+        let rates = rate_delta(next, prev, 2.);
+        assert_eq!(rates.download_total, 0);
+        assert!(describe(next, Some(rates)).contains("1.0KiB/s"));
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let worker = std::thread::spawn(move || {
+            use std::io::{BufRead, Write};
+            let (mut stream, _) = listener.accept().unwrap();
+            let lines = std::io::BufReader::new(&stream)
+                .lines()
+                .map(Result::unwrap)
+                .take_while(|l| !l.is_empty())
+                .collect::<Vec<_>>();
+            assert!(lines.iter().any(|l| l == "Authorization: Bearer example"));
+            stream.write_all(b"HTTP/1.0 200 OK\r\n\r\n{\"uploadTotal\":2048,\"downloadTotal\":99,\"connections\":[]}").unwrap();
+        });
+        assert_eq!(sample(addr, "example"), Some(next));
+        worker.join().unwrap()
     }
     #[test]
     fn roundtrip() {

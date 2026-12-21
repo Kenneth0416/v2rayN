@@ -13,7 +13,7 @@
 | 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
 | 選單 | 34 | 67 | 42 | 143 |
-| 設定與操作 | 58 | 115 | 209 | 382 |
+| 設定與操作 | 58 | 117 | 207 | 382 |
 
 ## 快捷鍵
 
@@ -617,8 +617,8 @@
 | [txtmux4RayXudpConcurrency](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L590) | Mux4RayXudpConcurrency | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [cmbmux4RayXudpProxyUDP443](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L606) | Mux4RayXudpProxyUDP443 | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [togAutoRun](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L657) | AutoRun | 待做 | — |
-| [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 待做 | — |
-| [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 待做 | — |
+| [togEnableStatistics](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L679) | EnableStatistics | 部分 | [options](src/desktop/options.rs) · sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，未包含 Xray 與歷史彙總 |
+| [togDisplayRealTimeSpeed](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L693) | DisplayRealTimeSpeed | 部分 | [options](src/desktop/options.rs) · sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，未包含 Xray 與歷史彙總 |
 | [togKeepOlderDedupl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L707) | KeepOlderDedupl | 部分 | [options](src/desktop/options.rs) · 手動去重可保留首筆或末筆 |
 | [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 待做 | — |
 | [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 待做 | — |

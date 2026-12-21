@@ -475,6 +475,9 @@ impl Render for Panel {
                 false,
                 cx,
             ))
+            .when_some(self.options.traffic.label(), |row, text| {
+                row.child(hint(text))
+            })
             .child(btn("sysproxy", "系統代理", false, cx))
             .child(
                 hint(

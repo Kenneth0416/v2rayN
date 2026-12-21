@@ -108,6 +108,9 @@ impl Panel {
     }
     fn poll(&mut self, cx: &mut Context<Self>) {
         self.service_poll(cx);
+        if self.options.traffic.poll(self.session.is_some()) {
+            cx.notify()
+        }
         if self.tab == 2 && self.last_check.elapsed() >= Duration::from_secs(2) {
             self.last_check = std::time::Instant::now();
             self.connections = self

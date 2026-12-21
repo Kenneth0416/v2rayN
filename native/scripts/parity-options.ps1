@@ -15,3 +15,4 @@ Mark OptionSettingWindow 'txtRouteExcludeAddress' options 'route_exclude_address
 Mark OptionSettingWindow 'toglogEnabled cmbloglevel' options 'LOG_LEVEL' '核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用'
 Mark OptionSettingWindow 'cmbRootCertificateProvider' options 'CERT' 'sing-box 支援 system、chrome、mozilla 憑證來源'
 Mark OptionSettingWindow 'cmbDnsMode' options 'TUN_DNS' 'TUN DNS 模式支援預設、disabled、native 及 hijack' $true
+Mark OptionSettingWindow 'togEnableStatistics togDisplayRealTimeSpeed' options 'rate_delta' 'sing-box 工作階段用量及即時上下行速率，可選開啟具隨機認證的本機介面，未包含 Xray 與歷史彙總'
