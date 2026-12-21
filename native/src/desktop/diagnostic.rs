@@ -1,3 +1,22 @@
+mod probe;
+pub const UDP_TARGETS: [&str; 8] = [
+    "ntp:pool.ntp.org",
+    "ntp:time.google.com",
+    "dns:1.1.1.1",
+    "dns:8.8.8.8",
+    "dns:dns.google",
+    "stun:stun.voztovoice.org",
+    "stun:stun.cloudflare.com",
+    "stun:stun.l.google.com:19302",
+];
+pub const IP_APIS: [&str; 6] = [
+    "https://api.ip.sb/geoip",
+    "https://api-ipv4.ip.sb/geoip",
+    "https://api-ipv6.ip.sb/geoip",
+    "https://api.ipapi.is",
+    "https://api.internetdata.io/myip",
+    "https://api.ip2location.io/",
+];
 use super::*;
 use std::{
     net::TcpListener,
@@ -63,7 +82,10 @@ fn measure(
         .configured(p, addr.port(), &serde_json::Value::Null)
         .ok()?;
     prefs.apply_test(&mut cfg, e).ok()?;
-    let mut proc = e.spawn(&cfg, false).ok()?;
+    if mode == "udp" && matches!(e, Engine::Xray) {
+        cfg["inbounds"][0]["settings"]["udp"] = serde_json::json!(true)
+    }
+    let mut proc = e.spawn_profile(p, &cfg).ok()?;
     let start = Instant::now();
     while std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(100)).is_err() {
         if !proc.alive()
@@ -73,6 +95,13 @@ fn measure(
             return None;
         }
         thread::sleep(Duration::from_millis(25));
+    }
+    let timeout = Duration::from_secs(prefs.timeout);
+    if mode == "udp" {
+        return probe::udp(addr, prefs.udp_target(), timeout, cancel);
+    }
+    if mode == "ipinfo" {
+        return probe::ip(addr, prefs.ip_api(), timeout, cancel);
     }
     let mut out = vec![];
     for speed in [false, true] {

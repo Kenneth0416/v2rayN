@@ -29,3 +29,5 @@ Mark AddServer2Window 'btnSave btnCancel txtRemarks txtAddress btnBrowse btnEdit
 Mark AddServer2Window 'togDisplayLog txtPreSocksPort' custom '前置 SOCKS 埠' '本機 SOCKS 入站、日誌和隨工作階段關閉的前置服務'
 Mark AddServer2Window 'togSingBoxEndpoint' custom 'Endpoint' '自訂出站可改為 sing-box Endpoint'
 Mark ProfilesView 'menuExport2InnerUri' actions 'inner_uri' 'v2rayn:// v4 出站、節點、代理鏈與自動測速群組；不輸出完整設定'
+Mark ProfilesView 'menuUdpTestServer' diagnostic 'probe::udp' '透過 SOCKS5 UDP ASSOCIATE 驗證 NTP、DNS 或 STUN 回覆'
+Mark ProfilesView 'colIpInfo' diagnostic 'probe::ip' '依要求經核心查詢出口 IP、國別和城市'

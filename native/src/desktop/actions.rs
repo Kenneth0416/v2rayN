@@ -548,7 +548,7 @@ impl Panel {
                 self.batch = Some(batch::Batch::start(&self.rows, &list));
                 self.status = "TCP 測試中".into()
             }
-            "real" | "speed" | "mixed" => {
+            "real" | "speed" | "mixed" | "udp" | "ipinfo" => {
                 self.batch = None;
                 let list = if ids.is_empty() {
                     self.visible.clone()

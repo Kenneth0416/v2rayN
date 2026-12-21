@@ -26,3 +26,4 @@ Mark OptionSettingWindow 'txtbindInterface txtsendThrough' 'options/lan' 'fn bin
 Mark StatusBarView 'txtInboundLanDisplay' options 'lan_label' '本次啟用後顯示 LAN 入口'
 Mark OptionSettingWindow 'togenableFragment togenableFinalFragment' 'options/fragment' 'final_enabled' 'Xray 與 sing-box 支援出站及最終分片，略過部分非 TCP 或既有設定'
 Mark OptionSettingWindow 'cmbFragmentPackets txtFragmentLengths txtFragmentDelays txtFragmentMaxSplit' 'options/fragment' 'max_split' 'Xray 依原版提供封包選項、長度與延遲區間、最大分割次數並驗證輸入'
+Mark OptionSettingWindow 'cmbUdpTestTarget cmbIPAPIUrl' options 'fn udp_target' '提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務'

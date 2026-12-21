@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 38 | 91 | 14 | 143 |
-| 設定與操作 | 86 | 251 | 45 | 382 |
+| 選單 | 38 | 92 | 13 | 143 |
+| 設定與操作 | 86 | 254 | 42 | 382 |
 
 ## 快捷鍵
 
@@ -229,7 +229,7 @@
 | [menuRemoveInvalidServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L151) | 按測試結果移除無效 | 部分 | [actions](src/desktop/actions.rs) · 選取失敗結果後 Delete 確認 |
 | [menuTcpingServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L156) | 測試延遲 Tcping (多選) · Ctrl+O | 已接上 | [batch](src/desktop/batch.rs) · TCP 測試 |
 | [menuRealPingServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L161) | 測試真連線延遲 (多選) · Ctrl+R | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
-| [menuUdpTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L166) | 測試 UDP 延遲（多選） | 待做 | — |
+| [menuUdpTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L166) | 測試 UDP 延遲（多選） | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 透過 SOCKS5 UDP ASSOCIATE 驗證 NTP、DNS 或 STUN 回覆 |
 | [menuSpeedServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L170) | 測試速度 (多選) · Ctrl+T | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
 | [menuSortServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L175) | 按測試結果排序 | 部分 | [actions](src/desktop/actions.rs) · 按 TCP 延遲排序 |
 | [menuMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L180) | 移至訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
@@ -637,8 +637,8 @@
 | [cmbSpeedTestTimeout](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L995) | SpeedTestTimeout | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
 | [cmbSpeedTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1010) | SpeedTestUrl | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 提供原版常用 HTTPS 測試目標，未支援自訂網址 |
 | [cmbSpeedPingTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1026) | SpeedPingTestUrl | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 提供原版常用 HTTPS 測試目標，未支援自訂網址 |
-| [cmbUdpTestTarget](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1042) | UdpTestTarget | 待做 | — |
-| [cmbIPAPIUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1058) | IPAPIUrl | 待做 | — |
+| [cmbUdpTestTarget](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1042) | UdpTestTarget | 部分 | [options](src/desktop/options.rs) · 提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務 |
+| [cmbIPAPIUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1058) | IPAPIUrl | 部分 | [options](src/desktop/options.rs) · 提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務 |
 | [tognotProxyLocalAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1079) | NotProxyLocalAddress | 待做 | — |
 | [cmbsystemProxyAdvancedProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1091) | SystemProxyAdvancedProtocol | 待做 | — |
 | [txtCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1106) | CustomSystemProxyPacPath | 部分 | [tools](src/desktop/tools.rs) · 選取自訂 PAC 檔案，限本次執行 |
@@ -690,7 +690,7 @@
 | [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
 | [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
 | [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |
-| [colIpInfo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L355) | IP 資訊 | 待做 | — |
+| [colIpInfo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L355) | IP 資訊 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 依要求經核心查詢出口 IP、國別和城市 |
 | [colTodayDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L362) | 今日下載 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |
 | [colTotalUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L368) | 總上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |
 | [colTotalDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L374) | 總下載 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟 sing-box 統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，包含直連，取樣間隔約一秒 |

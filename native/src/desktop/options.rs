@@ -106,6 +106,8 @@ pub(super) struct Settings {
     pub timeout: u64,
     download: usize,
     ping: usize,
+    udp_target: usize,
+    ip_api: usize,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -153,6 +155,8 @@ impl Default for Settings {
             timeout: 15,
             download: 0,
             ping: 0,
+            udp_target: 0,
+            ip_api: 0,
         }
     }
 }
@@ -211,7 +215,15 @@ impl Settings {
             && (1..=12).contains(&self.workers)
             && (3..=120).contains(&self.timeout)
             && self.ping < PING.len()
+            && self.udp_target < diagnostic::UDP_TARGETS.len()
+            && self.ip_api < diagnostic::IP_APIS.len()
             && self.download < DOWNLOAD.len()
+    }
+    pub fn udp_target(&self) -> &'static str {
+        diagnostic::UDP_TARGETS[self.udp_target]
+    }
+    pub fn ip_api(&self) -> &'static str {
+        diagnostic::IP_APIS[self.ip_api]
     }
     pub fn target(&self, speed: bool) -> &'static str {
         if speed {
@@ -655,6 +667,8 @@ fn change(p: &mut Panel, id: &'static str) {
             }
         }
         "download" => d.download = (d.download + 1) % DOWNLOAD.len(),
+        "udp-target" => d.udp_target = (d.udp_target + 1) % diagnostic::UDP_TARGETS.len(),
+        "ip-api" => d.ip_api = (d.ip_api + 1) % diagnostic::IP_APIS.len(),
         "ping" => d.ping = (d.ping + 1) % PING.len(),
         "defaults" => {
             o.lan_draft = Default::default();
@@ -940,6 +954,8 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ("workers", "測試併發數", d.workers.to_string()),
         ("timeout", "測速逾時", format!("{} 秒", d.timeout)),
         ("ping", "真實延遲網址", d.target(false).into()),
+        ("udp-target", "UDP 測試目標", d.udp_target().into()),
+        ("ip-api", "出口 IP 查詢服務", d.ip_api().into()),
         ("download", "下載測速網址", d.target(true).into()),
     ];
     fields.extend(KINDS.map(|(i, key, label)| (key, label, CORES[d.cores[i]].to_string())));

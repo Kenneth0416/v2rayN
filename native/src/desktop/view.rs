@@ -638,6 +638,8 @@ impl Render for Panel {
                                 ("scan", "掃描螢幕 QR · Ctrl+S"),
                                 ("image", "載入 QR 圖片"),
                                 ("real", "真實延遲 · Ctrl+R"),
+                                ("udp", "UDP 連線測試"),
+                                ("ipinfo", "向外部服務查詢出口 IP"),
                                 ("speed", "下載測速 · Ctrl+T"),
                                 ("mixed", "綜合測試 · Ctrl+E"),
                                 ("sort", "依 TCP 延遲排序"),
