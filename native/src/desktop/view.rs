@@ -372,6 +372,7 @@ impl Panel {
                 .font_weight(FontWeight::BOLD)
                 .child(match self.page {
                     "feeds" => "訂閱管理",
+                    "templates" => "完整配置範本",
                     "network" => "網路設定",
                     "options" => "參數設定",
                     "pick" => "選擇節點或目標分組",
@@ -382,6 +383,7 @@ impl Panel {
                 }),
         );
         match self.page {
+            "templates" => view = view.child(templates::render(self, cx)),
             "options" => view = view.child(options::render(self, cx)),
             "pick" => view = view.child(picker::render(self, cx)),
             "builder" => view = view.child(group::render(self, cx)),

@@ -176,7 +176,8 @@ impl Panel {
         if p.kind == 2 && p.extra["prePort"].as_u64().unwrap_or_default() == 0 {
             return Ok(());
         }
-        self.options.apply(cfg, self.engine)
+        self.options.apply(cfg, self.engine)?;
+        self.templates.apply(self.engine, cfg)
     }
     pub(super) fn start_node(&mut self, i: usize) -> Result<Session, &'static str> {
         let mut cfg = self
@@ -617,7 +618,7 @@ impl Panel {
             .child(
                 row()
                     .child(btn("http", "切換 HTTP 入口", false, cx))
-                    .child(btn("load_policy", "載入 DNS 與路由 JSON", false, cx)),
+                    .child(btn("load_policy", "載入 DNS 與路由 JSON", false, cx)).child(btn("templates","完整配置範本",false,cx)),
             )
             .child(format!("DNS  {}     直連 {} 條     封鎖 {} 條    ·    複製 IP 或換行分隔網域後按下列按鈕替換",self.policy()["dns"].as_str().unwrap_or("預設"),self.policy()["direct"].as_array().map_or(0,Vec::len),self.policy()["block"].as_array().map_or(0,Vec::len)))
 .child(row().child(btn("dns","貼上 DNS",false,cx)).child(btn("direct","直連規則",false,cx)).child(btn("block","封鎖規則",false,cx)).child(btn("reset_rules","重設網路設定",false,cx)))

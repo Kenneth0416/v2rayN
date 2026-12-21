@@ -41,6 +41,17 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
 }
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.page == "templates"
+            && self.custom.is_none()
+            && self.editor.is_none()
+            && self.popup.is_empty()
+        {
+            if ev.keystroke.key == "escape" {
+                self.page = "network";
+                cx.notify()
+            }
+            return;
+        }
         if self.custom.is_some() {
             custom::key(self, ev, cx);
             cx.notify();
@@ -252,6 +263,10 @@ impl Panel {
                     self.tab = 3
                 }
                 self.page = act
+            }
+            "templates" => {
+                self.templates.draft = self.templates.active.clone();
+                self.page = "templates"
             }
             "remember" => self.remember(),
             "previous" => self.resume(true),

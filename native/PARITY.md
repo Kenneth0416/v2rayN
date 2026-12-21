@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 37 | 89 | 17 | 143 |
-| 設定與操作 | 86 | 225 | 71 | 382 |
+| 選單 | 38 | 89 | 16 | 143 |
+| 設定與操作 | 86 | 237 | 59 | 382 |
 
 ## 快捷鍵
 
@@ -183,7 +183,7 @@
 | [menuOptionSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L194) | 參數設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
 | [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [rules](src/desktop/rules.rs) · 本次原生路由、預設出口及 DNS IP |
 | [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
-| [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 待做 | — |
+| [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 已接上 | [actions](src/desktop/actions.rs) · 可從網路設定開啟 |
 | [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 五組自訂熱鍵，本次執行有效 |
 | [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 待做 | — |
 | [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 待做 | — |
@@ -538,18 +538,18 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L26) | 確定 | 待做 | — |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L32) | 取消 | 待做 | — |
-| [rayFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L76) | EnableFullConfigTemplate4Ray | 待做 | — |
-| [togAddProxyProtocolOutboundOnly4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L90) | AddProxyOnly4Ray | 待做 | — |
-| [txtProxyDetour4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L102) | ProxyDetour4Ray | 待做 | — |
-| [rayFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L117) | FullConfigTemplate4Ray | 待做 | — |
-| [rayFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L130) | FullTunConfigTemplate4Ray | 待做 | — |
-| [sbFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L177) | EnableFullConfigTemplate4Singbox | 待做 | — |
-| [togAddProxyProtocolOutboundOnly4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L191) | AddProxyOnly4Singbox | 待做 | — |
-| [txtProxyDetour4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L203) | ProxyDetour4Singbox | 待做 | — |
-| [sbFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L218) | FullConfigTemplate4Singbox | 待做 | — |
-| [sbFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L231) | FullTunConfigTemplate4Singbox | 待做 | — |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L26) | 確定 | 部分 | [templates](src/desktop/templates.rs) · 驗證樣本後套用，本次執行有效 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L32) | 取消 | 部分 | [templates](src/desktop/templates.rs) · 驗證樣本後套用，本次執行有效 |
+| [rayFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L76) | EnableFullConfigTemplate4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [togAddProxyProtocolOutboundOnly4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L90) | AddProxyOnly4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [txtProxyDetour4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L102) | ProxyDetour4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [rayFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L117) | FullConfigTemplate4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [rayFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L130) | FullTunConfigTemplate4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [sbFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L177) | EnableFullConfigTemplate4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [togAddProxyProtocolOutboundOnly4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L191) | AddProxyOnly4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [txtProxyDetour4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L203) | ProxyDetour4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [sbFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L218) | FullConfigTemplate4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [sbFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L231) | FullTunConfigTemplate4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
 
 ### [GlobalHotkeySettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml)
 

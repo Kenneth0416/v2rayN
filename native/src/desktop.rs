@@ -11,6 +11,7 @@ mod logs;
 mod options;
 mod picker;
 mod rules;
+mod templates;
 mod tools;
 #[cfg(windows)]
 mod tray;
@@ -38,6 +39,7 @@ struct Panel {
     last_check: std::time::Instant,
     picker: picker::Picker,
     builder: group::Group,
+    templates: templates::Templates,
     tools: tools::Tools,
     focus: gpui::FocusHandle,
     marked: std::collections::BTreeSet<usize>,
@@ -344,6 +346,7 @@ pub fn run() {
                         keys: None,
                         picker: Default::default(),
                         builder: Default::default(),
+                        templates: Default::default(),
                         tools: tools::Tools::default(),
                         rules: Default::default(),
                         options: Default::default(),
