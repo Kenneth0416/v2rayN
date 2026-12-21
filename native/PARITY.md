@@ -10,10 +10,10 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 26 | 9 | 9 | 44 |
+| 快捷鍵 | 29 | 10 | 5 | 44 |
 | 全域熱鍵 | 0 | 3 | 2 | 5 |
-| 選單 | 30 | 63 | 50 | 143 |
-| 設定與操作 | 52 | 100 | 230 | 382 |
+| 選單 | 34 | 66 | 43 | 143 |
+| 設定與操作 | 55 | 100 | 227 | 382 |
 
 ## 快捷鍵
 
@@ -91,10 +91,10 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L58) | RoutingSettingWindow_PreviewKeyDown · lstRoutings.SelectAll() | 待做 | — |
-| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L67) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedSetDefault() | 待做 | — |
-| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L72) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedRemoveAsync() | 待做 | — |
-| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L73) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedRemoveAsync() | 待做 | — |
+| [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L58) | RoutingSettingWindow_PreviewKeyDown · lstRoutings.SelectAll() | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L67) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedSetDefault() | 部分 | [rules](src/desktop/rules.rs) · 設為本次活動規則，未跨重啟自動啟用 |
+| [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L72) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedRemoveAsync() | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
+| [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L73) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedRemoveAsync() | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 
 ## 全域熱鍵
 
@@ -272,13 +272,13 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuRoutingAdvancedAdd2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L33) | RoutingAdvancedAddCmd | 待做 | — |
-| [menuRoutingAdvancedImportRules2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L43) | RoutingAdvancedImportRulesCmd | 待做 | — |
-| [menuRoutingAdvancedAdd](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L120) | 新增規則集 | 待做 | — |
-| [menuRoutingAdvancedRemove](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L124) | 移除所選規則 · Back | 待做 | — |
-| [menuRoutingAdvancedSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L129) | 全選 · Ctrl+A | 待做 | — |
-| [menuRoutingAdvancedSetDefault](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L134) | 設為活動規則 · Enter | 待做 | — |
-| [menuRoutingAdvancedImportRules](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L140) | 一鍵匯入規則集 | 待做 | — |
+| [menuRoutingAdvancedAdd2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L33) | RoutingAdvancedAddCmd | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
+| [menuRoutingAdvancedImportRules2](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L43) | RoutingAdvancedImportRulesCmd | 部分 | [rules](src/desktop/rules.rs) · 內建三種基本出口範本，未支援遠端規則集 |
+| [menuRoutingAdvancedAdd](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L120) | 新增規則集 | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
+| [menuRoutingAdvancedRemove](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L124) | 移除所選規則 · Back | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
+| [menuRoutingAdvancedSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L129) | 全選 · Ctrl+A | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
+| [menuRoutingAdvancedSetDefault](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L134) | 設為活動規則 · Enter | 部分 | [rules](src/desktop/rules.rs) · 設為本次活動規則，未跨重啟自動啟用 |
+| [menuRoutingAdvancedImportRules](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L140) | 一鍵匯入規則集 | 部分 | [rules](src/desktop/rules.rs) · 內建三種基本出口範本，未支援遠端規則集 |
 
 ### [StatusBarView.xaml](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml)
 
@@ -728,8 +728,8 @@
 |---|---|---|---|
 | [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L75) | 確定 | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L81) | 取消 | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |
-| [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L116) | SelectedRouting.Remarks | 待做 | — |
-| [txtSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L133) | SelectedRouting.Sort | 待做 | — |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L116) | SelectedRouting.Remarks | 已接上 | [rules](src/desktop/rules.rs) · 本機規則集名稱及排序 |
+| [txtSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L133) | SelectedRouting.Sort | 已接上 | [rules](src/desktop/rules.rs) · 本機規則集名稱及排序 |
 | [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L153) | SelectedRouting.DomainStrategy | 待做 | — |
 | [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L163) | SelectedRouting.DomainStrategy4Singbox | 待做 | — |
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L177) | SelectedRouting.Url | 待做 | — |
@@ -746,7 +746,7 @@
 |---|---|---|---|
 | [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L76) | DomainStrategy | 待做 | — |
 | [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L95) | DomainStrategy4Singbox | 待做 | — |
-| [lstRoutings](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L106) | SelectedSource | 待做 | — |
+| [lstRoutings](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L106) | SelectedSource | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 
 ### [StatusBarView.xaml](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml)
 

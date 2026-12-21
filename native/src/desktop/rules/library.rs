@@ -1,0 +1,298 @@
+use super::*;
+use std::{
+    io::{Read, Write},
+    path::{Path, PathBuf},
+};
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Bundle {
+    remarks: String,
+    sort: i32,
+    rules: Vec<Value>,
+    final_tag: String,
+}
+#[derive(Default)]
+pub(super) struct Library {
+    items: Vec<Bundle>,
+    selected: BTreeSet<usize>,
+    pub(super) visible: bool,
+    pub(super) name: String,
+    pub(super) sort: String,
+}
+const MAX: u64 = 8 * 1024 * 1024;
+fn location() -> Result<PathBuf> {
+    let dir = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        .ok_or("無法定位設定目錄")?;
+    Ok(dir.join("v2rayN-rs/routes.json"))
+}
+fn check(items: &[Bundle]) -> Result<()> {
+    if items.len() > 256 {
+        return Err("規則集最多 256 組");
+    }
+    let mut names = BTreeSet::new();
+    for item in items {
+        if item.remarks.trim().is_empty()
+            || item.remarks.len() > 256
+            || item.remarks.chars().any(char::is_control)
+            || !names.insert(&item.remarks)
+        {
+            return Err("規則集名稱不可重複、空白或過長");
+        }
+        if item.rules.len() > 4096
+            || !matches!(item.final_tag.as_str(), "direct" | "proxy" | "block")
+        {
+            return Err("規則集無效");
+        }
+        for v in &item.rules {
+            validate(v)?;
+        }
+    }
+    Ok(())
+}
+fn load(path: &Path) -> Result<Vec<Bundle>> {
+    let file = match std::fs::File::open(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
+        _ => return Err("無法讀取規則集"),
+    };
+    let mut bytes = vec![];
+    file.take(MAX + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| "讀取失敗")?;
+    if bytes.len() as u64 > MAX {
+        return Err("規則集檔案超過 8 MiB");
+    }
+    let mut items: Vec<Bundle> = serde_json::from_slice(&bytes).map_err(|_| "規則集檔案損毀")?;
+    check(&items)?;
+    items.sort_by_key(|v| v.sort);
+    Ok(items)
+}
+fn persist(path: &Path, items: &[Bundle]) -> Result<()> {
+    check(items)?;
+    let bytes = serde_json::to_vec(items).map_err(|_| "規則集編碼失敗")?;
+    if bytes.len() as u64 > MAX {
+        return Err("規則集總計超過 8 MiB");
+    }
+    let dir = path.parent().ok_or("找不到設定目錄")?;
+    std::fs::create_dir_all(dir).map_err(|_| "無法建立資料夾")?;
+    let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|_| "無法建立規則集檔案")?;
+    tmp.write_all(&bytes)
+        .and_then(|_| tmp.as_file().sync_all())
+        .map_err(|_| "儲存失敗")?;
+    tmp.persist(path).map_err(|_| "無法更新規則集")?;
+    Ok(())
+}
+impl Library {
+    fn one(&self) -> Result<usize> {
+        if self.selected.len() != 1 {
+            return Err("請選取單一規則集");
+        }
+        self.selected
+            .first()
+            .copied()
+            .filter(|&i| i < self.items.len())
+            .ok_or("請重新選取")
+    }
+    fn select(&mut self, i: usize, ctrl: bool) {
+        let Some(item) = self.items.get(i) else {
+            return;
+        };
+        if !ctrl {
+            self.selected.clear()
+        }
+        if !self.selected.insert(i) {
+            self.selected.remove(&i);
+        }
+        self.name = item.remarks.clone();
+        self.sort = item.sort.to_string();
+    }
+}
+fn approved(label: &str) -> bool {
+    rfd::MessageDialog::new()
+        .set_title("路由規則集")
+        .set_description(label)
+        .set_buttons(rfd::MessageButtons::YesNo)
+        .show()
+        == rfd::MessageDialogResult::Yes
+}
+pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
+    let s = &mut p.rules;
+    let l = &mut s.library;
+    s.field = "";
+    match k {
+        "sets" => {
+            let previous = l.one().ok().map(|i| l.items[i].remarks.clone());
+            l.items = load(&location()?)?;
+            l.visible = true;
+            l.selected.clear();
+            l.name.clear();
+            l.sort = ((l.items.len() + 1) * 10).to_string();
+            if let Some(i) = l
+                .items
+                .iter()
+                .position(|v| Some(&v.remarks) == previous.as_ref())
+            {
+                l.select(i, false)
+            }
+        }
+        "sets-back" => l.visible = false,
+        "sets-all" => l.selected = (0..l.items.len()).collect(),
+        "sets-load" | "sets-use" => {
+            let item = &l.items[l.one()?];
+            if k == "sets-use" {
+                if p.session.is_some() {
+                    return Err("請先停止核心");
+                }
+                let mut policy = p.policy();
+                let item = &p.rules.library.items[p.rules.library.one()?];
+                policy["rules"] = json!(item.rules);
+                policy["final"] = json!(item.final_tag);
+                p.engine
+                    .configured(&crate::Profile::demo(6), p.options.port(), &policy)?;
+                p.tools.policy = Some(policy);
+                open(p);
+                p.status = "已設為本次活動規則，下次啟動核心生效".into();
+            } else {
+                s.rows = item.rules.clone();
+                s.final_tag = item.final_tag.clone();
+                s.selected.clear();
+                l.visible = false;
+                p.status = "已載入草稿，編輯後可回到規則集更新所選項目".into();
+            }
+        }
+        "sets-delete" | "sets-new" | "sets-update" | "sets-import" => {
+            let mut items = l.items.clone();
+            let mut selected = None;
+            match k {
+                "sets-delete" => {
+                    if l.selected.is_empty() {
+                        return Err("未選取規則集");
+                    }
+                    if !approved("從本機刪除所選規則集？已套用的本次設定將保留。")
+                    {
+                        return Ok(());
+                    }
+                    for &i in l.selected.iter().rev() {
+                        items.remove(i);
+                    }
+                }
+                "sets-import" => {
+                    for (label, tag) in [
+                        ("全域代理", "proxy"),
+                        ("全域直連", "direct"),
+                        ("封鎖未匹配流量", "block"),
+                    ] {
+                        if !items.iter().any(|v| v.remarks == label) {
+                            items.push(Bundle {
+                                remarks: label.into(),
+                                sort: (items.len() as i32 + 1) * 10,
+                                rules: vec![],
+                                final_tag: tag.into(),
+                            });
+                        }
+                    }
+                }
+                _ => {
+                    let item = Bundle {
+                        remarks: l.name.trim().into(),
+                        sort: l.sort.trim().parse().map_err(|_| "排序須為整數")?,
+                        rules: s.rows.clone(),
+                        final_tag: s.final_tag.clone(),
+                    };
+                    selected = Some(item.remarks.clone());
+                    if k == "sets-update" {
+                        let i = l.one()?;
+                        if !approved(&format!("用目前草稿覆寫「{}」？", items[i].remarks))
+                        {
+                            return Ok(());
+                        }
+                        items[i] = item;
+                    } else {
+                        items.push(item)
+                    }
+                }
+            }
+            items.sort_by_key(|v| v.sort);
+            persist(&location()?, &items)?;
+            l.items = items;
+            l.selected.clear();
+            if let Some(i) = l
+                .items
+                .iter()
+                .position(|v| Some(&v.remarks) == selected.as_ref())
+            {
+                l.select(i, false)
+            }
+            p.status = "已儲存路由規則集至本機，不含 DNS 與簡易規則".into();
+        }
+        _ => return Err("未知規則集動作"),
+    }
+    Ok(())
+}
+pub(super) fn list(s: &Rules, cx: &Context<Panel>) -> impl IntoElement + 'static {
+    let l = &s.library;
+    div()
+        .id("sets-list")
+        .overflow_y_scroll()
+        .flex_1()
+        .children(l.items.iter().enumerate().map(|(i, item)| {
+            div()
+                .id(i)
+                .flex()
+                .p_2()
+                .gap_3()
+                .rounded_md()
+                .cursor_pointer()
+                .bg(rgb(if l.selected.contains(&i) {
+                    0xddecff
+                } else {
+                    0xf6f9fc
+                }))
+                .child(format!("{:03}", item.sort))
+                .child(div().flex_1().truncate().child(item.remarks.clone()))
+                .child(format!(
+                    "{} 條   ·   預設 {}",
+                    item.rules.len(),
+                    item.final_tag
+                ))
+                .on_click(cx.listener(move |p, e: &gpui::ClickEvent, _, cx| {
+                    p.rules.field = "";
+                    p.rules.library.select(i, e.modifiers().control);
+                    if e.click_count() == 2 {
+                        dispatch(p, "sets-load", cx)
+                    }
+                    cx.notify();
+                }))
+        }))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn store_atomic_and_sort() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sets.json");
+        assert!(load(&path).unwrap().is_empty());
+        let a = Bundle {
+            remarks: "測試".into(),
+            sort: 20,
+            rules: vec![json!({"network":"udp","outboundTag":"proxy"})],
+            final_tag: "direct".into(),
+        };
+        let b = Bundle {
+            remarks: "B".into(),
+            sort: 10,
+            ..a.clone()
+        };
+        persist(&path, &[a.clone(), b]).unwrap();
+        assert!(persist(&path, &[a.clone(), a]).is_err());
+        let items = load(&path).unwrap();
+        assert_eq!(items[0].remarks, "B");
+        assert_eq!(items[1].rules[0]["network"], "udp");
+        persist(&path, &[]).unwrap();
+        assert!(load(&path).unwrap().is_empty());
+    }
+}

@@ -1,3 +1,4 @@
+mod library;
 use super::Panel;
 use gpui::{ClipboardItem, Context, Div, KeyDownEvent, div, prelude::*, px, rgb};
 use serde_json::{Value, json};
@@ -5,6 +6,7 @@ use std::collections::BTreeSet;
 type Result<T> = std::result::Result<T, &'static str>;
 #[derive(Default)]
 pub struct Rules {
+    library: library::Library,
     rows: Vec<Value>,
     selected: BTreeSet<usize>,
     editing: Option<Value>,
@@ -71,6 +73,12 @@ fn import(raw: &str) -> Result<Vec<Value>> {
 }
 impl Rules {
     fn text(&self, k: &str) -> String {
+        if k == "bundle-name" {
+            return self.library.name.clone();
+        }
+        if k == "bundle-sort" {
+            return self.library.sort.clone();
+        }
         if k == "dns" {
             return self.dns.clone();
         }
@@ -87,6 +95,14 @@ impl Rules {
             .unwrap_or_else(|| v[k].as_str().unwrap_or("").into())
     }
     fn set(&mut self, s: String) {
+        if self.field == "bundle-name" {
+            self.library.name = s;
+            return;
+        }
+        if self.field == "bundle-sort" {
+            self.library.sort = s;
+            return;
+        }
         if self.field == "dns" {
             self.dns = s;
             return;
@@ -104,6 +120,9 @@ impl Rules {
         if let Some(&i) = self.selected.first() {
             self.rows[i] = v
         } else {
+            if self.rows.len() >= 4096 {
+                return Err("最多 4096 筆規則");
+            }
             self.rows.push(v);
             self.selected.insert(self.rows.len() - 1);
         }
@@ -153,6 +172,7 @@ impl Rules {
 fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
     let s = &mut p.rules;
     match k {
+        k if k.starts_with("sets") => library::action(p, k)?,
         "dns-options" => {
             s.advanced = !s.advanced;
             s.field = ""
@@ -345,6 +365,16 @@ pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     if p.rules.editing.is_some() {
         return;
     }
+    if p.rules.library.visible {
+        let action = match (k.modifiers.control, name) {
+            (true, "a") => "sets-all",
+            (false, "delete" | "backspace") => "sets-delete",
+            (false, "enter") => "sets-use",
+            _ => return,
+        };
+        dispatch(p, action, cx);
+        return;
+    }
     if p.rules.advanced {
         return;
     }
@@ -411,6 +441,31 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
  .child("連接埠：80,443,8000-8010。Delete 清空欄位，Ctrl+V 貼上。")
  .child(row().child(button(cx,"commit","儲存至草稿",true)).child(b("close","取消")));
     }
+    if s.library.visible {
+        return view
+            .child("路由規則集   ·   以目前草稿新增或更新，儲存在本機")
+            .child(
+                row()
+                    .child(field("bundle-name", "名稱").flex_1())
+                    .child(field("bundle-sort", "排序"))
+                    .child(button(cx, "sets-new", "另存新規則集", true))
+                    .child(b("sets-update", "更新所選")),
+            )
+            .child(
+                row()
+                    .child(b("sets-import", "匯入基本範本"))
+                    .child(b("sets-all", "全選"))
+                    .child(b("sets-delete", "移除"))
+                    .child(b("sets-load", "載入草稿")),
+            )
+            .child("Ctrl 多選，雙擊載入。套用會取代本次路由草稿，保留已套用的 DNS 和簡易規則。")
+            .child(library::list(s, cx))
+            .child(
+                row()
+                    .child(button(cx, "sets-use", "設為本次活動規則 Enter", true))
+                    .child(b("sets-back", "返回草稿")),
+            );
+    }
     if s.advanced {
         return view
             .child("核心 DNS 設定 · 不變更系統 DNS")
@@ -464,6 +519,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
     }
     view.child(
         row()
+            .child(b("sets", "規則集"))
             .child(button(cx, "add", "新增", true))
             .child(b("edit", "編輯"))
             .child(b("delete", "移除"))

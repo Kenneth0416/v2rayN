@@ -8,3 +8,7 @@ Mark RoutingRuleDetailsWindow 'txtDomain txtIP cmbOutboundTag' rules 'fn validat
 Mark DNSSettingWindow 'btnSave btnCancel cmbRemoteDNS cmbRemoteDNSStrategy' rules 'dns-options' '本次 DNS IP 及 IPv4 / IPv6 解析策略'
 Mark DNSSettingWindow 'txtHosts' rules 'clearhosts' '貼上 Hosts 精確網域對應，無萬用字元'
 Mark DNSSettingWindow 'togBlockBindingQuery togBlockAAAAQuery' rules 'block_binding' 'sing-box 核心查詢類型封鎖'
+Mark RoutingSettingWindow 'menuRoutingAdvancedAdd2 menuRoutingAdvancedAdd menuRoutingAdvancedRemove menuRoutingAdvancedSelectAll lstRoutings ctrl-a delete backspace' rules 'sets-delete' '本機具名規則集，支援多選、載入、刪除與更新' $true
+Mark RoutingSettingWindow 'menuRoutingAdvancedSetDefault enter' rules 'sets-use' '設為本次活動規則，未跨重啟自動啟用'
+Mark RoutingSettingWindow 'menuRoutingAdvancedImportRules menuRoutingAdvancedImportRules2' rules 'sets-import' '內建三種基本出口範本，未支援遠端規則集'
+Mark RoutingRuleSettingWindow 'txtRemarks txtSort' rules 'bundle-sort' '本機規則集名稱及排序' $true
