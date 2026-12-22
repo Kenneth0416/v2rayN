@@ -1,6 +1,6 @@
 Mark SubEditWindow 'btnSave btnCancel txtRemarks txtMemo togEnable txtUserAgent txtSort' tools/feeds 'subsave' '來源偏好加密儲存' $true
 Mark SubEditWindow 'txtMoreUrl txtRequestHeaders txtFilter txtAutoUpdateInterval' tools/feeds 'fn run' '附加 HTTPS 來源、主站標頭、名稱正則與本次排程'
-Mark SubSettingWindow 'menuSubShare menuSubShare2' tools/feeds 'subshare' '工具列或右鍵複製原始訂閱網址，未顯示分享視窗'
+Mark SubSettingWindow 'menuSubShare menuSubShare2' tools/feeds 'subshare' '工具列與右鍵分享，確認後顯示 QR 碼與原始網址或複製' $true
 Mark MainWindow 'menuSubscriptionWorkflow' tools/feeds 'subflow' '訂閱更新工作流程' $true
 Mark SubscriptionWorkflowView 'btnRun btnClose chkUseProxy chkAutoTest chkAutoRemove chkAutoSort' tools/feeds 'subrun' '執行更新、真延遲、移除失敗與排序' $true
 Mark SubscriptionWorkflowView 'subscriptionList Remarks subscriptionOptions' tools/feeds 'subrun' '每次選取一個來源'
@@ -12,5 +12,5 @@ Mark OptionSettingWindow 'cmbSubConvertUrl' tools/feeds 'subconvert' '每個來�
 Mark SubSettingWindow 'menuSubAdd menuSubAdd2 menuSubEdit menuSubEdit2' tools/feeds 'stage_source' '工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS' $true
 Mark SubSettingWindow 'menuSubDelete menuSubDelete2' tools/feeds 'remove_selected' '單選或 Ctrl 多選後確認刪除，保留節點' $true
 Mark SubSettingWindow 'menuClose' tools/feeds 'feeds-back' '返回節點清單' $true
-Mark SubSettingWindow 'lstSubscription' tools/feeds 'feed_selection' '單選、Ctrl 多選、右鍵選單及雙擊編輯，未支援 Shift 範圍'
+Mark SubSettingWindow 'lstSubscription' tools/feeds 'feed_selection' '單選、Ctrl 多選、Shift 範圍、右鍵選單及雙擊編輯' $true
 Mark SubEditWindow 'txtUrl' tools/feeds 'suburl' '按鈕貼上 HTTPS 網址，僅顯示主機'

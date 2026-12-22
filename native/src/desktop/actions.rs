@@ -140,6 +140,10 @@ impl Panel {
         if !self.popup.is_empty() {
             if key == "escape" {
                 self.popup = "";
+                self.qr.clear();
+            } else if self.popup == "qr" && key == "c" && k.modifiers.control {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(self.qr.clone()));
+                self.status = "已複製含憑證的分享內容".into();
             } else if key == "enter" && self.popup == "confirm" {
                 self.action("remove", cx)
             }

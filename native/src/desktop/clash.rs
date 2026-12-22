@@ -51,9 +51,24 @@ struct Connection {
     chain: String,
     net: String,
     process: String,
+    kind: String,
+    elapsed: Option<u64>,
+    time: String,
+    upload: u64,
+    download: u64,
     bytes: String,
 }
 fn connections(data: &Value) -> Vec<Connection> {
+    // Use the bundled SQLite RFC3339 parser on the background worker. The
+    // statement and reference time are shared across this snapshot.
+    let clock = rusqlite::Connection::open_in_memory().ok();
+    let mut age = clock
+        .as_ref()
+        .and_then(|db| db.prepare("SELECT max(0,?1-unixepoch(?2))").ok());
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
     data["connections"]
         .as_array()
         .into_iter()
@@ -69,7 +84,29 @@ fn connections(data: &Value) -> Vec<Connection> {
             if host.is_empty() {
                 host = get("destinationIP")
             }
-            let port = get("destinationPort");
+            let mut host = host.to_owned();
+            let sniff = get("sniffHost");
+            let distinct = !sniff.is_empty() && !host.eq_ignore_ascii_case(sniff);
+            let port = &m["destinationPort"];
+            if let Some(p) = port.as_str().filter(|p| !p.is_empty()) {
+                host.push(':');
+                host.push_str(p)
+            } else if let Some(p) = port.as_u64() {
+                host.push_str(&format!(":{p}"))
+            }
+            if distinct {
+                host.push_str(&format!(" ({sniff})"))
+            }
+            let elapsed = c["start"].as_str().and_then(|start| {
+                age.as_mut()?
+                    .query_row(rusqlite::params![now, start], |r| r.get::<_, u64>(0))
+                    .ok()
+            });
+            let time = elapsed
+                .map(|n| format!("{:02}:{:02}:{:02}", n / 3600 % 24, n / 60 % 60, n % 60))
+                .unwrap_or_else(|| "—".into());
+            let upload = c["upload"].as_u64().unwrap_or_default();
+            let download = c["download"].as_u64().unwrap_or_default();
             let chain = c["chains"]
                 .as_array()
                 .into_iter()
@@ -79,19 +116,19 @@ fn connections(data: &Value) -> Vec<Connection> {
                 .join(" › ");
             Some(Connection {
                 id,
-                host: if port.is_empty() {
-                    host.into()
-                } else {
-                    format!("{host}:{port}")
+                host,
+                chain: match c["rule"].as_str().filter(|v| !v.is_empty()) {
+                    Some(rule) => format!("{rule} , {chain}"),
+                    None => chain,
                 },
-                chain,
-                net: format!("{} {}", get("network"), get("type")),
+                net: get("network").into(),
+                kind: get("type").into(),
                 process: get("processPath").into(),
-                bytes: format!(
-                    "↑{} ↓{} B",
-                    c["upload"].as_u64().unwrap_or_default(),
-                    c["download"].as_u64().unwrap_or_default()
-                ),
+                time,
+                elapsed,
+                upload,
+                download,
+                bytes: format!("↑{upload} ↓{download} B"),
             })
         })
         .collect()
@@ -255,6 +292,8 @@ pub(super) struct Clash {
     editing: bool,
     query: String,
     wide: bool,
+    order: Option<(usize, bool)>,
+    context: Option<String>,
     confirm: bool,
     last: Option<Instant>,
     error: bool,
@@ -294,7 +333,10 @@ pub(super) fn poll(p: &mut Panel) -> bool {
         match reply {
             Some(Reply::Reload(proxies)) => c.proxies = proxies,
             Some(Reply::Delays(details)) => c.delays.extend(details),
-            Some(Reply::List(rows)) => c.rows = rows,
+            Some(Reply::List(rows)) => {
+                c.context.take_if(|id| !rows.iter().any(|r| r.id == *id));
+                c.rows = rows;
+            }
             Some(Reply::Done) => c.send(Action::List),
             None => {}
         }
@@ -303,6 +345,7 @@ pub(super) fn poll(p: &mut Panel) -> bool {
     if p.tab != c.tab {
         c.last = None;
         c.tab = p.tab;
+        c.context = None;
         c.editing = false;
         c.confirm = false
     }
@@ -408,28 +451,79 @@ fn button(
             cx.notify()
         }))
 }
+const COLS: [&str; 7] = [
+    "主機",
+    "規則與代理鏈",
+    "網路",
+    "類型",
+    "程序路徑",
+    "經過時間",
+    "流量",
+];
+impl Connection {
+    fn fields(&self) -> [&str; 7] {
+        [
+            &self.host,
+            &self.chain,
+            &self.net,
+            &self.kind,
+            &self.process,
+            &self.time,
+            &self.bytes,
+        ]
+    }
+}
+impl Clash {
+    fn shown(&self) -> Vec<usize> {
+        let mut ids: Vec<_> = self
+            .rows
+            .iter()
+            .enumerate()
+            .filter_map(|(i, r)| r.host.contains(&self.query).then_some(i))
+            .collect();
+        if let Some((col, reverse)) = self.order {
+            ids.sort_by(|&a, &b| {
+                let (x, y) = (&self.rows[a], &self.rows[b]);
+                let cmp = match col {
+                    5 => x.elapsed.cmp(&y.elapsed),
+                    6 => x
+                        .upload
+                        .saturating_add(x.download)
+                        .cmp(&y.upload.saturating_add(y.download)),
+                    _ => x.fields()[col].cmp(y.fields()[col]),
+                };
+                if reverse { cmp.reverse() } else { cmp }
+            });
+        }
+        ids
+    }
+    fn widths(&self, ids: &[usize]) -> [f32; 7] {
+        if !self.wide {
+            return [180., 145., 60., 80., 175., 80., 130.];
+        }
+        let mut widths = [60., 100., 60., 60., 80., 80., 60.];
+        for &i in ids {
+            for (width, value) in widths.iter_mut().zip(self.rows[i].fields()) {
+                let estimate = value
+                    .chars()
+                    .take(160)
+                    .map(|ch| if ch.is_ascii() { 7. } else { 14. })
+                    .sum::<f32>()
+                    + 12.;
+                *width = f32::max(*width, estimate);
+            }
+        }
+        widths
+    }
+}
 pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
     let c = &p.clash;
     if p.tab == 1 {
         return proxy_view(c, cx);
     }
-    let filter = c.query.to_lowercase();
-    let shown = c
-        .rows
-        .iter()
-        .filter(|r| r.host.to_lowercase().contains(&filter))
-        .collect::<Vec<_>>();
-    let width = if c.wide {
-        (shown
-            .iter()
-            .map(|r| r.host.chars().count())
-            .max()
-            .unwrap_or(12) as f32
-            * 7.)
-            .clamp(100., 380.)
-    } else {
-        160.
-    };
+    let shown = c.shown();
+    let widths = c.widths(&shown);
+    let total = widths.iter().sum::<f32>() + 56.;
     let bar = div()
         .flex()
         .items_center()
@@ -441,7 +535,7 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 "clash-filter",
                 if c.editing {
                     format!("{}│", c.query)
-                } else if filter.is_empty() {
+                } else if c.query.is_empty() {
                     "篩選主機".into()
                 } else {
                     c.query.clone()
@@ -452,6 +546,15 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
             )
             .max_w(px(180.)),
         )
+        .child(format!("{}/{}", shown.len(), c.rows.len()))
+        .when(!c.query.is_empty(), |v| {
+            v.child(button("clash-reset", "清除", false, cx, |c| {
+                c.query.clear()
+            }))
+        })
+        .child(button("clash-refresh", "刷新", false, cx, |c| {
+            c.send(Action::List)
+        }))
         .child(button("clash-fit", "欄寬", c.wide, cx, |c| {
             c.wide = !c.wide
         }))
@@ -496,47 +599,129 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .text_xs()
         .child(bar)
         .when(c.error, |v| v.child("本機 API 請求失敗"))
+        .when_some(c.context.as_ref(), |v, id| {
+            let id = id.clone();
+            v.child(
+                div()
+                    .flex()
+                    .gap_1()
+                    .child(button(
+                        "clash-one",
+                        "中斷選取連線",
+                        false,
+                        cx,
+                        move |c| {
+                            c.context = None;
+                            c.send(Action::Close(id.clone()));
+                        },
+                    ))
+                    .child(button("clash-all", "中斷全部", false, cx, |c| {
+                        c.context = None;
+                        c.confirm = true
+                    }))
+                    .child(button("clash-dismiss", "取消", false, cx, |c| {
+                        c.context = None
+                    })),
+            )
+        })
+        .when(shown.is_empty(), |v| v.child("無符合的連線"))
         .child(
             div()
-                .id("clash-connections")
-                .overflow_y_scroll()
+                .id("clash-grid")
+                .flex()
+                .flex_col()
                 .flex_1()
                 .min_h_0()
-                .when(shown.is_empty(), |v| v.child("無符合的連線"))
-                .when(shown.len() > 500, |v| v.child("顯示前 500 筆，請篩選主機"))
-                .children(shown.into_iter().take(500).enumerate().map(|(i, r)| {
-                    let id = r.id.clone();
+                .overflow_x_scroll()
+                .child(
                     div()
                         .flex()
-                        .gap_2()
-                        .items_center()
-                        .py_1()
-                        .border_b_1()
-                        .border_color(rgb(0xe2e9f4))
-                        .child(
+                        .flex_none()
+                        .w(px(total))
+                        .h(px(25.))
+                        .child(div().w(px(48.)).flex_none().child("操作"))
+                        .children(COLS.into_iter().enumerate().map(|(i, title)| {
+                            let arrow = match c.order {
+                                Some((col, true)) if i == col => " ↓",
+                                Some((col, false)) if i == col => " ↑",
+                                _ => "",
+                            };
                             div()
+                                .id(("connection-col", i))
                                 .flex_none()
-                                .w(px(width))
-                                .truncate()
-                                .child(r.host.clone()),
-                        )
-                        .child(div().flex_1().min_w_0().truncate().child(format!(
-                            "{} · {} · {} · {}",
-                            r.chain, r.net, r.bytes, r.process
-                        )))
-                        .child(
-                            div()
-                                .id(("close-connection", i))
-                                .text_color(rgb(0xc83f4b))
+                                .w(px(widths[i]))
                                 .cursor_pointer()
-                                .flex_none()
-                                .child("中斷")
+                                .child(format!("{title}{arrow}"))
                                 .on_click(cx.listener(move |p, _, _, cx| {
-                                    p.clash.send(Action::Close(id.clone()));
+                                    p.clash.order = Some((i, p.clash.order == Some((i, false))));
+                                    p.clash.editing = false;
                                     cx.notify()
-                                })),
-                        )
-                })),
+                                }))
+                        })),
+                )
+                .child(
+                    uniform_list(
+                        "clash-connections",
+                        shown.len(),
+                        cx.processor(move |p, range: std::ops::Range<usize>, _, cx| {
+                            range
+                                .filter_map(|ix| {
+                                    let r = p.clash.rows.get(*shown.get(ix)?)?;
+                                    let id = r.id.clone();
+                                    let target = id.clone();
+                                    Some(
+                                        div()
+                                            .id(("connection-row", ix))
+                                            .flex()
+                                            .items_center()
+                                            .w(px(total))
+                                            .h(px(28.))
+                                            .border_b_1()
+                                            .border_color(rgb(0xe2e9f4))
+                                            .when(p.clash.context.as_ref() == Some(&id), |v| {
+                                                v.bg(rgb(0xeaf1fb))
+                                            })
+                                            .on_mouse_down(
+                                                gpui::MouseButton::Right,
+                                                cx.listener(move |p, _, _, cx| {
+                                                    p.clash.editing = false;
+                                                    p.clash.context = Some(target.clone());
+                                                    p.clash.confirm = false;
+                                                    cx.notify()
+                                                }),
+                                            )
+                                            .child(
+                                                div()
+                                                    .id(("close-connection", ix))
+                                                    .text_color(rgb(0xc83f4b))
+                                                    .cursor_pointer()
+                                                    .flex_none()
+                                                    .w(px(48.))
+                                                    .child("中斷")
+                                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                                        p.clash.context = None;
+                                                        p.clash.send(Action::Close(id.clone()));
+                                                        cx.notify()
+                                                    })),
+                                            )
+                                            .children(r.fields().into_iter().zip(widths).map(
+                                                |(s, width)| {
+                                                    div()
+                                                        .flex_none()
+                                                        .w(px(width))
+                                                        .truncate()
+                                                        .child(s.to_owned())
+                                                },
+                                            )),
+                                    )
+                                })
+                                .collect()
+                        }),
+                    )
+                    .w(px(total))
+                    .flex_1()
+                    .min_h_0(),
+                ),
         )
 }
 fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
@@ -719,6 +904,27 @@ mod tests {
         assert_eq!(out[0].host, "127.0.0.1:443");
         assert_eq!(out[0].chain, "proxy › group");
         assert_eq!(encode("a/b?"), "a%2Fb%3F");
+    }
+    #[test]
+    fn all_connections_sort_and_filter() {
+        use serde_json::json;
+        let raw:Vec<_>=(0..503).map(|i|json!({"id":format!("{i}"),"start":"2021-04-01T09:00:00.123456789+08:00","rule":"Rule","metadata":{"host":"site","destinationPort":443,"sniffHost":format!("Host{i}"),"type":"mixed"},"download":i})).collect();
+        let mut c = Clash {
+            rows: connections(&json!({"connections":raw})),
+            ..Default::default()
+        };
+        assert_eq!(c.shown().len(), 503);
+        assert!(c.rows[0].elapsed.is_some());
+        assert_eq!(c.rows[0].kind, "mixed");
+        assert_eq!(c.rows[0].host, "site:443 (Host0)");
+        c.order = Some((6, true));
+        assert_eq!(c.shown()[0], 502);
+        c.query = "Host502".into();
+        assert_eq!(c.shown(), [502]);
+        c.query = "host502".into();
+        assert!(c.shown().is_empty());
+        c.wide = true;
+        assert!(c.widths(&[502])[0] > 100.);
     }
     #[test]
     fn selector_preserves_routes() {

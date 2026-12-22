@@ -6,7 +6,7 @@ Mark RoutingRuleSettingWindow 'btnSave btnCancel cmbFinalOutboundTag' rules 'fin
 Mark RoutingRuleDetailsWindow 'txtRemarks togEnabled txtPort cmbNetwork btnSave btnCancel' rules 'fn commit' '編輯草稿並檢查條件' $true
 Mark RoutingRuleDetailsWindow 'txtDomain txtIP cmbOutboundTag' rules 'fn validate' 'domain、full、keyword、IP 或 CIDR，僅限三種基本出口'
 Mark DNSSettingWindow 'btnSave btnCancel cmbRemoteDNS cmbRemoteDNSStrategy' rules 'dns-options' '本次 DNS IP 及 IPv4 / IPv6 解析策略'
-Mark DNSSettingWindow 'txtHosts' rules 'clearhosts' '貼上 Hosts 精確網域對應，無萬用字元'
+Mark DNSSettingWindow 'txtHosts' rules 'clearhosts' '多行編輯或貼上 Hosts 精確網域對應，無萬用字元'
 Mark DNSSettingWindow 'togBlockBindingQuery togBlockAAAAQuery' rules 'block_binding' 'sing-box 核心查詢類型封鎖'
 Mark RoutingSettingWindow 'menuRoutingAdvancedAdd2 menuRoutingAdvancedAdd menuRoutingAdvancedRemove menuRoutingAdvancedSelectAll lstRoutings ctrl-a delete backspace' rules 'sets-delete' '本機具名規則集，支援多選、載入、刪除與更新' $true
 Mark RoutingSettingWindow 'menuRoutingAdvancedSetDefault enter' rules 'sets-use' '與底部選單共用驗證、重載及記住活動規則，完整自訂設定及相容橋接需先停止核心' $true
@@ -24,8 +24,8 @@ Mark DNSSettingWindow 'togUseSystemHosts togAddCommonHosts' rules 'system-hosts'
 Mark DNSSettingWindow 'togFakeIP cmbFakeIPRange togFakeIPv6 cmbFakeIPv6Range' rules 'fake-range6' 'sing-box TUN 限上游預設網段，使用上游排除清單'
 Mark RoutingRuleSettingWindow 'txtUrl menuImportRulesFromUrl' rules 'fetch-rules' '本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加'
 Mark DNSSettingWindow 'txtBasicDNSSettingsInvalid txtAdvancedDNSSettingsInvalid' rules '已啟用自訂 DNS' '顯示目前核心自訂模式的優先權' $true
-Mark DNSSettingWindow 'togRayCustomDNSEnableCompatible togSBCustomDNSEnableCompatible togUseSystemHostsCompatible txtnormalDNSCompatible txtnormalDNS2Compatible txttunDNS2Compatible' rules 'compat.write' '分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定'
-Mark DNSSettingWindow 'btnImportDefConfig4V2rayCompatible btnImportDefConfig4SingboxCompatible' rules 'custom-view' '提供不需外部地理資料的基礎範本'
+Mark DNSSettingWindow 'togRayCustomDNSEnableCompatible togSBCustomDNSEnableCompatible togUseSystemHostsCompatible txtnormalDNSCompatible txtnormalDNS2Compatible txttunDNS2Compatible' rules 'compat.write' '分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定'
+Mark DNSSettingWindow 'btnImportDefConfig4V2rayCompatible btnImportDefConfig4SingboxCompatible' rules 'custom-view' '依原版載入此核心一般與 TUN 兩組預設，另可選基礎範本' $true
 Mark DNSSettingWindow 'cmbBootstrapDNS cmbdomainDNSAddressCompatible cmbdomainDNSAddress2Compatible' rules 'bootstrap' '共用節點解析 DNS IP，僅 UDP 53'
 Mark DNSSettingWindow 'cmbDirectDNSStrategy cmbProxyDialDNSStrategy cmbdomainStrategy4FreedomCompatible cmbdomainStrategy4OutCompatible' rules 'compat.write' '可選 auto、ipv4 或 ipv6'
 Mark RoutingRuleSettingWindow 'txtCustomRulesetPath4Singbox btnBrowseCustomRulesetPath4Singbox' rules 'srs-folder' 'sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄'

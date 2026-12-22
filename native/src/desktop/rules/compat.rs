@@ -24,7 +24,35 @@ fn is_ray(i: usize) -> bool {
 fn core(i: usize) -> usize {
     usize::from(!is_ray(i))
 }
+const DEFAULT_DNS: [&str; 4] = [
+    include_str!("../../../../v2rayN/ServiceLib/Sample/dns_v2ray_normal"),
+    include_str!("../../../../v2rayN/ServiceLib/Sample/dns_singbox_normal"),
+    include_str!("../../../../v2rayN/ServiceLib/Sample/tun_singbox_dns"),
+    include_str!("../../../../v2rayN/ServiceLib/Sample/dns_v2ray_normal"),
+];
 impl Compat {
+    fn restore_defaults(&mut self) -> Result<()> {
+        let mut next = self.values.clone();
+        for (i, raw) in DEFAULT_DNS.iter().enumerate() {
+            if core(i) == core(self.index) {
+                next[i] = serde_json::from_str(raw.trim_start_matches('\u{feff}'))
+                    .map_err(|_| "上游 DNS 範本格式錯誤")?;
+                crate::network::check_custom_dns(&next[i], is_ray(i))?;
+            }
+        }
+        self.values = next;
+        Ok(())
+    }
+    pub(super) fn text(&self) -> String {
+        serde_json::to_string_pretty(&self.values[self.index]).unwrap()
+    }
+    pub(super) fn replace_text(&mut self, text: &str) -> Result<()> {
+        let value = serde_json::from_str(text).map_err(|_| "DNS JSON 格式錯誤")?;
+        crate::network::check_custom_dns(&value, is_ray(self.index))?;
+        self.values[self.index] = value;
+        Ok(())
+    }
+
     pub(super) fn load(v: &Value, x: bool) -> Self {
         Self {
             enabled: [!v["x_dns"].is_null(), !v["sb_dns"].is_null()],
@@ -83,6 +111,7 @@ impl Compat {
             "custom-hosts" => self.system = !self.system,
             "custom-direct" => cycle(&mut self.direct),
             "custom-dial" => cycle(&mut self.dial),
+            "custom-default" => self.restore_defaults()?,
             "custom-template" => self.values[self.index] = template(self.index),
             "custom-copy" => cx.write_to_clipboard(ClipboardItem::new_string(
                 serde_json::to_string_pretty(&self.values[self.index]).unwrap(),
@@ -93,9 +122,7 @@ impl Compat {
                     .and_then(|v| v.text())
                     .filter(|s| s.len() <= 262144)
                     .ok_or("需要 256 KiB 內的 DNS JSON")?;
-                let value = serde_json::from_str(&text).map_err(|_| "DNS JSON 格式錯誤")?;
-                crate::network::check_custom_dns(&value, is_ray(self.index))?;
-                self.values[self.index] = value;
+                self.replace_text(&text)?;
             }
             _ => return Err("不支援的動作"),
         }
@@ -147,9 +174,11 @@ impl Compat {
         view.child("相容 DNS · 啟用後使用此核心的 JSON，取代基本 DNS 與 FakeIP")
             .child(tab)
             .child(options)
-            .child("啟始 DNS 與連線策略同時適用於基本和自訂模式。啟始 DNS 以 UDP 53 解析節點網域。")
+            .child("啟始 DNS 使用 UDP 53。原版預設需 geosite 資料或 geosite-google、geosite-cn 規則集，缺少時可載入基本範本。")
             .child(
                 row()
+                    .child(button(cx,"custom-default","匯入預設設定（一般及 TUN）",false))
+                    .child(button(cx,"edit-json","編輯 JSON",false))
                     .child(button(cx, "custom-template", "載入基本範本", false))
                     .child(button(cx, "custom-paste", "貼上 JSON", false))
                     .child(button(cx, "custom-copy", "複製 JSON", false)),
@@ -184,4 +213,28 @@ fn compatible_roundtrip() {
     assert!(o["sb_tun_dns"].is_null());
     assert!(o["x_dns"].is_object());
     assert!(o["x_tun_dns"].is_object());
+}
+
+#[test]
+fn original_dns_templates_replace_both_modes_of_selected_core() {
+    for i in 0..4 {
+        let mut c = Compat::load(&Value::Null, true);
+        c.index = i;
+        let old = c.values.clone();
+        c.restore_defaults().unwrap();
+        for (j, prev) in old.iter().enumerate() {
+            if core(i) == core(j) {
+                assert_ne!(&c.values[j], prev);
+                assert_eq!(
+                    c.values[j],
+                    serde_json::from_str::<Value>(DEFAULT_DNS[j]).unwrap()
+                );
+            } else {
+                assert_eq!(&c.values[j], prev);
+            }
+        }
+        let text = c.text();
+        assert!(c.replace_text("{}").is_err());
+        assert_eq!(c.text(), text);
+    }
 }

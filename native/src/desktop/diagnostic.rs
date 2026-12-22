@@ -238,7 +238,7 @@ pub fn screen() -> String {
     }
     String::new()
 }
-pub fn code(link: String) -> impl IntoElement {
+pub fn code(link: String, extent: f32) -> impl IntoElement {
     let qr = qrcode::QrCode::new(link.as_bytes()).ok();
     gpui::canvas(
         |_, _, _| (),
@@ -249,8 +249,12 @@ pub fn code(link: String) -> impl IntoElement {
                 for x in 0..w {
                     for y in 0..w {
                         if qr[(x, y)] == qrcode::Color::Dark {
+                            let offset = (bounds.size.width - unit * (w as f32)) * 0.5;
                             let origin = bounds.origin
-                                + gpui::point(unit * ((x + 4) as f32), unit * ((y + 4) as f32));
+                                + gpui::point(
+                                    offset + unit * (x as f32),
+                                    offset + unit * (y as f32),
+                                );
                             window.paint_quad(gpui::fill(
                                 Bounds::new(origin, size(unit, unit)),
                                 rgb(0x101828),
@@ -261,7 +265,8 @@ pub fn code(link: String) -> impl IntoElement {
             }
         },
     )
-    .size(px(320.))
+    .size(px(extent))
+    .flex_none()
 }
 #[test]
 fn qr_roundtrip() {

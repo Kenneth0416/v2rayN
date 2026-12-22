@@ -845,11 +845,20 @@ impl Render for Panel {
                     .bg(gpui::rgb(0xffffff))
                     .text_color(gpui::rgb(0x172943))
                     .items_center()
-                    .child("分享節點 · 內含憑證")
-                    .child(diagnostic::code(self.qr.clone()))
+                    .w(px(442.))
+                    .child(if self.page == "feeds" {
+                        "分享訂閱 · 內含憑證"
+                    } else {
+                        "分享節點 · 內含憑證"
+                    })
+                    .child(diagnostic::code(
+                        self.qr.clone(),
+                        (height - 230.).clamp(164., 400.),
+                    ))
                     .child(
                         div()
                             .id("share-text")
+                            .w_full()
                             .h(px(60.))
                             .overflow_y_scroll()
                             .text_xs()

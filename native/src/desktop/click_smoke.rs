@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 29] = [
+const STEPS: [&str; 35] = [
     "row-zero",
     "layout",
     "nodes",
@@ -31,8 +31,14 @@ const STEPS: [&str; 29] = [
     "ctrl-j",
     "hotcancel",
     "rules",
+    "dns-options",
+    "custom-view",
+    "custom-view",
+    "dns-options",
     "help",
     "nodes",
+    "ctrl-f",
+    "escape",
 ];
 
 thread_local! {
@@ -69,7 +75,12 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             if last.is_none_or(|(s, _)| s != step) {
                 *last = Some((step, std::time::Instant::now()));
             }
-            last.unwrap().1.elapsed() < Duration::from_secs(25)
+            let seconds = std::env::var("V2RAYN_QA_SECONDS")
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+                .unwrap_or(25)
+                .clamp(1, 300);
+            last.unwrap().1.elapsed() < Duration::from_secs(seconds)
         });
         if wait {
             cx.spawn(async move |this, cx| {
@@ -95,7 +106,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             return;
         }
         let id = STEPS[step];
-        let keyboard = matches!(id, "ctrl-a" | "ctrl-d" | "escape" | "ctrl-j");
+        let keyboard = matches!(id, "ctrl-a" | "ctrl-d" | "escape" | "ctrl-j" | "ctrl-f");
         if keyboard {
             let keystroke = gpui::Keystroke::parse(id).unwrap();
             window.dispatch_smoke_event(
@@ -152,6 +163,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     4 => "sysproxy",
                     6 => "quick-routes",
                     11 => "groups",
+                    33 => "qr",
                     _ => "",
                 },
                 "popup after {id}"
@@ -171,8 +183,8 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     16..=18 => "feeds",
                     20 => "options",
                     21..=25 => "network",
-                    26 => "rules",
-                    27 => "help",
+                    26..=30 => "rules",
+                    31 => "help",
                     _ => "nodes",
                 },
                 "page after {id} step {step}"
@@ -189,6 +201,17 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             );
             if id == "ctrl-j" {
                 assert_eq!(s.status, "按儲存套用熱鍵");
+            }
+            assert_eq!(
+                rules::dns_views(s),
+                (matches!(step, 27..=29), step == 28),
+                "DNS after {id}"
+            );
+            if step == 33 {
+                assert!(qrcode::QrCode::new(s.qr.as_bytes()).is_ok() && !s.qr.is_empty());
+            }
+            if step == 34 {
+                assert!(s.qr.is_empty());
             }
             assert!(s.keys.is_none());
             assert!(s.session.is_none() && s.active.is_none());

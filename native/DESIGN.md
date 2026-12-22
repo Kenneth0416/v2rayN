@@ -11,7 +11,7 @@
 | [StatusBarView](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml) 流量、入站、TUN 開關、系統代理與路由下拉、托盤 | [底列](src/desktop/view.rs) 代理按鈕開啟選單，[托盤](src/desktop/tray.rs) 也可切換。TUN 與路由已有各自按鈕，管理員流程仍需驗收 | 用模擬代理後端核對四種模式及選中標記，再比對換路由、切 TUN 所需步驟 |
 | [MsgView](../v2rayN/v2rayN.Windows/Views/MsgView.xaml) 過濾、複製、清空、自動更新、跟隨末端及右鍵操作 | [日誌](src/desktop/logs.rs) 可從監控分頁進入，另設頂部入口，需核對清單和右鍵行為 | 暫停後新增訊息、篩選、選取複製、恢復捲動 |
 | [ClashProxiesView](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml) 群組與節點雙清單、測試及選用 | [代理](src/desktop/clash.rs) 需本機 API 端點，[無端點時](src/desktop/view.rs) 只列核心與活動節點摘要 | 比對無端點、載入中、群組測試、切換失敗及重新整理 |
-| [ClashConnectionsView](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml) 主機篩選、排序、中斷、自動欄寬與更新 | [連線](src/desktop/clash.rs) 有端點時清單最多顯示前 500 筆，無端點有簡化檢視 | 載入 501 筆合成資料，篩選末筆、中斷單筆及全部，核對排序 |
+| [ClashConnectionsView](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml) 主機篩選、排序、中斷、自動欄寬與更新 | [連線](src/desktop/clash.rs) 本機 API 回應上限 2 MiB，虛擬清單可依欄位排序、自動調整欄寬，無端點有簡化檢視 | 載入 501 筆合成資料，篩選末筆、中斷單筆及全部，核對排序 |
 | [QrcodeView](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml) QR 圖與內容文字框 | [分享浮層](src/desktop/view.rs) 使用捲動文字及複製按鈕，文字選取體驗需核對 | 以合成長連結測掃碼、部分選取、複製及 Esc 返回 |
 
 ## 節點與訂閱

@@ -189,6 +189,7 @@ fn stage_source(
     t.prefs = prefs;
     t.index = index;
     t.feed_selection.clear();
+    t.feed_anchor = None;
     t.draft = None;
     t.draft_origin = None;
     t.draft_url.clear();
@@ -211,6 +212,7 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
             .to_string()
     };
     t.feed_menu = false;
+    let confirmed = take_share(t);
     if act != "subconfirm" {
         t.pending_delete.clear();
     }
@@ -280,8 +282,22 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
         }
         "subconfirm" if !t.pending_delete.is_empty() => s.service_action("forget", cx),
         "subshare" => {
-            cx.write_to_clipboard(gpui::ClipboardItem::new_string(url));
-            s.status = "已複製含憑證的訂閱網址".into()
+            t.share_request = Some((t.index, url));
+        }
+        "subreveal" | "subcopyurl" => {
+            let Some(url) = confirmed else {
+                s.status = "來源已變更，請重新選擇分享".into();
+                return;
+            };
+            if act == "subcopyurl" {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(url));
+                s.status = "已複製含憑證的訂閱網址".into();
+            } else if qrcode::QrCode::new(&url).is_ok() {
+                s.qr = url;
+                s.popup = "qr";
+            } else {
+                s.status = "網址過長，請改用複製私密網址".into();
+            }
         }
         "subflow" => t.flow_open = !t.flow_open,
         "subtest" => {
@@ -435,10 +451,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     .child(btn("subcancel", "取消", false, cx)),
             );
     }
-    let mut ids = (0..t.sources.len())
-        .filter(|i| !t.sources[*i].is_empty())
-        .collect::<Vec<_>>();
-    ids.sort_by_key(|i| t.prefs.get(&t.sources[*i]).map_or(0, |p| p.order));
+    let ids = source_order(t);
     let f = t.flow;
     div()
         .flex()
@@ -449,7 +462,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .child(
             row()
                 .child(btn("subedit", "編輯來源", false, cx))
-                .child(btn("subshare", "複製私密網址", false, cx))
+                .child(btn("subshare", "分享", false, cx))
                 .child(btn(
                     "subflow",
                     if t.flow_open {
@@ -531,41 +544,19 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .on_mouse_down(
                     gpui::MouseButton::Right,
                     cx.listener(move |s, _, _, cx| {
-                        if !s.tools.feed_selection.contains(&i) {
-                            s.tools.feed_selection.clear();
-                        }
-                        if s.tools.index != i {
-                            s.tools.index = i;
-                            s.tools.next = None;
-                        }
-                        s.tools.feed_menu = true;
+                        select_source(&mut s.tools, i, false, false, true);
                         cx.notify();
                     }),
                 )
                 .on_click(cx.listener(move |s, ev: &gpui::ClickEvent, _, cx| {
-                    s.tools.feed_menu = false;
-                    let t = &mut s.tools;
-                    if ev.modifiers().control && ev.click_count() != 2 {
-                        if t.feed_selection.is_empty() {
-                            t.feed_selection.push(t.index);
-                        }
-                        if t.feed_selection.contains(&i) && t.feed_selection.len() > 1 {
-                            t.feed_selection.retain(|id| *id != i);
-                            t.index = t.feed_selection[0];
-                            t.next = None;
-                            cx.notify();
-                            return;
-                        }
-                        if !t.feed_selection.contains(&i) {
-                            t.feed_selection.push(i);
-                        }
-                    } else {
-                        t.feed_selection.clear();
-                    }
-                    if s.tools.index != i {
-                        s.tools.index = i;
-                        s.tools.next = None;
-                    }
+                    let single = ev.click_count() == 1;
+                    select_source(
+                        &mut s.tools,
+                        i,
+                        single && ev.modifiers().control,
+                        single && ev.modifiers().shift,
+                        false,
+                    );
                     if ev.click_count() == 2 {
                         action(s, "subedit", cx);
                     }
@@ -754,6 +745,7 @@ pub(super) fn remove_selected(
     t.sources = sources;
     t.prefs = prefs;
     t.feed_selection.clear();
+    t.feed_anchor = None;
     t.index = t
         .sources
         .iter()
@@ -777,4 +769,109 @@ fn multi_delete_preserves_slots() {
     remove_selected(&mut t, |_, _| Ok(())).unwrap();
     assert_eq!(t.sources, ["", "b", ""]);
     assert_eq!(t.index, 1);
+}
+
+fn source_order(t: &Tools) -> Vec<usize> {
+    let mut ids = (0..t.sources.len())
+        .filter(|i| !t.sources[*i].is_empty())
+        .collect::<Vec<_>>();
+    ids.sort_by_key(|i| t.prefs.get(&t.sources[*i]).map_or(0, |p| p.order));
+
+    ids
+}
+fn take_share(t: &mut Tools) -> Option<String> {
+    let (i, url) = t.share_request.take()?;
+    (i == t.index && t.sources.get(i) == Some(&url) && valid(&url)).then_some(url)
+}
+fn select_source(t: &mut Tools, i: usize, ctrl: bool, shift: bool, right: bool) {
+    let mut active = i;
+    t.feed_menu = right;
+    if right {
+        if !t.feed_selection.contains(&i) {
+            t.feed_selection.clear();
+            t.feed_anchor = Some(i);
+        }
+    } else if shift {
+        let ids = source_order(t);
+        let anchor = *t.feed_anchor.get_or_insert(t.index);
+        let a = ids.iter().position(|v| *v == anchor);
+        let b = ids.iter().position(|v| *v == i);
+        if !ctrl {
+            t.feed_selection.clear();
+        }
+        if let (Some(a), Some(b)) = (a, b) {
+            t.feed_selection
+                .extend_from_slice(&ids[a.min(b)..=a.max(b)]);
+            t.feed_selection.sort_unstable();
+            t.feed_selection.dedup();
+        }
+    } else {
+        t.feed_anchor = Some(i);
+        if ctrl {
+            if t.feed_selection.is_empty() {
+                t.feed_selection.push(t.index);
+            }
+            if !t.feed_selection.contains(&i) {
+                t.feed_selection.push(i);
+            } else if t.feed_selection.len() > 1 {
+                t.feed_selection.retain(|v| *v != i);
+                active = t.feed_selection[0];
+            }
+        } else {
+            t.feed_selection.clear();
+        }
+    }
+    if t.index != active {
+        t.index = active;
+        t.next = None;
+    }
+}
+
+#[test]
+fn subscription_range_uses_display_order() {
+    let mut t = Tools {
+        sources: vec![
+            "a".into(),
+            String::new(),
+            "b".into(),
+            "c".into(),
+            "d".into(),
+        ],
+        ..Default::default()
+    };
+    t.prefs.insert(
+        "c".into(),
+        Prefs {
+            order: -1,
+            ..Default::default()
+        },
+    );
+    select_source(&mut t, 3, false, false, false);
+    select_source(&mut t, 2, false, true, false);
+    assert_eq!(t.feed_selection, [0, 2, 3]);
+    select_source(&mut t, 0, false, true, false);
+    assert_eq!(t.feed_selection, [0, 3]);
+    select_source(&mut t, 4, true, false, false);
+    select_source(&mut t, 3, false, false, true);
+    assert_eq!(t.feed_selection, [0, 3, 4]);
+    assert_eq!(t.index, 3);
+    assert!(t.feed_menu);
+    select_source(&mut t, 2, false, false, true);
+    assert!(t.feed_selection.is_empty());
+    assert_eq!(t.index, 2);
+}
+#[test]
+fn subscription_share_must_match_once() {
+    let url = "https://example.invalid/secret".to_string();
+    let mut t = Tools {
+        sources: vec![url.clone()],
+        ..Default::default()
+    };
+    assert!(take_share(&mut t).is_none());
+    t.share_request = Some((0, url.clone()));
+    assert_eq!(take_share(&mut t), Some(url.clone()));
+    assert!(take_share(&mut t).is_none());
+    t.share_request = Some((0, url));
+    t.sources[0] = "https://other.invalid".into();
+    assert!(take_share(&mut t).is_none());
 }

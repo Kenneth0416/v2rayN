@@ -33,6 +33,8 @@ pub(super) struct Tools {
     feed_menu: bool,
     pending_delete: Vec<(usize, String)>,
     feed_selection: Vec<usize>,
+    feed_anchor: Option<usize>,
+    share_request: Option<(usize, String)>,
     flow: feeds::Flow,
     flow_open: bool,
     index: usize,
@@ -352,6 +354,8 @@ impl Panel {
                     self.tools.sources = sources;
                     self.tools.draft = None;
                     self.tools.feed_selection.clear();
+                    self.tools.feed_anchor = None;
+                    self.tools.share_request = None;
                     self.tools.index = n - 1;
                     for p in &mut list {
                         p.manual = false;
@@ -572,6 +576,8 @@ impl Panel {
                 if !self.tools.sources.is_empty() {
                     let n = self.tools.sources.len();
                     self.tools.feed_selection.clear();
+                    self.tools.feed_anchor = None;
+                    self.tools.share_request = None;
                     self.tools.index = (1..=n)
                         .map(|v| (v + self.tools.index) % n)
                         .find(|i| !self.tools.sources[*i].is_empty())
@@ -716,6 +722,21 @@ impl Panel {
         if self.page == "feeds" {
             if self.tools.draft.is_some() {
                 return feeds::render(self, cx);
+            }
+            if let Some((i, url)) = &self.tools.share_request {
+                let host = url::Url::parse(url)
+                    .ok()
+                    .and_then(|u| u.host_str().map(String::from))
+                    .unwrap_or_default();
+                return body
+                    .child(format!("分享訂閱 {} · {}", i + 1, host))
+                    .child("完整網址與 QR 碼可能包含私人憑證。請確認周圍無人觀看。")
+                    .child(
+                        row()
+                            .child(btn("subreveal", "顯示網址與 QR 碼", true, cx))
+                            .child(btn("subcopyurl", "複製私密網址", false, cx))
+                            .child(btn("subdismiss", "取消", false, cx)),
+                    );
             }
             if !self.tools.pending_delete.is_empty() {
                 return body

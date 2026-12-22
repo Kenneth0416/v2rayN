@@ -10,10 +10,10 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 38 | 6 | 0 | 44 |
+| 快捷鍵 | 39 | 5 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 47 | 96 | 0 | 143 |
-| 設定與操作 | 90 | 292 | 0 | 382 |
+| 選單 | 51 | 92 | 0 | 143 |
+| 設定與操作 | 95 | 287 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -59,7 +59,7 @@
 | [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L227) | LstProfiles_PreviewKeyDown · menuSelectAll_Click(null, null) | 已接上 | [actions](src/desktop/actions.rs) · 全選 |
 | [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L231) | LstProfiles_PreviewKeyDown · Export2ShareUrlAsync(false) | 已接上 | [actions](src/desktop/actions.rs) · 依清單順序複製可分享的選取項，略過無法轉換者，使用 Windows 換行 |
 | [ctrl-d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L235) | LstProfiles_PreviewKeyDown · EditServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 編輯節點 |
-| [ctrl-f (Key.F)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L239) | LstProfiles_PreviewKeyDown · ShareServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 分享 QR 碼 |
+| [ctrl-f (Key.F)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L239) | LstProfiles_PreviewKeyDown · ShareServerAsync() | 已接上 | [actions](src/desktop/actions.rs) · 顯示選中節點的 QR 碼及唯讀分享內容，無法產生分享連結時顯示原因，Esc 關閉 |
 | [ctrl-o (Key.O)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L243) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Tcping) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
 | [ctrl-r (Key.R)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L247) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Realping) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
 | [ctrl-t (Key.T)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L251) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Speedtest) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
@@ -136,8 +136,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuConnectionClose](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L77) | 關閉連線 | 部分 | [clash](src/desktop/clash.rs) · 啟用 sing-box 本機統計 API 後可中斷單一連線或確認後中斷全部 |
-| [menuConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L78) | 關閉所有連線 | 部分 | [clash](src/desktop/clash.rs) · 啟用 sing-box 本機統計 API 後可中斷單一連線或確認後中斷全部 |
+| [menuConnectionClose](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L77) | 關閉連線 | 已接上 | [clash](src/desktop/clash.rs) · 右鍵選取並按連線 ID 中斷，亦支援行內中斷 |
+| [menuConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L78) | 關閉所有連線 | 部分 | [clash](src/desktop/clash.rs) · 工具列與右鍵選單都需再次確認才會中斷全部 |
 
 ### [ClashProxiesView.xaml](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml)
 
@@ -240,7 +240,7 @@
 | [menuMoveDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L209) | 下移 · D | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuMoveBottom](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L214) | 下移至底部 · B | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuSelectAll](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L220) | 全選 · Ctrl+A | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
-| [menuShareServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L226) | 分享 · Ctrl+F | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuShareServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L226) | 分享 · Ctrl+F | 已接上 | [actions](src/desktop/actions.rs) · 顯示選中節點的 QR 碼及唯讀分享內容，無法產生分享連結時顯示原因，Esc 關閉 |
 | [menuExportConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L231) | 匯出 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExport2ClientConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L232) | 匯出所選完整設定 | 已接上 | [actions](src/desktop/actions.rs) · 另存所選核心 JSON，以新檔寫入 |
 | [menuExport2ClientConfigClipboard](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L236) | 匯出所選完整設定至剪貼簿 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
@@ -306,12 +306,12 @@
 | [menuSubAdd](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L33) | SubAddCmd | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS |
 | [menuSubDelete](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L43) | SubDeleteCmd | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 單選或 Ctrl 多選後確認刪除，保留節點 |
 | [menuSubEdit](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L53) | SubEditCmd | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS |
-| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵複製原始訂閱網址，未顯示分享視窗 |
+| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列與右鍵分享，確認後顯示 QR 碼與原始網址或複製 |
 | [menuClose](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L72) | Button | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 返回節點清單 |
 | [menuSubAdd2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L98) | 新增 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS |
 | [menuSubDelete2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L102) | 刪除 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 單選或 Ctrl 多選後確認刪除，保留節點 |
 | [menuSubEdit2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L106) | 編輯 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS |
-| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵複製原始訂閱網址，未顯示分享視窗 |
+| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列與右鍵分享，確認後顯示 QR 碼與原始網址或複製 |
 
 ## 設定與操作
 
@@ -477,11 +477,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [txtHostFilter](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L24) | 主機過濾 | 部分 | [clash](src/desktop/clash.rs) · sing-box 連線、主機篩選、欄寬及自動更新，可見前 500 筆，未顯示完整欄位 |
-| [btnConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L33) | 關閉所有連線 | 部分 | [clash](src/desktop/clash.rs) · 啟用 sing-box 本機統計 API 後可中斷單一連線或確認後中斷全部 |
-| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L43) | 自動調整列寬 | 部分 | [clash](src/desktop/clash.rs) · sing-box 連線、主機篩選、欄寬及自動更新，可見前 500 筆，未顯示完整欄位 |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L58) | AutoRefresh | 部分 | [clash](src/desktop/clash.rs) · sing-box 連線、主機篩選、欄寬及自動更新，可見前 500 筆，未顯示完整欄位 |
-| [lstConnections](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L64) | SelectedSource | 部分 | [clash](src/desktop/clash.rs) · sing-box 連線、主機篩選、欄寬及自動更新，可見前 500 筆，未顯示完整欄位 |
+| [txtHostFilter](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L24) | 主機過濾 | 已接上 | [clash](src/desktop/clash.rs) · 依原版比對主機、連接埠與嗅探名稱，區分大小寫 |
+| [btnConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L33) | 關閉所有連線 | 部分 | [clash](src/desktop/clash.rs) · 工具列與右鍵選單都需再次確認才會中斷全部 |
+| [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L43) | 自動調整列寬 | 已接上 | [clash](src/desktop/clash.rs) · 按可見內容估算各欄寬度，可復原預設值 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L58) | AutoRefresh | 部分 | [clash](src/desktop/clash.rs) · 可暫停與恢復，重新整理間隔固定兩秒 |
+| [lstConnections](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L64) | SelectedSource | 部分 | [clash](src/desktop/clash.rs) · 完整虛擬列表，按欄排序，含規則、代理鏈、傳輸、類型、程序、經過時間及流量，未保存欄寬與順序 |
 
 ### [ClashProxiesView.xaml](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml)
 
@@ -519,20 +519,20 @@
 | [togBlockBindingQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L407) | BlockBindingQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
 | [togBlockAAAAQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L429) | BlockAAAAQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
 | [cmbDirectExpectedIPs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L451) | DirectExpectedIPs | 部分 | [rules](src/desktop/rules.rs) · Xray 平行查詢與本機 geoip 直連區域檢查 |
-| [txtHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L476) | DNS 主機對應：（每行一組「網域名稱1 ip1 ip2」） | 部分 | [rules](src/desktop/rules.rs) · 貼上 Hosts 精確網域對應，無萬用字元 |
-| [togRayCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L507) | RayCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
-| [btnImportDefConfig4V2rayCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L523) | 點擊匯入預設 DNS 設定 | 部分 | [rules](src/desktop/rules.rs) · 提供不需外部地理資料的基礎範本 |
-| [togUseSystemHostsCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L538) | UseSystemHostsCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
+| [txtHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L476) | DNS 主機對應：（每行一組「網域名稱1 ip1 ip2」） | 部分 | [rules](src/desktop/rules.rs) · 多行編輯或貼上 Hosts 精確網域對應，無萬用字元 |
+| [togRayCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L507) | RayCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
+| [btnImportDefConfig4V2rayCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L523) | 點擊匯入預設 DNS 設定 | 已接上 | [rules](src/desktop/rules.rs) · 依原版載入此核心一般與 TUN 兩組預設，另可選基礎範本 |
+| [togUseSystemHostsCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L538) | UseSystemHostsCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
 | [cmbdomainStrategy4FreedomCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L550) | DomainStrategy4FreedomCompatible | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
 | [cmbdomainDNSAddressCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L563) | DomainDNSAddressCompatible | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
-| [txtnormalDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L579) | NormalDNSCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
+| [txtnormalDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L579) | NormalDNSCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
 | [txttunDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L592) | Tun 模式設定 | 部分 | [rules](src/desktop/rules.rs) · Xray TUN 另存獨立相容 DNS，僅明確啟用時使用 |
-| [togSBCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L620) | SBCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
-| [btnImportDefConfig4SingboxCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L636) | 點擊匯入預設 DNS 設定 | 部分 | [rules](src/desktop/rules.rs) · 提供不需外部地理資料的基礎範本 |
+| [togSBCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L620) | SBCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
+| [btnImportDefConfig4SingboxCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L636) | 點擊匯入預設 DNS 設定 | 已接上 | [rules](src/desktop/rules.rs) · 依原版載入此核心一般與 TUN 兩組預設，另可選基礎範本 |
 | [cmbdomainStrategy4OutCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L651) | DomainStrategy4Freedom2Compatible | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
 | [cmbdomainDNSAddress2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L664) | DomainDNSAddress2Compatible | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
-| [txtnormalDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L680) | NormalDNS2Compatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
-| [txttunDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L693) | Tun 模式設定 | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
+| [txtnormalDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L680) | NormalDNS2Compatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
+| [txttunDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L693) | Tun 模式設定 | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
 
 ### [FullConfigTemplateWindow.xaml](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml)
 
@@ -806,7 +806,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 單選、Ctrl 多選、右鍵選單及雙擊編輯，未支援 Shift 範圍 |
+| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 單選、Ctrl 多選、Shift 範圍、右鍵選單及雙擊編輯 |
 
 ### [ThemeSettingView.xaml](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml)
 

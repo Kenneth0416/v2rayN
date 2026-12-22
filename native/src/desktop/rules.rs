@@ -1,4 +1,5 @@
 mod compat;
+mod dns_edit;
 mod library;
 mod quick;
 pub(super) use quick::{quick_label, quick_open, quick_view, resume_quick};
@@ -19,6 +20,7 @@ pub(super) fn import_original(db: &rusqlite::Connection, dir: &std::path::Path) 
 #[derive(Default)]
 pub struct Rules {
     compat: compat::Compat,
+    dns_edit: Option<dns_edit::Draft>,
     library: library::Library,
     quick: quick::Picker,
     region: region::Region,
@@ -492,7 +494,27 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             }
             .into()
         }
-        "aaaa" => s.aaaa = !s.aaaa,
+        "aaaa" => {
+            s.aaaa = !s.aaaa;
+            if s.aaaa {
+                s.fake6 = false;
+            }
+        }
+        "edit-json" | "edit-hosts" => {
+            s.field = "";
+            let json = k == "edit-json";
+            s.dns_edit = Some(dns_edit::Draft::start(
+                if json {
+                    s.compat.text()
+                } else {
+                    s.hosts.replace("\r\n", "\n")
+                },
+                json,
+            ));
+        }
+        "cancel-dns" => s.dns_edit = None,
+        "accept-dns" => dns_edit::accept(s)?,
+
         "binding" => s.binding = !s.binding,
         "hosts" => {
             s.hosts = cx
@@ -701,6 +723,10 @@ fn dispatch(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) {
 pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     let k = &ev.keystroke;
     let name = k.key.as_str();
+    if p.rules.dns_edit.is_some() {
+        dns_edit::key(p, ev, cx);
+        return;
+    }
     if p.rules.region.visible {
         if name == "escape" {
             dispatch(p, "area-close", cx)
@@ -790,13 +816,16 @@ pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     };
     dispatch(p, action, cx);
 }
+pub(super) fn dns_views(p: &Panel) -> (bool, bool) {
+    (p.rules.advanced, p.rules.compat.visible)
+}
 fn button(
     cx: &Context<Panel>,
     k: &'static str,
     l: impl Into<gpui::SharedString>,
     on: bool,
 ) -> gpui::Stateful<Div> {
-    div()
+    super::click_smoke::target(div(), k)
         .id(k)
         .rounded_md()
         .cursor_pointer()
@@ -833,6 +862,9 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
         .flex()
         .flex_col()
         .gap_3();
+    if let Some(d) = &s.dns_edit {
+        return d.render(view, cx);
+    }
     if s.region.visible {
         return region::render(view, p, cx);
     }
@@ -1132,6 +1164,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                 row()
                     .child(button(cx, "system-hosts", "讀取系統 Hosts", s.system_hosts))
                     .child(button(cx, "common-hosts", "常用 DNS 主機", s.common_hosts))
+                    .child(b("edit-hosts", "編輯 Hosts"))
                     .child(b("hosts", "貼上 Hosts"))
                     .child(b("clearhosts", "清除 Hosts")),
             )
