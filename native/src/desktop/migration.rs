@@ -104,6 +104,8 @@ pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
     let stage = tempfile::tempdir_in(parent).map_err(|_| "無法建立暫存目錄")?;
     let dir = stage.path().join("v2rayN-rs");
     fs::create_dir(&dir).map_err(|_| "無法建立工作區")?;
+    super::theme::stage_import(&json, &dir)?;
+    super::updates::stage_import(&json, &dir)?;
     let open = |p: &Path| {
         Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY)
             .map_err(|_| "無法開啟資料庫")

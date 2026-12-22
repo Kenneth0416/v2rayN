@@ -31,7 +31,7 @@
 | 原版畫面與設計 | Rust 現況與差距 | 對照驗收動作 |
 |---|---|---|
 | [OptionSettingWindow](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml) 分頁、輸入、切換與儲存取消 | [設定頁](src/desktop/options.rs) 內嵌分類與草稿，選值及輸入元件不同 | 依序 Tab 導覽、填無效埠、取消再開、儲存重啟 |
-| [ThemeSettingView](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml) 模式、色票、字級與語言下拉 | [說明 → 外觀](src/desktop/theme.rs) 循環切換，5 種強調色、4 檔字級、3 個語言選項，未翻譯項沿用原字串 | 切深色、系統模式與英文，逐頁檢查混語、截字和重開後外觀 |
+| [ThemeSettingView](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml) 模式、色票、字級與語言下拉 | [說明 → 外觀](src/desktop/theme.rs) 下拉切換，提供原版 19 色與既有色、8 到 20 級字號及 10 種導覽語言，部分進階頁仍以繁中顯示 | 切深色、系統模式與英文，逐頁檢查混語、截字和重開後外觀 |
 | [GlobalHotkeySettingWindow](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml) 五個鍵位欄、重設、儲存和取消 | [網路 → 設定全域熱鍵](src/desktop/tools.rs) 可直接錄製及保存，匯入的隔離工作區不自動註冊 | 比對直接按鍵輸入、重複鍵、衝突提示、重開後註冊狀態 |
 | [DNSSettingWindow](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml) 基本 DNS、解析策略與核心設定 | [網路](src/desktop/tools.rs) 與[路由](src/desktop/rules.rs) 分散處理，沒有相同的獨立視窗 | 填直連、遠端和引導解析器，切核心核對錯誤、取消與保存 |
 | [FullConfigTemplateWindow](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml) 雙核心分頁及一般、TUN 編輯區 | [設定 → 完整配置範本](src/desktop/templates.rs) 可在兩個核心分頁編輯一般及 TUN 設定，確認後以 Windows DPAPI 保存 | 分別填四份草稿、取消、儲存、重開，檢查是否互相覆寫 |
@@ -39,7 +39,7 @@
 | [RoutingRuleSettingWindow](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml) 規則清單、匯入、排序及網域策略 | [路由頁](src/desktop/rules.rs) 與規則集共用工作區 | 分別用檔案、貼上及模擬網址匯入，確認追加、取代及取消順序 |
 | [RoutingRuleDetailsWindow](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml) 出站、節點、協定、入站、網路及埠 | [規則編輯](src/desktop/rules.rs) 內嵌欄位及切換按鈕 | 多選協定與入站，指定節點後返回，檢查空值和停用狀態 |
 | [BackupAndRestoreView](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml) 本機與 WebDAV 同頁、連線欄位、結果訊息 | [設定 → 備份與還原](src/desktop/dav.rs) 提供本機 .v2backup 與 HTTPS WebDAV，本機還原經確認後另開工作區，本機快照另見[工作區](src/desktop/workspace.rs) | 使用模擬服務核對覆寫或附加提示、密碼清除與還原範圍 |
-| [CheckUpdateView](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml) 代理開關、僅檢查、檢查更新、清單與自動刷新 | [說明 → 檢查更新與核心網站](src/desktop/updates.rs) 顯示最近十個版本，頁面內查詢和連結不同於完整安裝流程 | 模擬無更新、可更新、斷線，核對版本選擇、進度及離頁行為 |
+| [CheckUpdateView](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml) 代理開關、僅檢查、檢查更新、清單與自動刷新 | [說明 → 檢查更新與核心網站](src/desktop/updates.rs) 可設定查詢代理、元件多選與各別預發版，僅預覽與查詢，不會自動安裝 | 模擬無更新、可更新、斷線，核對版本選擇、進度及離頁行為 |
 
 ## 共同驗收條件
 

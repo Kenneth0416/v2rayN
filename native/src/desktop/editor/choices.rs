@@ -6,12 +6,21 @@ pub(super) enum Choice {
     Cipher,
     Core,
     Flow,
+    Provider,
     Input(Field),
 }
 impl Choice {
     pub(super) fn values(self, ed: &Editor) -> &'static [&'static str] {
         let n = &ed.node;
         match self {
+            Self::Provider if n.network == "xdrive" => &[
+                "Cloudflare R2",
+                "Google Drive",
+                "AWS S3 (Global)",
+                "Yandex Cloud S3",
+                "ArvanCloud S3",
+                "Custom S3",
+            ],
             Self::Flow if n.kind == 5 && n.network == "tcp" && n.security != "none" => {
                 &["", "xtls-rprx-vision", "xtls-rprx-vision-udp443"]
             }
@@ -73,6 +82,7 @@ impl Choice {
     }
     fn current(self, ed: &Editor) -> &str {
         match self {
+            Self::Provider => ed.drive_provider(),
             Self::Core => ed.node.extra["engine"].as_str().unwrap_or_default(),
             Self::Flow => ed.node.extra["flow"].as_str().unwrap_or_default(),
             Self::Network => &ed.node.network,
@@ -89,6 +99,7 @@ impl Choice {
         ed.fetch = None;
         match self {
             Self::Cipher => ed.node.extra["method"] = json!(name),
+            Self::Provider => ed.drive_preset(name),
             Self::Core => ed.node.extra["engine"] = json!(name),
             Self::Flow => {
                 ed.node.extra["flow"] = json!(name);
@@ -123,6 +134,12 @@ impl Choice {
                     "extra",
                 ] {
                     ed.node.extra[k] = Value::Null;
+                }
+                if name == "grpc" {
+                    ed.node.extra["mode"] = json!("gun");
+                }
+                if name == "xhttp" {
+                    ed.node.extra["mode"] = json!("auto");
                 }
                 if name == "xdrive" {
                     ed.node.extra["mux"] = json!("1");
@@ -212,6 +229,7 @@ impl Editor {
             "n" if alt => Choice::Network,
             "m" if alt => Choice::Cipher,
             "c" if alt => Choice::Core,
+            "p" if alt => Choice::Provider,
             "f" if alt => Choice::Flow,
             "s" if alt => Choice::Security,
             "f4" => Choice::Input(self.focus),
@@ -244,6 +262,7 @@ pub(super) fn trigger(
     };
     let id = match c {
         Choice::Network => "node-network",
+        Choice::Provider => "node-provider",
         Choice::Core => "node-core",
         Choice::Flow => "node-flow",
         Choice::Cipher => "node-cipher",

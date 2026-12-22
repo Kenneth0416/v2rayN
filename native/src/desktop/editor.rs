@@ -222,22 +222,64 @@ impl Editor {
         self.defaults();
         self.focus_on(Address)
     }
+    fn drive_provider(&self) -> &str {
+        let n = &self.node.extra;
+        if n["driveService"] == "google-drive" {
+            return "Google Drive";
+        }
+        if n["driveService"] == "local" {
+            return "";
+        }
+        if let Some(label) = n["provider"].as_str().filter(|v| !v.is_empty()) {
+            return match label {
+                "AWS S3" => "AWS S3 (Global)",
+                "Yandex S3" => "Yandex Cloud S3",
+                other => other,
+            };
+        }
+        let endpoint = n["endpoint"]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        for (host, label) in [
+            ("r2.cloudflarestorage.com", "Cloudflare R2"),
+            ("amazonaws.com", "AWS S3 (Global)"),
+            ("yandexcloud.net", "Yandex Cloud S3"),
+            ("arvanstorage.ir", "ArvanCloud S3"),
+        ] {
+            if endpoint.contains(host) {
+                return label;
+            }
+        }
+        if n["pathStyle"] == "1" && n["region"] == "auto" {
+            "Cloudflare R2"
+        } else {
+            "Custom S3"
+        }
+    }
     fn drive_preset(&mut self, label: &str) {
         let n = &mut self.node;
         let (service, region, path) = match label {
             "Google Drive" => ("google-drive", "", false),
             "Cloudflare R2" => ("s3", "auto", true),
-            "AWS S3" => ("s3", "ap-northeast-1", false),
-            "Yandex S3" => ("s3", "ru-central1", true),
+            "AWS S3 (Global)" => ("s3", "ap-northeast-1", false),
+            "Yandex Cloud S3" => ("s3", "ru-central1", true),
             "ArvanCloud S3" => ("s3", "ir-tbz-sh1", true),
             "本機" => ("local", "", false),
             _ => ("s3", "", false),
         };
         n.extra["driveService"] = json!(service);
         n.extra["provider"] = json!(label);
-        n.extra["region"] = json!(region);
-        n.extra["pathStyle"] = json!(if path { "1" } else { "0" });
+        if n.extra["region"].as_str().is_none_or(str::is_empty) && !region.is_empty() {
+            n.extra["region"] = json!(region);
+        }
+        if service == "s3" && label != "Custom S3" {
+            n.extra["pathStyle"] = json!(if path { "1" } else { "0" });
+        }
         if service == "google-drive" {
+            if self.port.trim().parse::<i32>().unwrap_or(0) <= 0 {
+                self.port = "443".into();
+            }
             n.security = "tls".into();
             for key in ["pbk", "sid", "pqv", "spx"] {
                 n.extra[key] = Value::Null
@@ -415,7 +457,10 @@ impl Editor {
                 "tcp" => {
                     list.push((Header, "TCP 標頭", "none 或 http"));
                     if n.extra["headerType"] == "http" {
-                        list.extend([(WsHost, "HTTP Host", "選填"), (Path, "HTTP 路徑", "/")])
+                        list.extend([
+                            (WsHost, "HTTP Host", "以逗號分隔多個 Host"),
+                            (Path, "HTTP 路徑", "例如 /a,/b"),
+                        ])
                     }
                 }
                 _ => {}
@@ -509,6 +554,33 @@ impl Editor {
         }
         let mut n = self.node.clone();
         tunnel::normalize(&mut n)?;
+        if matches!(n.kind, 1 | 5 | 6) {
+            for key in [
+                "host",
+                "path",
+                "mode",
+                "headerType",
+                "seed",
+                "mtu",
+                "serviceName",
+                "authority",
+                "driveService",
+                "endpoint",
+                "region",
+                "bucket",
+            ] {
+                if let Some(value) = n.extra[key].as_str() {
+                    n.extra[key] = json!(value.trim())
+                }
+            }
+            if n.network == "kcp" && n.extra["mtu"] == "0" {
+                n.extra["mtu"] = Value::Null;
+            }
+            if n.network == "tcp" && n.extra["headerType"] == "none" {
+                n.extra["host"] = Value::Null;
+                n.extra["path"] = Value::Null;
+            }
+        }
         n.host = n.host.trim().to_owned();
         if n.host.starts_with('[') && n.host.ends_with(']') {
             n.host = n.host[1..n.host.len() - 1].to_owned()
@@ -924,24 +996,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
     if matches!(n.kind, 1 | 5 | 6) {
         options = options.child(choices::trigger(ed, Choice::Network, "傳輸", cx));
         if n.network == "xdrive" {
-            for label in [
-                "Cloudflare R2",
-                "Google Drive",
-                "AWS S3",
-                "Yandex S3",
-                "ArvanCloud S3",
-                "Custom S3",
-                "本機",
-            ] {
-                options = options.child(chip(label, n.extra["provider"] == label).on_click(
-                    cx.listener(move |s, _, _, cx| {
-                        if let Some(ed) = s.editor.as_mut() {
-                            ed.drive_preset(label);
-                            cx.notify()
-                        }
-                    }),
-                ))
-            }
+            options = options.child(choices::trigger(ed, Choice::Provider, "供應商", cx));
             if n.extra["driveService"] == "s3" {
                 options = options.child(chip("Path Style", n.extra["pathStyle"] == "1").on_click(
                     cx.listener(move |s, _, _, cx| {
@@ -1118,6 +1173,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                         | Choice::Security
                         | Choice::Cipher
                         | Choice::Flow
+                        | Choice::Provider
                         | Choice::Core,
                     _
                 ))
@@ -1307,4 +1363,19 @@ fn imported_tls_review_then_pin() {
             .get("allowInsecure")
             .is_none()
     )
+}
+
+#[test]
+fn xdrive_provider_preserves_overrides() {
+    let mut ed = Editor::new(None);
+    ed.node.network = "xdrive".into();
+    ed.node.extra =
+        json!({"driveService":"s3","endpoint":"https://s3.amazonaws.com","region":"custom"});
+    assert_eq!(ed.drive_provider(), "AWS S3 (Global)");
+    ed.drive_preset("Yandex Cloud S3");
+    assert_eq!(ed.node.extra["region"], "custom");
+    assert_eq!(ed.node.extra["pathStyle"], "1");
+    ed.port.clear();
+    ed.drive_preset("Google Drive");
+    assert_eq!(ed.port, "443");
 }

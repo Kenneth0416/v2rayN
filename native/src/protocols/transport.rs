@@ -69,7 +69,7 @@ pub fn apply(out: &mut Value, p: &Profile, xray: bool) -> Result<(), &'static st
                 return Err("gRPC 參數錯誤");
             }
             if xray {
-                out["streamSettings"]["grpcSettings"] = json!({"serviceName":get("serviceName"),"authority":get("authority"),"multiMode":mode=="multi"})
+                out["streamSettings"]["grpcSettings"] = json!({"serviceName":get("serviceName"),"authority":get("authority"),"multiMode":mode=="multi","idle_timeout":60,"health_check_timeout":20,"permit_without_stream":false,"initial_windows_size":0})
             } else {
                 out["transport"] = json!({"type":"grpc","service_name":get("serviceName")})
             }
@@ -97,7 +97,10 @@ pub fn apply(out: &mut Value, p: &Profile, xray: bool) -> Result<(), &'static st
             if !(576..=1460).contains(&mtu) {
                 return Err("MTU 需介於 576 到 1460");
             }
-            let mut masks = vec![json!({"type":"mkcp-legacy","settings":{"value":get("seed")}})];
+            let mut masks = vec![json!({"type":"mkcp-legacy"})];
+            if !get("seed").is_empty() {
+                masks[0]["settings"] = json!({"value":get("seed")});
+            }
             let header = match get("headerType") {
                 "" | "none" => "",
                 "wechat-video" => "wechat",
@@ -107,20 +110,24 @@ pub fn apply(out: &mut Value, p: &Profile, xray: bool) -> Result<(), &'static st
             if !header.is_empty() {
                 masks.push(json!({"type":"mkcp-legacy","settings":{"header":header}}))
             }
-            out["streamSettings"]["kcpSettings"] = json!({"mtu":mtu});
+            out["streamSettings"]["kcpSettings"] = json!({"mtu":mtu,"tti":50,"uplinkCapacity":12,"downlinkCapacity":100,"cwndMultiplier":1,"maxSendingWindow":2097152});
             out["streamSettings"]["finalmask"] = json!({"udp":masks});
         }
         "" | "tcp" | "raw" => match get("headerType") {
             "http" => {
-                let mut request = json!({});
-                if !path.is_empty() {
-                    request["path"] = json!([path])
+                let paths = if path.is_empty() {
+                    vec!["/"]
+                } else {
+                    path.split(',').map(str::trim).collect::<Vec<_>>()
+                };
+                if paths.iter().any(|v| !v.starts_with('/')) {
+                    return Err("每個 HTTP 路徑必須以 / 開頭");
                 }
-                if !host.is_empty() {
-                    request["headers"] = json!({"Host":host.split(',').collect::<Vec<_>>()})
-                }
-                out["streamSettings"]["tcpSettings"] =
-                    json!({"header":{"type":"http","request":request}})
+                let hosts = host.split(',').map(str::trim).collect::<Vec<_>>();
+                let request = json!({"method":"GET","version":"1.1","path":paths,"headers":{"Host":hosts,"User-Agent":[""],"Accept-Encoding":["gzip, deflate"],"Connection":["keep-alive"],"Pragma":["no-cache"]}});
+                out["streamSettings"]["network"] = json!("raw");
+                out["streamSettings"]["rawSettings"] =
+                    json!({"header":{"type":"http","request":request}});
             }
             "none" | "" if path.is_empty() && host.is_empty() => {}
             _ => return Err("TCP 需選擇 HTTP 標頭或清空 Host、Path"),
@@ -150,6 +157,7 @@ fn drive(p: &Profile) -> Result<Value, &'static str> {
             get("driveSecrets")
                 .split(',')
                 .map(str::trim)
+                .filter(|s| !s.is_empty())
                 .collect::<Vec<_>>()
         )
     }
@@ -185,11 +193,15 @@ fn drive(p: &Profile) -> Result<Value, &'static str> {
                     | "maxPollIntervalMs"
                     | "eagerWindowMs"
                     | "concurrency"
-            ) || !v.is_u64()
-            {
+            ) {
                 return Err("Xdrive 只接受已知的非負整數參數");
             }
-            options[k] = v.clone()
+            let number = v
+                .as_u64()
+                .or_else(|| v.as_str()?.trim().parse::<u64>().ok())
+                .filter(|n| *n <= i32::MAX as u64)
+                .ok_or("Xdrive 參數需為非負 32 位元整數")?;
+            options[k] = json!(number)
         }
     }
     Ok(options)
@@ -279,4 +291,40 @@ fn disallow_bad_network_options() {
     p.network = "grpc".into();
     p.extra = json!({"mode":"other"});
     assert!(super::outbound(&p, true).is_err());
+}
+
+#[test]
+fn raw_paths_and_defaults() {
+    let mut p = Profile::demo(5);
+    p.extra = json!({"headerType":"http","host":"one.invalid, two.invalid","path":"/a, /b"});
+    let out = super::outbound(&p, true).unwrap();
+    let request = &out["streamSettings"]["rawSettings"]["header"]["request"];
+    assert_eq!(request["path"], json!(["/a", "/b"]));
+    assert_eq!(
+        request["headers"]["Host"],
+        json!(["one.invalid", "two.invalid"])
+    );
+    p.extra["path"] = json!("/a,b");
+    assert!(super::outbound(&p, true).is_err());
+    p.network = "kcp".into();
+    p.extra = json!({"headerType":"wechat-video"});
+    let out = super::outbound(&p, true).unwrap();
+    assert_eq!(out["streamSettings"]["kcpSettings"]["tti"], 50);
+    assert!(out["streamSettings"]["finalmask"]["udp"][0]["settings"].is_null());
+    assert_eq!(
+        out["streamSettings"]["finalmask"]["udp"][1]["settings"]["header"],
+        "wechat"
+    );
+}
+#[test]
+fn drive_extra_numbers() {
+    let mut p = advanced_samples()
+        .into_iter()
+        .find(|(p, _)| p.network == "xdrive")
+        .unwrap()
+        .0;
+    p.extra["driveExtra"] = json!(r#"{"concurrency":"8"}"#);
+    assert_eq!(drive(&p).unwrap()["concurrency"], 8);
+    p.extra["driveExtra"] = json!(r#"{"concurrency":4294967296}"#);
+    assert!(drive(&p).is_err());
 }

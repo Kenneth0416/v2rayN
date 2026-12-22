@@ -372,7 +372,7 @@ impl Panel {
             "uwp-page" => self.popup = "uwp-page",
             #[cfg(windows)]
             "elevate" => system::admin(self, cx),
-            "feeds-back" => self.page = "nodes",
+            "feeds-back" | "theme-back" => self.page = "nodes",
             "nodes" if self.page == "nodes" => self.popup = "servers",
             "options" | "nodes" | "feeds" | "network" | "help" | "logs" => {
                 if self.layout == 2 {

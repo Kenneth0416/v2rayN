@@ -1,9 +1,9 @@
 Mark AddServerWindow 'btnGUID btnGUID5' editor 'new_v4' '以 UUID v4 產生 ID' $true
 Mark AddServerWindow 'togmuxEnabled togmuxEnabled5 togmuxEnabled6' editor 'Mux · 多工' 'VMess、VLESS、Trojan 支援兩核心多工，與 Vision 互斥' $true
-Mark AddServerWindow 'cmbHeaderTypeRaw txtRequestHostRaw txtPathRaw' editor 'TCP 標頭' 'TCP HTTP 標頭、Host、路徑，限 Xray'
-Mark AddServerWindow 'cmbHeaderTypeXhttp txtRequestHostXhttp txtPathXhttp' editor 'XHTTP 模式' 'Xray 的 XHTTP 模式、Host 與路徑'
-Mark AddServerWindow 'cmbHeaderTypeKcp txtKcpMtu txtKcpSeed' editor 'KCP 標頭' 'Xray KCP 的 MTU、Seed 與封包標頭'
-Mark AddServerWindow 'cmbHeaderTypeGrpc txtRequestHostGrpc txtPathGrpc' editor 'gRPC 模式' 'gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray'
+Mark AddServerWindow 'cmbHeaderTypeRaw txtRequestHostRaw txtPathRaw' editor 'TCP 標頭' 'Xray RAW HTTP 支援多個 Host 及路徑、預設 GET 與常用標頭' $true
+Mark AddServerWindow 'cmbHeaderTypeXhttp txtRequestHostXhttp txtPathXhttp' editor 'XHTTP 模式' 'Xray 的 XHTTP 模式、Host 與路徑，支援空白清理與 auto 預設' $true
+Mark AddServerWindow 'cmbHeaderTypeKcp txtKcpMtu txtKcpSeed' editor 'KCP 標頭' 'Xray KCP 的 MTU、Seed 與封包標頭，空 seed 使用無設定的 mkcp-legacy' $true
+Mark AddServerWindow 'cmbHeaderTypeGrpc txtRequestHostGrpc txtPathGrpc' editor 'gRPC 模式' 'gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray，使用原版預設逾時' $true
 Mark AddServerWindow 'txtRequestHostHttpupgrade txtPathHttpupgrade' editor 'HTTPUpgrade Host' '雙核心 HTTPUpgrade 設定' $true
 Mark MainWindow 'menuAddWireguardServer' editor 'WireGuard' '設定檔直接開啟新增表單並驗證類型。WireGuard 支援 Xray 與 sing-box Endpoint' $true
 Mark AddServerWindow 'txtId9 txtPublicKey9 txtPreSharedKey9 txtPath9 txtRequestHost9 txtShortId9' editor/tunnel 'p.kind == 9' '依原版排列金鑰、保留位、介面與 MTU。雙核心預設 172.16.0.2/32 與 1280' $true
@@ -18,9 +18,11 @@ Mark AddServerWindow 'togmuxEnabled3' editor 'Mux · 多工' 'Shadowsocks 支援
 Mark MainWindow 'menuAddNaiveServer' editor 'NaïveProxy' '設定檔直接開啟新增表單並驗證類型。由節點編輯器新增，使用附帶 Cronet 的 sing-box' $true
 Mark AddServerWindow 'txtId12 txtSecurity12 togNaiveQuic12 cmbCongestionControl12 txtInsecureConcurrency12 togUotEnabled12' editor 'Naive 並行連線數' 'sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP'
 Mark AddServerWindow 'txtSecurity5' editor 'VLESS Encryption' 'Xray VLESS 原生 encryption'
-Mark AddServerWindow 'txtExtraXhttp' editor 'XHTTP 進階 JSON' 'Xray XHTTP extra，本機 JSON 設定'
+Mark AddServerWindow 'txtExtraXhttp' editor 'XHTTP 進階 JSON' 'Xray XHTTP extra，貼上 JSON 物件並檢查格式' $true
 Mark AddServerWindow 'txtFinalmask' editor 'Finalmask · Xray' 'VLESS、VMess、Trojan 的 Xray 自訂 JSON'
-Mark AddServerWindow 'cmbProviderXdrive cmbServiceXdrive txtRemoteFolderXdrive txtSecretsXdrive txtEndpointXdrive txtBucketXdrive txtRegionXdrive togPathStyleXdrive txtExtraXdrive' editor 'Xdrive 服務' 'Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON'
+Mark AddServerWindow 'cmbProviderXdrive' editor 'drive_provider' '六個原版供應商預設，依端點辨認並保留自訂區域，支援 Alt+P' $true
+Mark AddServerWindow 'txtRemoteFolderXdrive txtSecretsXdrive txtEndpointXdrive txtBucketXdrive txtRegionXdrive togPathStyleXdrive' editor 'Xdrive 服務' 'Xray VLESS Encryption + Mux，支援資料夾、密鑰及 S3 端點、儲存桶、區域與路徑選項' $true
+Mark AddServerWindow 'txtExtraXdrive' editor 'Xdrive 進階 JSON' '六項整數參數接受數值或數字字串，對未知欄位或負值會拒絕儲存'
 Mark AddServerWindow 'txtAlterId' editor 'Alter ID' 'VMess 連結與雙核心 Alter ID'
 Mark AddServerWindow 'txtHttpHeadersJson' editor 'HTTP 自訂標頭' 'JSON 字串與字串陣列，Xray 合併為逗號分隔字串'
 Mark AddServerWindow 'txtEchConfigList txtVerifyPeerCertByName txtCertSha256Pinning txtCert' editor '驗證憑證名稱' 'Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先'

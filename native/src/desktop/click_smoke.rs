@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 124] = [
+const STEPS: [&str; 140] = [
     "row-zero",
     "layout",
     "nodes",
@@ -128,6 +128,22 @@ const STEPS: [&str; 124] = [
     "nodes",
     "menu-options",
     "dav",
+    "tab",
+    "tab",
+    "tab",
+    "q",
+    "shift-tab",
+    "escape",
+    "menu-help",
+    "updates",
+    "menu-help",
+    "theme",
+    "theme-mode",
+    "theme-dark",
+    "theme-color",
+    "theme-color",
+    "theme-reset",
+    "nodes",
 ];
 
 thread_local! {
@@ -201,6 +217,8 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 | "ctrl-d"
                 | "escape"
                 | "ctrl-j"
+                | "tab"
+                | "shift-tab"
                 | "f8"
                 | "ctrl-tab"
                 | "ctrl-f"
@@ -291,7 +309,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     16 | 40 => "menu-feeds",
                     21 | 88 | 91 | 95 | 107 | 122 => "menu-options",
                     96 => "clear-usage",
-                    33 => "menu-help",
+                    33 | 130 | 132 => "menu-help",
                     _ => "",
                 },
                 "popup after {id}"
@@ -315,7 +333,9 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     34 => "help",
                     108..=110 => "templates",
                     111..=120 => "network",
-                    123 => "dav",
+                    123..=128 => "dav",
+                    131..=132 => "updates",
+                    133..=138 => "theme",
                     _ => "nodes",
                 },
                 "page after {id} step {step}"
@@ -373,6 +393,29 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             }
             if step >= 108 {
                 assert_eq!(s.templates.core, usize::from(step == 109));
+            }
+            if step >= 124 {
+                assert_eq!(
+                    s.dav.focused_field(),
+                    match step {
+                        124 => Some(0),
+                        125 | 128 => Some(1),
+                        126 | 127 => Some(2),
+                        _ => None,
+                    }
+                );
+            }
+            if step >= 134 {
+                let (mode, field) = s.theme.selection();
+                assert_eq!(
+                    field,
+                    match step {
+                        134 => Some("theme-mode"),
+                        136 => Some("theme-color"),
+                        _ => None,
+                    }
+                );
+                assert_eq!(mode, usize::from(matches!(step, 135..=137)));
             }
             assert!(s.keys.is_none());
             assert!(s.session.is_none() && s.active.is_none());

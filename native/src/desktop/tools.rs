@@ -544,6 +544,7 @@ impl Panel {
                 self.tools.hot = Some(self.tools.saved.clone());
             }
             "hotcancel" => {
+                self.status = "已取消熱鍵編輯".into();
                 self.tools.recording = None;
                 self.tools.hot = None;
             }

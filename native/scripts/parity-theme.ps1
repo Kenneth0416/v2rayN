@@ -1,1 +1,2 @@
-Mark ThemeSettingView 'cmbCurrentTheme cmbSwatches cmbCurrentFontSize cmbCurrentLanguage' theme 'fn cycle' '主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色'
+Mark ThemeSettingView 'cmbCurrentTheme cmbSwatches cmbCurrentFontSize' theme 'fn set' '下拉選取跟隨系統、深色或淺色，19 種 Material 色系及 5 種舊版顏色，字號 8 到 20，支援匯入及保存' $true
+Mark ThemeSettingView 'cmbCurrentLanguage' theme 'LANGS' '原版 10 種語言選單與保存，導覽及常用操作翻譯，部分面板仍為繁體中文'

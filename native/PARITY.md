@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 41 | 3 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 83 | 60 | 0 | 143 |
-| 設定與操作 | 181 | 201 | 0 | 382 |
+| 選單 | 84 | 59 | 0 | 143 |
+| 設定與操作 | 209 | 173 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -192,7 +192,7 @@
 | [menuRegionalPresetsDefault](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L229) | 預設區域 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuRegionalPresetsRussia](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L233) | 俄羅斯 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuRegionalPresetsIran](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L237) | 伊朗 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
-| [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 部分 | [view](src/desktop/view.rs) · 說明 → 備份與還原，WebDAV 工作區不含完整原版設定 |
+| [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 已接上 | [view](src/desktop/view.rs) · 設定 → 備份與還原，本機與 WebDAV 同頁，格式限制見各操作 |
 | [menuOpenTheFileLocation](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L246) | 打開儲存所在的位置 | 已接上 | [actions](src/desktop/actions.rs) · 開啟程式目錄 |
 | [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 已接上 | [view](src/desktop/view.rs) · 說明選單含更新、快捷鍵與外觀 |
 | [menuCheckUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L267) | 檢查更新 | 部分 | [updates](src/desktop/updates.rs) · 讀取鎖定清單，查詢原版及核心發行記錄，開啟 GitHub |
@@ -408,27 +408,27 @@
 | [txtWarpAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1117) | WarpAddress | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
 | [cmbNetwork](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1159) | Network | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · 傳輸選單以原版順序列出 raw、XHTTP、KCP、gRPC、WS、HTTPUpgrade、Xdrive，Xdrive 限 VLESS |
 | [cmbHeaderTypeRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1192) | RawHeaderType | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · RAW 與 KCP 標頭選單，保留文字輸入，傳輸支援依核心而異 |
-| [txtRequestHostRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1220) | Host | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
-| [txtPathRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1234) | Path | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
+| [txtRequestHostRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1220) | Host | 已接上 | [editor](src/desktop/editor.rs) · Xray RAW HTTP 支援多個 Host 及路徑、預設 GET 與常用標頭 |
+| [txtPathRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1234) | Path | 已接上 | [editor](src/desktop/editor.rs) · Xray RAW HTTP 支援多個 Host 及路徑、預設 GET 與常用標頭 |
 | [cmbHeaderTypeXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1262) | XhttpMode | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · gRPC 與 XHTTP 模式選單，保留文字輸入，傳輸支援依核心而異 |
-| [txtRequestHostXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1276) | Host | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
-| [txtPathXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1290) | Path | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
-| [txtExtraXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1305) | 原始 JSON，格式： { XHTTPObject } | 部分 | [editor](src/desktop/editor.rs) · Xray XHTTP extra，本機 JSON 設定 |
-| [cmbProviderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1343) | XdriveProvider | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [txtRequestHostXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1276) | Host | 已接上 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑，支援空白清理與 auto 預設 |
+| [txtPathXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1290) | Path | 已接上 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑，支援空白清理與 auto 預設 |
+| [txtExtraXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1305) | 原始 JSON，格式： { XHTTPObject } | 已接上 | [editor](src/desktop/editor.rs) · Xray XHTTP extra，貼上 JSON 物件並檢查格式 |
+| [cmbProviderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1343) | XdriveProvider | 已接上 | [editor](src/desktop/editor.rs) · 六個原版供應商預設，依端點辨認並保留自訂區域，支援 Alt+P |
 | [cmbServiceXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1357) | XdriveService | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · 依原版順序選擇三種 Xdrive 服務 |
-| [txtRemoteFolderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1371) | XdriveRemoteFolder | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
-| [txtSecretsXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1385) | XdriveSecrets | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
-| [txtEndpointXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1399) | XdriveS3Endpoint | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
-| [txtBucketXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1413) | XdriveS3Bucket | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
-| [txtRegionXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1427) | XdriveS3Region | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
-| [togPathStyleXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1441) | XdriveS3PathStyle | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
-| [txtExtraXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1455) | 原始 JSON，格式： { XdriveObject } | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [txtRemoteFolderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1371) | XdriveRemoteFolder | 已接上 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，支援資料夾、密鑰及 S3 端點、儲存桶、區域與路徑選項 |
+| [txtSecretsXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1385) | XdriveSecrets | 已接上 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，支援資料夾、密鑰及 S3 端點、儲存桶、區域與路徑選項 |
+| [txtEndpointXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1399) | XdriveS3Endpoint | 已接上 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，支援資料夾、密鑰及 S3 端點、儲存桶、區域與路徑選項 |
+| [txtBucketXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1413) | XdriveS3Bucket | 已接上 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，支援資料夾、密鑰及 S3 端點、儲存桶、區域與路徑選項 |
+| [txtRegionXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1427) | XdriveS3Region | 已接上 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，支援資料夾、密鑰及 S3 端點、儲存桶、區域與路徑選項 |
+| [togPathStyleXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1441) | XdriveS3PathStyle | 已接上 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，支援資料夾、密鑰及 S3 端點、儲存桶、區域與路徑選項 |
+| [txtExtraXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1455) | 原始 JSON，格式： { XdriveObject } | 部分 | [editor](src/desktop/editor.rs) · 六項整數參數接受數值或數字字串，對未知欄位或負值會拒絕儲存 |
 | [cmbHeaderTypeKcp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1487) | KcpHeaderType | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · RAW 與 KCP 標頭選單，保留文字輸入，傳輸支援依核心而異 |
-| [txtKcpMtu](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1502) | KcpMtu | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
-| [txtKcpSeed](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1517) | KcpSeed | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
+| [txtKcpMtu](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1502) | KcpMtu | 已接上 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭，空 seed 使用無設定的 mkcp-legacy |
+| [txtKcpSeed](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1517) | KcpSeed | 已接上 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭，空 seed 使用無設定的 mkcp-legacy |
 | [cmbHeaderTypeGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1544) | GrpcMode | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · gRPC 與 XHTTP 模式選單，保留文字輸入，傳輸支援依核心而異 |
-| [txtRequestHostGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1558) | GrpcAuthority | 部分 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray |
-| [txtPathGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1572) | GrpcServiceName | 部分 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray |
+| [txtRequestHostGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1558) | GrpcAuthority | 已接上 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray，使用原版預設逾時 |
+| [txtPathGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1572) | GrpcServiceName | 已接上 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray，使用原版預設逾時 |
 | [txtRequestHostWs](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1597) | Host | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtPathWs](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1611) | Path | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtRequestHostHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1636) | Host | 已接上 | [editor](src/desktop/editor.rs) · 雙核心 HTTPUpgrade 設定 |
@@ -456,22 +456,22 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [txtMsg](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L26) | OperationMsg | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
-| [txtWebDavUrl](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L149) | SelectedSource.Url | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
-| [txtWebDavUserName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L166) | SelectedSource.UserName | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
-| [txtWebDavPassword](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L182) | SelectedSource.Password | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
-| [txtWebDavDirName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L198) | SelectedSource.DirName | 部分 | [dav](src/desktop/dav.rs) · 既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送 |
+| [txtMsg](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L26) | OperationMsg | 已接上 | [dav](src/desktop/dav.rs) · Tab 與 Shift+Tab 切換、鍵盤編輯、遮罩密碼、顯示結果。可手動加密保存與載入，透過 stdin 傳送認證 |
+| [txtWebDavUrl](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L149) | SelectedSource.Url | 已接上 | [dav](src/desktop/dav.rs) · Tab 與 Shift+Tab 切換、鍵盤編輯、遮罩密碼、顯示結果。可手動加密保存與載入，透過 stdin 傳送認證 |
+| [txtWebDavUserName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L166) | SelectedSource.UserName | 已接上 | [dav](src/desktop/dav.rs) · Tab 與 Shift+Tab 切換、鍵盤編輯、遮罩密碼、顯示結果。可手動加密保存與載入，透過 stdin 傳送認證 |
+| [txtWebDavPassword](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L182) | SelectedSource.Password | 已接上 | [dav](src/desktop/dav.rs) · Tab 與 Shift+Tab 切換、鍵盤編輯、遮罩密碼、顯示結果。可手動加密保存與載入，透過 stdin 傳送認證 |
+| [txtWebDavDirName](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L198) | SelectedSource.DirName | 已接上 | [dav](src/desktop/dav.rs) · Tab 與 Shift+Tab 切換、鍵盤編輯、遮罩密碼、顯示結果。可手動加密保存與載入，透過 stdin 傳送認證 |
 
 ### [CheckUpdateView.xaml](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml)
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [togEnableUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L32) | EnableUpdateViaProxy | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
-| [btnCheckOnly](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L37) | 僅檢查 | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
-| [btnCheckUpdate](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L44) | 檢查並更新 | 部分 | [更新腳本](scripts/update-core.ps1) · 限兩個核心 |
-| [lstCheckUpdates](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L54) | CheckUpdateModels | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L80) | ToggleButton | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
-| [IsCheckPreRelease](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L92) | ToggleButton | 部分 | [updates](src/desktop/updates.rs) · 最近 10 個發行版本，直接或透過 SOCKS 查詢；本頁每小時更新 |
+| [togEnableUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L32) | EnableUpdateViaProxy | 已接上 | [updates](src/desktop/updates.rs) · 透過執行中的本機 SOCKS 查詢，代理未啟動會拒絕而不改用直連 |
+| [btnCheckOnly](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L37) | 僅檢查 | 部分 | [updates](src/desktop/updates.rs) · 勾選後檢查最近十個發行版本，顯示鎖定版本及檔案存在狀態，無法辨識任意替換的執行檔版本 |
+| [btnCheckUpdate](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L44) | 檢查並更新 | 部分 | [updates](src/desktop/updates.rs) · 僅提供發行版本預覽和手動核對入口，不下載或安裝 |
+| [lstCheckUpdates](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L54) | CheckUpdateModels | 已接上 | [updates](src/desktop/updates.rs) · 依原版列出 v2rayN、Xray、mihomo、sing_box 及 GeoFiles，逐項勾選、全選與保存 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L80) | ToggleButton | 已接上 | [updates](src/desktop/updates.rs) · 依原版列出 v2rayN、Xray、mihomo、sing_box 及 GeoFiles，逐項勾選、全選與保存 |
+| [IsCheckPreRelease](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml#L92) | ToggleButton | 已接上 | [updates](src/desktop/updates.rs) · 分別保存原版與 Xray 預發行版偏好，並套用至各自的查詢 |
 
 ### [ClashConnectionsView.xaml](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml)
 
@@ -812,7 +812,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbCurrentTheme](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L35) | CurrentTheme | 部分 | [theme](src/desktop/theme.rs) · 主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色 |
-| [cmbSwatches](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L49) | SelectedSwatch | 部分 | [theme](src/desktop/theme.rs) · 主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色 |
-| [cmbCurrentFontSize](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L64) | CurrentFontSize | 部分 | [theme](src/desktop/theme.rs) · 主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色 |
-| [cmbCurrentLanguage](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L78) | CurrentLanguage | 部分 | [theme](src/desktop/theme.rs) · 主視窗淺深色、跟隨系統、五種強調色及字級；語言只適用於主要導覽，進階面板保留淺色 |
+| [cmbCurrentTheme](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L35) | CurrentTheme | 已接上 | [theme](src/desktop/theme.rs) · 下拉選取跟隨系統、深色或淺色，19 種 Material 色系及 5 種舊版顏色，字號 8 到 20，支援匯入及保存 |
+| [cmbSwatches](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L49) | SelectedSwatch | 已接上 | [theme](src/desktop/theme.rs) · 下拉選取跟隨系統、深色或淺色，19 種 Material 色系及 5 種舊版顏色，字號 8 到 20，支援匯入及保存 |
+| [cmbCurrentFontSize](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L64) | CurrentFontSize | 已接上 | [theme](src/desktop/theme.rs) · 下拉選取跟隨系統、深色或淺色，19 種 Material 色系及 5 種舊版顏色，字號 8 到 20，支援匯入及保存 |
+| [cmbCurrentLanguage](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml#L78) | CurrentLanguage | 部分 | [theme](src/desktop/theme.rs) · 原版 10 種語言選單與保存，導覽及常用操作翻譯，部分面板仍為繁體中文 |

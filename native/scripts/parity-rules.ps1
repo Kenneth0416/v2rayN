@@ -38,5 +38,5 @@ Mark RoutingRuleDetailsWindow 'cmbRuleType' rules 'rule-kind' '保留空值、�
 Mark RoutingRuleSettingWindow 'txtCustomIcon btnBrowseCustomIcon' rules 'sets-icon' '輸入路徑或瀏覽 PNG 及 ICO，保存路徑與縮圖並在清單顯示' $true
 Mark RoutingRuleDetailsWindow 'btnSelectProfile' rules 'choose-node' '可按名稱、訂閱群組與協定分頁搜尋，僅支援唯一名稱及非群組節點'
 Mark BackupAndRestoreView 'menuWebDavCheck menuRemoteBackup menuRemoteRestore' dav 'fn transfer' 'HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認'
-Mark BackupAndRestoreView 'txtMsg txtWebDavUrl txtWebDavUserName txtWebDavPassword txtWebDavDirName' dav 'fn render' '既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送'
+Mark BackupAndRestoreView 'txtMsg txtWebDavUrl txtWebDavUserName txtWebDavPassword txtWebDavDirName' dav 'fn render' 'Tab 與 Shift+Tab 切換、鍵盤編輯、遮罩密碼、顯示結果。可手動加密保存與載入，透過 stdin 傳送認證' $true
 Mark MainWindow 'menuRegionalPresets menuRegionalPresetsDefault menuRegionalPresetsRussia menuRegionalPresetsIran' rules 'area-open' '上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集'

@@ -1,5 +1,6 @@
 //! Optional WebDAV copy of the DPAPI workspace. Credentials are never included
-//! in command arguments, filenames, the vault, or operation messages.
+//! in command arguments, filenames, backups or operation messages.
+//! Only explicit local saves write a separate CurrentUser DPAPI credential file.
 use super::{Engine, Panel, Profile, workspace};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use gpui::{Context, KeyDownEvent, div, prelude::*, rgb};
@@ -9,6 +10,7 @@ use std::{
     process::{Command, Stdio},
 };
 
+mod credentials;
 mod local;
 type Result<T> = std::result::Result<T, &'static str>;
 type Snapshot = (Vec<Profile>, u8, Engine);
@@ -40,6 +42,8 @@ impl Method {
 pub(super) struct Dav {
     fields: [String; 4],
     active: Option<usize>,
+    cursor: usize,
+    select_all: bool,
     message: String,
     busy: bool,
     local: Option<local::Pending>,
@@ -252,6 +256,19 @@ fn run(p: &mut Panel, key: &str, cx: &mut Context<Panel>) -> Result<()> {
     }
     p.dav.active = None;
     match key {
+        "dav-load" => {
+            p.dav.fields = credentials::load()?;
+            p.dav.message = "已讀取本機加密設定，尚未連線".into();
+        }
+        "dav-save" => {
+            credentials::save(&p.dav.fields)?;
+            p.dav.message = "已加密保存 WebDAV 設定，不包含在工作區備份".into();
+        }
+        "dav-forget" => {
+            credentials::forget()?;
+            p.dav.fields = Default::default();
+            p.dav.message = "已移除本機 WebDAV 設定".into();
+        }
         "local-save" | "local-open" | "local-apply" => return local::action(p, key, cx),
         "check" | "backup" | "restore" => {
             let method = match key {
@@ -322,43 +339,135 @@ pub(super) fn key(p: &mut Panel, event: &KeyDownEvent, cx: &mut Context<Panel>) 
         return;
     }
     if k.key == "tab" {
-        d.active = Some(d.active.map_or(0, |i| (i + 1) % 4));
-        cx.notify();
-        return;
-    }
-    let Some(i) = d.active else { return };
-    let text = &mut d.fields[i];
-    match k.key.as_str() {
-        "backspace" => {
-            text.pop();
-        }
-        "delete" => text.clear(),
-        "enter" => d.active = None,
-        "v" if k.modifiers.control => {
-            if let Some(s) = cx
-                .read_from_clipboard()
-                .and_then(|c| c.text())
-                .filter(|v| v.len() <= 4096)
-            {
-                *text = s;
+        let back = k.modifiers.shift;
+        let index = d.active.map_or(if back { 3 } else { 0 }, |i| {
+            (i + if back { 3 } else { 1 }) % 4
+        });
+        d.focus(index);
+    } else if let Some(i) = d.active {
+        match k.key.as_str() {
+            "enter" => d.active = None,
+            "v" if k.modifiers.control => {
+                if let Some(value) = cx.read_from_clipboard().and_then(|item| item.text()) {
+                    d.edit(i, "input", value.as_str());
+                }
             }
-        }
-        _ if !k.modifiers.control && !k.modifiers.alt => {
-            if let Some(value) = &k.key_char
-                && text.len() + value.len() <= 4096
-            {
-                text.push_str(value)
+            "a" if k.modifiers.control => d.select_all = true,
+            key if !k.modifiers.control && !k.modifiers.alt => {
+                let typed = k
+                    .key_char
+                    .as_deref()
+                    .unwrap_or(if key.len() == 1 { key } else { "" });
+                d.edit(i, key, typed);
             }
+            _ => return,
         }
-        _ => return,
     }
     cx.notify();
+}
+impl Dav {
+    pub(super) fn focused_field(&self) -> Option<usize> {
+        self.active
+    }
+    fn focus(&mut self, i: usize) {
+        self.active = Some(i);
+        self.cursor = self.fields[i].len();
+        self.select_all = !self.fields[i].is_empty();
+    }
+    fn edit(&mut self, i: usize, key: &str, typed: &str) {
+        let value = &mut self.fields[i];
+        let idx = self.cursor;
+        let prev = value[..idx]
+            .char_indices()
+            .next_back()
+            .map_or(0, |(i, _)| i);
+        let next = idx + value[idx..].chars().next().map_or(0, char::len_utf8);
+        match key {
+            "home" => self.cursor = 0,
+            "end" => self.cursor = value.len(),
+            "left" => self.cursor = if self.select_all { 0 } else { prev },
+            "right" => self.cursor = if self.select_all { value.len() } else { next },
+            "delete" | "backspace" if self.select_all => {
+                value.clear();
+                self.cursor = 0;
+            }
+            "backspace" => {
+                value.replace_range(prev..idx, "");
+                self.cursor = prev;
+            }
+            "delete" => value.replace_range(idx..next, ""),
+            _ => {
+                let typed = if key == "space" { " " } else { typed };
+                if typed.is_empty() {
+                    return;
+                }
+                let len = if self.select_all { 0 } else { value.len() };
+                if len + typed.len() > 4096 || typed.chars().any(char::is_control) {
+                    self.message = "輸入不可含控制字元或超過 4096 位元組".into();
+                    return;
+                }
+                if self.select_all {
+                    value.clear();
+                    self.cursor = 0;
+                }
+                value.insert_str(self.cursor, typed);
+                self.cursor += typed.len();
+            }
+        }
+        self.select_all = false;
+    }
+    fn display(&self, i: usize) -> String {
+        let mask = |s: &str| {
+            if i == 2 {
+                "•".repeat(s.chars().count().min(32))
+            } else {
+                s.to_owned()
+            }
+        };
+        let v = &self.fields[i];
+        if self.active != Some(i) {
+            return mask(v);
+        }
+        if self.select_all {
+            return format!("[{}]", mask(v));
+        }
+        let (before, after) = v.split_at(self.cursor);
+        let first = before
+            .char_indices()
+            .rev()
+            .nth(49)
+            .map_or(0, |(idx, _)| idx);
+        format!(
+            "{}{}│{}",
+            if first > 0 { "…" } else { "" },
+            mask(&before[first..]),
+            mask(after)
+        )
+    }
+}
+#[test]
+fn edit_credentials_unicode_and_mask() {
+    let mut d = Dav::default();
+    d.focus(1);
+    d.edit(1, "input", "甲丙");
+    d.edit(1, "left", "");
+    d.edit(1, "input", "乙");
+    assert_eq!(d.fields[1], "甲乙丙");
+    d.edit(1, "backspace", "");
+    assert_eq!(d.fields[1], "甲丙");
+    d.focus(2);
+    d.edit(2, "input", "private");
+    assert!(!d.display(2).contains("private"));
+    d.focus(2);
+    d.edit(2, "input", "test");
+    assert_eq!(d.fields[2], "test");
 }
 pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static {
     let d = &p.dav;
     let button = |k: &'static str, label: &'static str, primary: bool| {
         div()
             .id(k)
+            .flex_none()
             .rounded_md()
             .px_3()
             .py_2()
@@ -371,6 +480,9 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
     };
     let row = || div().flex().gap_2().items_center();
     let page = div()
+        .id("dav-content")
+        .overflow_y_scroll()
+        .min_h_0()
         .p_3()
         .size_full()
         .flex()
@@ -378,13 +490,15 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         .gap_2()
         .rounded_lg()
         .bg(rgb(0xffffff))
-        .child(
-            div()
-                .rounded_md()
-                .bg(rgb(0xeaf3ff))
-                .p_2()
-                .child(d.message.clone()),
-        );
+        .when(!d.message.is_empty(), |page| {
+            page.child(
+                div()
+                    .rounded_md()
+                    .bg(rgb(0xeaf3ff))
+                    .p_2()
+                    .child(d.message.clone()),
+            )
+        });
     if d.local.is_some() {
         return page
             .child("請使用相同 Windows 帳號及 DPAPI 金鑰。還原不會覆寫既有資料。")
@@ -447,16 +561,10 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         .enumerate()
         .map(|(i, label)| {
             let active = d.active == Some(i);
-            let mut value = if i == 2 && !d.fields[i].is_empty() {
-                "••••••••".into()
-            } else {
-                d.fields[i].clone()
-            };
-            if active {
-                value.push('│')
-            }
+            let value = d.display(i);
             row()
                 .id(i)
+                .flex_none()
                 .p_2()
                 .rounded_md()
                 .cursor_pointer()
@@ -464,12 +572,18 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                 .child(div().w(gpui::px(190.)).child(label))
                 .child(div().flex_1().truncate().child(value))
                 .on_click(cx.listener(move |p, _, _, cx| {
-                    p.dav.active = Some(i);
+                    p.dav.focus(i);
                     cx.notify()
                 }))
         }),
     )
-    .child("Tab 切換，Ctrl+V 取代欄位，Delete 清空。送出後密碼欄位會清空。")
+    .child("Tab 切換，Ctrl+A 全選，Ctrl+V 貼上。送出後清空畫面上的密碼。")
+    .child(
+        row()
+            .child(button("dav-save", "加密儲存帳密", false))
+            .child(button("dav-load", "讀取已存設定", false))
+            .child(button("dav-forget", "忘記帳密", false)),
+    )
     .child(
         row()
             .child(button("check", "檢查連線", false))

@@ -15,6 +15,7 @@ const FILES: &[&str] = &[
     "routes.json",
     "active-route.json",
     "appearance.json",
+    "updates.json",
     "messages.json",
     "clash-ui.json",
     "split.json",

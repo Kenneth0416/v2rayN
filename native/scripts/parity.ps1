@@ -31,7 +31,7 @@ Mark MainWindow 'menuServers' view 'server-actions' '設定檔列出匯入、群
 Mark MainWindow 'menuSetting' view 'menu-options' '頂欄選單含參數、路由、DNS、範本、熱鍵、管理、區域及備份入口' $true
 Mark MainWindow 'menuSubscription menuSubSetting' view 'menu-feeds' '頂欄訂閱分組選單提供管理、更新及工作流程' $true
 Mark MainWindow 'menuDNSSetting menuOptionSetting' view 'dns-page' '設定選單直接開啟 DNS 或參數設定，細項另列' $true
-Mark MainWindow 'menuBackupAndRestore' view '"dav"' '說明 → 備份與還原，WebDAV 工作區不含完整原版設定'
+Mark MainWindow 'menuBackupAndRestore' view '"dav"' '設定 → 備份與還原，本機與 WebDAV 同頁，格式限制見各操作' $true
 Mark MainWindow 'menuReload' actions '"reload"' '重新啟動核心' $true
 Mark MainWindow 'menuHelp' view 'menu-help' '說明選單含更新、快捷鍵與外觀' $true
 $map['MainWindow/menuCheckUpdate']=@('部分','[更新腳本](scripts/update-core.ps1) · 可檢查核心版本，未接入 GUI')
