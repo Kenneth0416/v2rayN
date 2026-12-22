@@ -1251,6 +1251,9 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                         }),
                 )
                 .child(body)
+                .when_some(panel.edit_notice(panel.editing), |v, message| {
+                    v.child(div().text_xs().text_color(rgb(0x835313)).child(message))
+                })
                 .child(
                     div()
                         .flex()

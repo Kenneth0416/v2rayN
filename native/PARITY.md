@@ -13,7 +13,7 @@
 | 快捷鍵 | 43 | 1 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 86 | 57 | 0 | 143 |
-| 設定與操作 | 210 | 172 | 0 | 382 |
+| 設定與操作 | 211 | 171 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -58,7 +58,7 @@
 |---|---|---|---|
 | [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L227) | LstProfiles_PreviewKeyDown · menuSelectAll_Click(null, null) | 已接上 | [actions](src/desktop/actions.rs) · 全選 |
 | [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L231) | LstProfiles_PreviewKeyDown · Export2ShareUrlAsync(false) | 已接上 | [actions](src/desktop/actions.rs) · 依清單順序複製可分享的選取項，略過無法轉換者，使用 Windows 換行 |
-| [ctrl-d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L235) | LstProfiles_PreviewKeyDown · EditServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 可編輯執行中的非活動節點，不打斷連線。活動節點需先停止再編輯 |
+| [ctrl-d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L235) | LstProfiles_PreviewKeyDown · EditServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 可編輯活動節點，保留目前連線並提示下次啟動時套用，未自動重載 |
 | [ctrl-f (Key.F)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L239) | LstProfiles_PreviewKeyDown · ShareServerAsync() | 已接上 | [actions](src/desktop/actions.rs) · 顯示選中節點的 QR 碼及唯讀分享內容，無法產生分享連結時顯示原因，Esc 關閉 |
 | [ctrl-o (Key.O)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L243) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Tcping) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
 | [ctrl-r (Key.R)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L247) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Realping) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
@@ -221,7 +221,7 @@
 |---|---|---|---|
 | [menuMixedTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L91) | 一鍵延遲與速度測試 (Ctrl+E) | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
 | [menuSetDefaultServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L124) | 設為活動 · Enter | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
-| [menuEditServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L129) | 編輯 · Ctrl+D | 部分 | [actions](src/desktop/actions.rs) · 可編輯執行中的非活動節點，不打斷連線。活動節點需先停止再編輯 |
+| [menuEditServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L129) | 編輯 · Ctrl+D | 部分 | [actions](src/desktop/actions.rs) · 可編輯活動節點，保留目前連線並提示下次啟動時套用，未自動重載 |
 | [menuCopyServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L134) | 複製所選 | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuRemoveServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L138) | 移除所選 (多選) · Back | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuRemoveDuplicateServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L143) | 移除重複 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
@@ -626,7 +626,7 @@
 | [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
 | [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 已接上 | [options](src/desktop/options.rs) · 硬體加速或 Windows WARP，重啟後生效 |
 | [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 部分 | [options](src/desktop/options.rs) · sing-box 支援 system、chrome、mozilla 憑證來源 |
-| [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 部分 | [options](src/desktop/options.rs) · 提供 Windows 字型清單，非全部系統字型 |
+| [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 已接上 | [options/fonts](src/desktop/options/fonts.rs) · 列出系統字型，依名稱匯入及保存，缺少字型時回退 |
 | [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每個來源自訂 HTTPS 服務，支援 url={0} 範本，僅傳送主訂閱 |
 | [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
 | [txtautoUpdateInterval](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L871) | AutoUpdateInterval | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
@@ -773,7 +773,7 @@
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入或貼上 HTTPS 網址，編輯時遮罩，平時只顯示主機 |
 | [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 逗號及空白分隔的附加 HTTPS 網址，上限八項 |
 | [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
-| [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 原版分鐘數與零值停用，使用者啟動本次排程後生效 |
+| [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 原版分鐘數與零值停用，手動開啟單來源排程後按上次更新時間計算，成功後保存時間 |
 | [txtFilter](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L214) | 普通分組此處請留空 | 已接上 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 標頭遮罩、Shift+Enter 換行及名稱正則輸入，儲存時驗證 |
 | [cmbConvertTarget](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L231) | 不需要轉換時請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 可指定信任的轉換服務，預解析限系統 DNS |
 | [txtUserAgent](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L246) | 普通分組此處請留空 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |

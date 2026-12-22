@@ -107,8 +107,9 @@ fn main_import(key: &str, typing: bool, held: bool) -> Option<&'static str> {
         _ => None,
     }
 }
-fn active_edit(running: bool, active: Option<usize>, edit: Option<usize>) -> bool {
-    running && edit.is_some() && edit == active
+fn active_edit(running: bool, active: Option<usize>, edit: Option<usize>) -> Option<&'static str> {
+    (running && edit.is_some() && edit == active)
+        .then_some("目前連線沿用原設定，變更將於下次啟動此節點時生效。")
 }
 fn clipboard_payload(raw: Option<String>) -> Option<String> {
     raw.filter(|s| !s.trim().is_empty())
@@ -302,7 +303,13 @@ impl Panel {
         self.results.clear();
         self.marked.clear();
     }
+    pub(super) fn edit_notice(&self, index: Option<usize>) -> Option<&'static str> {
+        active_edit(self.session.is_some(), self.active, index)
+    }
     pub(super) fn finish_edit(&mut self, mut p: Profile) {
+        // The running core owns its launch configuration. Keep the active slot,
+        // session and system proxy intact until an explicit restart.
+        let notice = self.edit_notice(self.editing);
         self.custom = None;
         self.editor = None;
         self.reset_metrics();
@@ -330,6 +337,10 @@ impl Panel {
         } else {
             self.status = "已更新節點，當前篩選未顯示此項".into();
         }
+        if let Some(message) = notice {
+            self.status.push('。');
+            self.status.push_str(message);
+        }
         if self.layout == 2 {
             self.tab = 3
         }
@@ -353,11 +364,6 @@ impl Panel {
         }
         let ids = self.indices();
         let i = self.selected;
-        if act == "edit" && active_edit(self.session.is_some(), self.active, i) {
-            self.status = "活動節點仍在執行，請先停止再編輯".into();
-            cx.notify();
-            return;
-        }
         if self.session.is_some()
             && matches!(
                 act,
@@ -1035,9 +1041,14 @@ fn main_window_import_focus() {
     );
 }
 #[test]
-fn edit_preserves_the_running_profile() {
-    assert!(active_edit(true, Some(3), Some(3)));
-    assert!(!active_edit(true, Some(3), Some(2)));
-    assert!(!active_edit(false, Some(3), Some(3)));
-    assert!(!active_edit(true, None, None));
+fn edit_notice_only_defers_changes_to_a_running_profile() {
+    assert_eq!(lookup("d", true), Some("edit"));
+    assert!(
+        active_edit(true, Some(3), Some(3))
+            .unwrap()
+            .contains("下次啟動")
+    );
+    assert_eq!(active_edit(true, Some(3), Some(2)), None);
+    assert_eq!(active_edit(false, Some(3), Some(3)), None);
+    assert_eq!(active_edit(true, None, None), None);
 }

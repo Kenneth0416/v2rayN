@@ -1,4 +1,5 @@
 use super::*;
+const FONT_PAGE: usize = 12;
 
 pub(super) struct Menu {
     pub(super) id: &'static str,
@@ -54,7 +55,14 @@ impl Menu {
             "ipv6-address" => (d.v6, strings(V6)),
             "fp" => (d.fp, strings(FP)),
             "layout" => (d.layout as usize, strings(LAYOUTS)),
-            "font" => (d.font, strings(FONTS)),
+            "font" => {
+                let names = fonts::families();
+                let selected = fonts::resolved(d, names);
+                (
+                    names.iter().position(|name| name == selected)?,
+                    names.to_vec(),
+                )
+            }
             "geo-source" => (d.sources.geo, strings(sources::GEO)),
             "srs-source" => (d.sources.srs, strings(sources::SRS)),
             "rules-source" => (d.sources.rules, strings(sources::TEMPLATE)),
@@ -127,7 +135,7 @@ impl Menu {
             "ipv6-address" => d.v6 = i,
             "fp" => d.fp = i,
             "layout" => d.layout = i as u8,
-            "font" => d.font = i,
+            "font" => fonts::choose(d, &self.labels[i]),
             "geo-source" => d.sources.geo = i,
             "srs-source" => d.sources.srs = i,
             "rules-source" => d.sources.rules = i,
@@ -150,6 +158,9 @@ impl Menu {
         }
     }
     pub(super) fn render(&self, cx: &Context<Panel>) -> impl IntoElement + 'static {
+        let paged = self.id == "font" && self.labels.len() > FONT_PAGE;
+        let size = if paged { FONT_PAGE } else { self.labels.len() };
+        let page = self.cursor / size;
         div()
             .flex()
             .flex_wrap()
@@ -157,26 +168,59 @@ impl Menu {
             .p_2()
             .rounded_md()
             .bg(rgb(0xf3f7fd))
-            .children(self.labels.iter().enumerate().map(|(i, label)| {
-                let active = i == self.cursor;
-                div()
-                    .id(("choice", i))
-                    .min_w(px(40.))
-                    .rounded_md()
-                    .cursor_pointer()
-                    .p_2()
-                    .text_sm()
-                    .text_color(rgb(if active { 0xffffff } else { 0x153c72 }))
-                    .bg(rgb(if active { 0x1464ea } else { 0xffffff }))
-                    .hover(|v| v.bg(rgb(0xb0d2ff)).text_color(rgb(0x153c72)))
-                    .child(label.clone())
-                    .on_click(cx.listener(move |p, _, _, cx| {
-                        if let Some(menu) = p.options.dropdown.take() {
-                            menu.apply(&mut p.options, i);
-                        }
-                        cx.notify();
-                    }))
-            }))
+            .when(paged, |v| {
+                v.child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .gap_2()
+                        .child(format!(
+                            "{} / {}",
+                            page + 1,
+                            self.labels.len().div_ceil(size)
+                        ))
+                        .children([("pageup", "上一頁"), ("pagedown", "下一頁")].map(
+                            |(key_name, label)| {
+                                div()
+                                    .id(key_name)
+                                    .cursor_pointer()
+                                    .text_sm()
+                                    .child(label)
+                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                        key(&mut p.options, key_name);
+                                        cx.notify()
+                                    }))
+                            },
+                        )),
+                )
+            })
+            .children(
+                self.labels
+                    .iter()
+                    .enumerate()
+                    .skip(page * size)
+                    .take(size)
+                    .map(|(i, label)| {
+                        let active = i == self.cursor;
+                        div()
+                            .id(("choice", i))
+                            .min_w(px(40.))
+                            .rounded_md()
+                            .cursor_pointer()
+                            .p_2()
+                            .text_sm()
+                            .text_color(rgb(if active { 0xffffff } else { 0x153c72 }))
+                            .bg(rgb(if active { 0x1464ea } else { 0xffffff }))
+                            .hover(|v| v.bg(rgb(0xb0d2ff)).text_color(rgb(0x153c72)))
+                            .child(label.clone())
+                            .on_click(cx.listener(move |p, _, _, cx| {
+                                if let Some(menu) = p.options.dropdown.take() {
+                                    menu.apply(&mut p.options, i);
+                                }
+                                cx.notify();
+                            }))
+                    }),
+            )
     }
 }
 
@@ -190,6 +234,8 @@ pub(super) fn key(o: &mut Options, k: &str) {
         "down" | "right" => menu.cursor = (menu.cursor + 1) % n,
         "home" => menu.cursor = 0,
         "end" => menu.cursor = n - 1,
+        "pageup" if menu.id == "font" => menu.cursor = menu.cursor.saturating_sub(FONT_PAGE),
+        "pagedown" if menu.id == "font" => menu.cursor = (menu.cursor + FONT_PAGE).min(n - 1),
         "escape" => return,
         "enter" => {
             menu.apply(o, menu.cursor);

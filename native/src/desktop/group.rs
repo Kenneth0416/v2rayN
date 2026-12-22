@@ -68,6 +68,7 @@ impl Group {
         {
             p.group = old.group;
             p.group_name = old.group_name.clone();
+            p.manual = old.manual;
         }
         p.extra["engine"] = serde_json::json!(if self.xray { "Xray" } else { "sing-box" });
         Ok(p)
@@ -166,7 +167,7 @@ fn run(s: &mut Panel, a: &str) {
         }
         "取消" => s.page = "nodes",
         "儲存" => {
-            if s.session.is_some() && (g.edit.is_none() || g.edit == s.active) {
+            if s.session.is_some() && g.edit.is_none() {
                 s.status = "先停止核心再儲存".into();
                 return;
             }
@@ -252,6 +253,9 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .gap_3()
         .flex_1()
         .min_h_0()
+        .when_some(s.edit_notice(g.edit), |v, message| {
+            v.child(div().text_xs().text_color(rgb(0x835313)).child(message))
+        })
         .child(
             div()
                 .flex()
@@ -356,6 +360,27 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                         }),
                 ),
         )
+}
+
+#[test]
+fn editing_a_group_keeps_its_subscription_origin() {
+    let mut original = Profile::demo(102);
+    original.group = 8;
+    original.group_name = "local".into();
+    let editor = Group {
+        edit: Some(0),
+        name: "updated".into(),
+        rows: vec![Profile::demo(4), Profile::demo(6)],
+        ..Default::default()
+    };
+    for manual in [true, false] {
+        original.manual = manual;
+        let updated = editor.build(std::slice::from_ref(&original)).unwrap();
+        assert_eq!(updated.name, "updated");
+        assert_eq!(updated.group, 8);
+        assert_eq!(updated.group_name, "local");
+        assert_eq!(updated.manual, manual);
+    }
 }
 
 #[test]

@@ -885,7 +885,7 @@ impl Render for Panel {
             )
             .size_full()
             .bg(rgb(0xf1f4fa))
-            .font_family(self.options.font())
+            .font_family(self.options.font(cx))
             .text_sm()
             .text_color(rgb(0x172943))
             .child(nav)

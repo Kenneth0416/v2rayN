@@ -1,4 +1,5 @@
 use super::*;
+mod fonts;
 mod fragment;
 mod import;
 mod lan;
@@ -216,6 +217,8 @@ pub(super) struct Settings {
     sbmux: usize,
     layout: u8,
     font: usize,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    font_family: String,
     drag: bool,
     autofit: bool,
     activate: bool,
@@ -285,6 +288,7 @@ impl Default for Settings {
             sbmux: 0,
             layout: 0,
             font: 0,
+            font_family: String::new(),
             drag: false,
             autofit: false,
             activate: false,
@@ -376,6 +380,7 @@ impl Settings {
             && self.udp443 < XUDP.len()
             && self.sbmux < SBMUX.len()
             && self.font < FONTS.len()
+            && (self.font_family.is_empty() || fonts::valid(&self.font_family))
             && (self.layout as usize) < LAYOUTS.len()
             && (1..=29).contains(&self.workers)
             && self.targets_valid()
@@ -606,8 +611,9 @@ impl Options {
     pub fn double_click(&self) -> bool {
         self.saved.activate
     }
-    pub fn font(&self) -> &'static str {
-        FONTS[self.saved.font]
+    pub fn font(&self, cx: &Context<Panel>) -> &'static str {
+        fonts::init(cx);
+        fonts::resolved(&self.saved, fonts::families())
     }
     fn edit(&mut self, key: &str, text: &str) {
         let (field, max) = match self.editing {
@@ -1163,7 +1169,11 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         #[cfg(windows)]
         ("hide-startup", "啟動時隱藏至系統匣", on(d.hide_startup)),
         ("layout", "主視窗排列", LAYOUTS[d.layout as usize].into()),
-        ("font", "顯示字型", FONTS[d.font].into()),
+        (
+            "font",
+            "顯示字型",
+            fonts::resolved(d, fonts::families()).into(),
+        ),
         ("autofit", "自動調整節點位址欄", on(d.autofit)),
         ("drag", "允許拖放排序（停止連線時）", on(d.drag)),
         (
@@ -1482,7 +1492,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                                         .child(div().min_w(px(98.)).child(title))
                                         .child(button(
                                             id,
-                                            if select::Menu::new(d, id).is_some() {
+                                            if id == "font" || select::Menu::new(d, id).is_some() {
                                                 format!("{value}  ▾")
                                             } else {
                                                 value

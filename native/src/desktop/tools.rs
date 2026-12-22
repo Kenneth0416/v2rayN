@@ -47,7 +47,33 @@ pub(super) struct Tools {
     workflow: workflow::Workflow,
     index: usize,
     next: Option<Instant>,
+    scheduled_at: Option<i64>,
     loaded: bool,
+}
+fn unix_seconds() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64
+}
+
+fn remaining_interval(interval: Duration, updated_at: i64, now: i64) -> Duration {
+    // A future timestamp from another machine must not stall the schedule.
+    let elapsed = now.saturating_sub(updated_at.max(0)).max(0) as u64;
+    interval.saturating_sub(Duration::from_secs(elapsed))
+}
+
+#[test]
+fn scheduled_refresh_uses_last_update_seconds() {
+    let interval = Duration::from_secs(120);
+    assert_eq!(remaining_interval(interval, 0, 1000), Duration::ZERO);
+    assert_eq!(remaining_interval(interval, 880, 1000), Duration::ZERO);
+    assert_eq!(
+        remaining_interval(interval, 940, 1000),
+        Duration::from_secs(60)
+    );
+    assert_eq!(remaining_interval(interval, i64::MAX, 1000), interval);
+    assert_eq!(remaining_interval(interval, i64::MIN, 1000), Duration::ZERO);
 }
 impl Tools {
     fn schedule_due(&self, now: Instant) -> bool {
@@ -352,7 +378,10 @@ impl Panel {
         {
             self.tools.next = Some(Instant::now() + self.interval());
             if let Some(url) = self.tools.sources.get(self.tools.index) {
-                self.feed_start(url.clone(), false)
+                self.feed_start(url.clone(), false);
+                if self.tools.feed.is_some() {
+                    self.tools.scheduled_at = Some(unix_seconds());
+                }
             }
         }
         if self.editor.is_none()
@@ -366,6 +395,7 @@ impl Panel {
             })
         {
             self.tools.feed = None;
+            let scheduled_at = self.tools.scheduled_at.take();
             if self
                 .tools
                 .feed_cancel
@@ -375,7 +405,7 @@ impl Panel {
                 cx.notify();
                 return;
             }
-            let result = self.apply_feed(res);
+            let result = self.apply_feed(res, scheduled_at);
             let failed = result.is_err();
             if let Err(e) = result {
                 self.status = e;
@@ -384,7 +414,7 @@ impl Panel {
             cx.notify()
         }
     }
-    fn apply_feed(&mut self, res: FeedResult) -> Result<(), String> {
+    fn apply_feed(&mut self, res: FeedResult, scheduled_at: Option<i64>) -> Result<(), String> {
         let (url, mut list) = res.map_err(String::from)?;
         let mut sources = self.tools.sources.clone();
         if !sources.contains(&url) {
@@ -397,7 +427,17 @@ impl Panel {
             .filter(|p| manual::replace_on_refresh(p, n))
             .cloned()
             .collect::<Vec<_>>();
-        let saved = backup_group(n, &old).and_then(|_| save_sources(&sources, &self.tools.prefs));
+        let saved = backup_group(n, &old).and_then(|_| {
+            if let Some(timestamp) = scheduled_at {
+                let mut prefs = self.tools.prefs.clone();
+                prefs.entry(url.clone()).or_default().updated_at = timestamp;
+                save_sources(&sources, &prefs)?;
+                self.tools.prefs = prefs;
+                Ok(())
+            } else {
+                save_sources(&sources, &self.tools.prefs)
+            }
+        });
         if let Err(e) = saved {
             return Err(format!("更新取消，原有節點保留 · {e}"));
         }
@@ -717,7 +757,12 @@ impl Panel {
                         self.status = "請先啟用訂閱，並設定大於零的更新間隔".into();
                         None
                     } else {
-                        Some(Instant::now() + interval)
+                        let url = &self.tools.sources[self.tools.index];
+                        let updated_at = self.tools.prefs.get(url).map_or(0, |p| p.updated_at);
+                        Some(
+                            Instant::now()
+                                + remaining_interval(interval, updated_at, unix_seconds()),
+                        )
                     }
                 }
             }

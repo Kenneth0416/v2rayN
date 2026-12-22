@@ -168,7 +168,9 @@ impl Settings {
         s.cert = choice(field(gui, "RootCertProvider"), &CERT);
         let ui = section("UiItem");
         flags!(ui,"EnableAutoAdjustMainLvColWidth"=>autofit,"EnableDragDropSort"=>drag,"DoubleClick2Activate"=>activate);
-        s.font = choice(field(ui, "CurrentFontFamily"), &FONTS);
+        if let Some(name) = field(ui, "CurrentFontFamily").as_str() {
+            fonts::choose(&mut s, name.trim());
+        }
         let layout = field(ui, "MainGirdOrientation");
         s.layout = if layout == 0 || layout == "Horizontal" {
             1

@@ -6,4 +6,4 @@ Mark ProfilesView 'menuShareServer ctrl-f' actions 'QrCode::new' '顯示選中�
 
 Mark MainWindow 'ctrl-v' actions 'clipboard_payload' '主清單貼上直接加入目前分組，文字欄保留貼上，空白剪貼簿不執行' $true
 Mark MainWindow 'ctrl-s' tray 'scan_hidden' '暫隱 Windows 主視窗、掃描螢幕 QR 後恢復，搜尋列有焦點時也可使用' $true
-Mark ProfilesView 'ctrl-d menuEditServer' actions 'active_edit' '可編輯執行中的非活動節點，不打斷連線。活動節點需先停止再編輯'
+Mark ProfilesView 'ctrl-d menuEditServer' actions 'active_edit' '可編輯活動節點，保留目前連線並提示下次啟動時套用，未自動重載'

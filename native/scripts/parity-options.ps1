@@ -1,5 +1,5 @@
 Mark OptionSettingWindow 'btnSave btnCancel txtlocalPort togDoubleClick2Activate cmbMainGirdOrientation cmbMixedConcurrencyCount cmbSpeedTestTimeout' options 'fn change' '常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項' $true
-Mark OptionSettingWindow 'cmbcurrentFontFamily' options 'FONTS' '提供 Windows 字型清單，非全部系統字型'
+Mark OptionSettingWindow 'cmbcurrentFontFamily' options/fonts 'all_font_names' '列出系統字型，依名稱匯入及保存，缺少字型時回退' $true
 Mark OptionSettingWindow 'cmbSpeedTestUrl cmbSpeedPingTestUrl' options 'fn valid_test_url' '原版 7 個下載及 6 個延遲網址，支援下拉選擇或自訂 HTTP、HTTPS 網址' $true
 Mark OptionSettingWindow 'togSecondLocalPortEnabled' options 'fn second_local' '主連接埠加一的本機混合入口 socks2，測試與相容橋接內層不額外開埠' $true
 Mark OptionSettingWindow 'togudpEnabled clbdestOverride togrouteOnly togXrayRouteOnly' options 'destOverride' 'Xray 混合入口 UDP，HTTP、TLS、QUIC 獨立選擇，TUN 僅路由另設開關' $true

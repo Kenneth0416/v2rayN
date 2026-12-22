@@ -25,6 +25,6 @@ Mark ProfilesView 'menuMoveToGroup MenuItem cmbMoveToGroup' tools/subgroups 'mov
 
 Mark SubEditWindow 'btnSelectPrevProfile btnSelectNextProfile' tools/feeds 'fn candidates' '選擇名稱唯一的前後置節點，支援清除與取消' $true
 Mark SubEditWindow 'cmbSubItemType' tools/feeds 'local_key' '可新增、匯入或編輯不含網址的本機分組，更新佇列排除本機分組' $true
-Mark SubEditWindow 'txtAutoUpdateInterval' tools/feeds 'AutoUpdateInterval' '原版分鐘數與零值停用，使用者啟動本次排程後生效'
+Mark SubEditWindow 'txtAutoUpdateInterval' tools/feeds 'AutoUpdateInterval' '原版分鐘數與零值停用，手動開啟單來源排程後按上次更新時間計算，成功後保存時間'
 Mark SubEditWindow 'txtMoreUrl' tools/feeds 'MoreUrl' '逗號及空白分隔的附加 HTTPS 網址，上限八項'
 Mark SubEditWindow 'cmbCustomCoreType' tools/feeds 'CustomCoreType' '保留原始列舉，支援 Xray 與 sing-box'

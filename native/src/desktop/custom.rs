@@ -578,6 +578,7 @@ pub(super) fn render(s: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
  .child(div().flex().items_end().gap_2().child(input(ed,Path,"來源檔案 · 儲存時保留副本，不修改原檔",cx)).child(chip("瀏覽",false,cx)).child(chip("重新載入",false,cx)))
  .child(div().flex().flex_wrap().items_center().gap_2().child(chip("復原",false,cx)).child(chip("重做",false,cx)).child(chip("檢查 JSON",false,cx)).child(chip("編輯",ed.focus==Body,cx)).child(chip("格式化",false,cx)).when(ed.body.len()>PAGE,|v|v.child(chip("上頁",false,cx)).child(format!("{} / {}",ed.page()+1,ed.body.len().div_ceil(PAGE))).child(chip("下頁",false,cx))).child(div().text_xs().child("Ctrl+O 開啟　Ctrl+S 儲存")))
  .child(input(ed,Body,"JSON 設定",cx))
+ .when_some(s.edit_notice(s.editing),|v,message|v.child(div().text_xs().text_color(rgb(0x835313)).child(message)))
  .child(div().rounded_md().p_2().bg(rgb(0xfff5df)).text_color(rgb(0x835313)).text_xs().child("自訂設定可讀寫本機檔案、開啟網路服務或改變流量路徑。請先確認來源和內容。完整設定的 SOCKS 入站須監聽 127.0.0.1，埠與本機或前置埠一致。"))
  .child(div().flex().items_center().justify_between().child(chip("我已檢查並信任此設定",ed.trusted,cx)).child(div().flex().gap_2().child(chip("取消",false,cx)).child(chip("確定",true,cx))))
  .when_some(ed.syntax.clone(),|v,status|v.child(div().text_xs().child(status)))
