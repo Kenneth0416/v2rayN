@@ -6,11 +6,11 @@
 
 | 原版畫面與設計 | Rust 現況與差距 | 對照驗收動作 |
 |---|---|---|
-| [MainWindow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml) 初始 1200 × 800、最小寬 800，工具列、可拖動的上下或左右分隔線、頁籤、內嵌提示 | [主視窗](src/desktop.rs) 初始 1200 × 800。[工具列](src/desktop/view.rs) 增設網路、路由、日誌等按鈕。上下監控區預設高 196，左右預設寬 348，兩種分隔線可拖動並雙擊復位，調整後尺寸僅本次有效 | 依序切三種版面，拖動分隔線、縮放、重開，核對尺寸、選中頁與提示位置 |
+| [MainWindow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml) 初始 1200 × 800、最小寬 800，工具列、可拖動的上下或左右分隔線、頁籤、內嵌提示 | [主視窗](src/desktop.rs) 初始 1200 × 800。[工具列](src/desktop/view.rs) 增設網路、路由、日誌等按鈕。上下監控區預設高 196，左右預設寬 348，兩種分隔線可拖動並雙擊復位，兩種版面分開保存比例，匯入 WPF 的 MainGirdHeight1 與 MainGirdHeight2 | 依序切三種版面，拖動分隔線、縮放、重開，核對尺寸、選中頁與提示位置 |
 | [ProfilesView](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml) 分組、搜尋、調欄寬、快速測試、資料表及右鍵選單 | [節點清單](src/desktop/view.rs) 可按欄頭切換升降序，Shift 點擊主機欄頭切換自動寬度。使用虛擬列表，列高 40，可在流量與詳情欄位間切換，延遲與速度合欄 | 依欄排序、調欄寬、跨組搜尋、多選後右鍵，核對焦點、排序與選取範圍 |
 | [StatusBarView](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml) 流量、入站、TUN 開關、系統代理與路由下拉、托盤 | [底列](src/desktop/view.rs) 代理按鈕開啟選單，[托盤](src/desktop/tray.rs) 也可切換。TUN 與路由已有各自按鈕，管理員流程仍需驗收 | 用模擬代理後端核對四種模式及選中標記，再比對換路由、切 TUN 所需步驟 |
 | [MsgView](../v2rayN/v2rayN.Windows/Views/MsgView.xaml) 過濾、複製、清空、自動更新、跟隨末端及右鍵操作 | [日誌](src/desktop/logs.rs) 可從監控分頁進入，另設頂部入口，需核對清單和右鍵行為 | 暫停後新增訊息、篩選、選取複製、恢復捲動 |
-| [ClashProxiesView](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml) 群組與節點雙清單、測試及選用 | [代理](src/desktop/clash.rs) 需本機 API 端點，[無端點時](src/desktop/view.rs) 只列核心與活動節點摘要 | 比對無端點、載入中、群組測試、切換失敗及重新整理 |
+| [ClashProxiesView](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml) 群組與節點雙清單、測試及選用 | [代理](src/desktop/clash.rs) 本機 API 提供四類群組與節點清單，支援 F5 刷新和 Enter 選用，[無端點時](src/desktop/view.rs) 只列核心與活動節點摘要 | 比對無端點、載入中、群組測試、切換失敗及重新整理 |
 | [ClashConnectionsView](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml) 主機篩選、排序、中斷、自動欄寬與更新 | [連線](src/desktop/clash.rs) 本機 API 回應上限 2 MiB，虛擬清單可依欄位排序、自動調整欄寬，無端點有簡化檢視 | 載入 501 筆合成資料，篩選末筆、中斷單筆及全部，核對排序 |
 | [QrcodeView](../v2rayN/v2rayN.Windows/Views/QrcodeView.xaml) QR 圖與內容文字框 | [分享浮層](src/desktop/view.rs) 使用捲動文字及複製按鈕，文字選取體驗需核對 | 以合成長連結測掃碼、部分選取、複製及 Esc 返回 |
 
@@ -23,7 +23,7 @@
 | [AddGroupServerWindow](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml) 策略、群組、子節點及排序 | [群組建構頁](src/desktop/group.rs) 從策略組或代理鏈進入，取代獨立視窗 | 加入多筆、改順序、移除、取消，核對焦點及重開結果 |
 | [ProfilesSelectWindow](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml) 分組、搜尋、可調欄寬選取視窗 | [選取頁](src/desktop/picker.rs) 主視窗內選取，返回路徑不同 | 從路由與群組各呼叫一次，確認取消不改原值 |
 | [SubSettingWindow](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml) 訂閱清單、工具列、右鍵新增刪改分享 | [訂閱群組](src/desktop/tools.rs) 有切換來源、剪貼簿加入及移除按鈕，與原清單導覽不同 | 建立三個來源、直接跳到第三筆、分享、刪除並核對選中項 |
-| [SubEditWindow](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml) 文字欄位、下拉與開關 | [來源編輯](src/desktop/tools/feeds.rs) 多個欄位點擊後以剪貼簿覆寫，與游標逐字編輯差異大 | 只改網址中段、輸入標頭、撤銷、取消，核對資料不外洩 |
+| [SubEditWindow](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml) 文字欄位、下拉與開關 | [來源編輯](src/desktop/tools/feeds.rs) 13 個欄位支援逐字編輯、選取與復原，私密欄位遮罩。中文輸入法待驗證 | 只改網址中段、輸入標頭、撤銷、取消，核對資料不外洩 |
 | [SubscriptionWorkflowView](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml) 來源列表與代理、測試、移除、排序選項 | [訂閱工作流](src/desktop/tools/feeds.rs) 選項內嵌，執行目標為選取來源 | 選多個模擬來源，核對作用範圍、部分失敗與關閉後的狀態 |
 
 ## 設定、路由與維護

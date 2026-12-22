@@ -1,4 +1,4 @@
-Mark SubEditWindow 'btnSave btnCancel txtRemarks txtMemo togEnable txtUserAgent txtSort' tools/feeds 'subsave' '來源偏好加密儲存' $true
+Mark SubEditWindow 'btnSave btnCancel txtRemarks txtMemo togEnable txtUserAgent txtSort' tools/feeds 'subsave' '逐字輸入、選取、復原與加密儲存' $true
 Mark SubEditWindow 'txtMoreUrl txtRequestHeaders txtFilter txtAutoUpdateInterval' tools/feeds 'fn run' '附加 HTTPS 來源、主站標頭、名稱正則與本次排程'
 Mark SubSettingWindow 'menuSubShare menuSubShare2' tools/feeds 'subshare' '工具列與右鍵分享，確認後顯示 QR 碼與原始網址或複製' $true
 Mark MainWindow 'menuSubscriptionWorkflow' tools/feeds 'subflow' '訂閱更新工作流程' $true
@@ -13,4 +13,7 @@ Mark SubSettingWindow 'menuSubAdd menuSubAdd2 menuSubEdit menuSubEdit2' tools/fe
 Mark SubSettingWindow 'menuSubDelete menuSubDelete2' tools/feeds 'remove_selected' '單選或 Ctrl 多選後確認刪除，保留節點' $true
 Mark SubSettingWindow 'menuClose' tools/feeds 'feeds-back' '返回節點清單' $true
 Mark SubSettingWindow 'lstSubscription' tools/feeds 'feed_selection' '單選、Ctrl 多選、Shift 範圍、右鍵選單及雙擊編輯' $true
-Mark SubEditWindow 'txtUrl' tools/feeds 'suburl' '按鈕貼上 HTTPS 網址，僅顯示主機'
+Mark SubEditWindow 'txtUrl' tools/feeds 'suburl' '逐字輸入或貼上 HTTPS 網址，編輯時遮罩，平時只顯示主機'
+
+Mark SubEditWindow 'txtRequestHeaders txtFilter' tools/feed_input 'subheaders' '標頭遮罩、Shift+Enter 換行及名稱正則輸入，儲存時驗證' $true
+Mark SubEditWindow 'txtPreSocksPort txtPrevProfile txtNextProfile' tools/feed_input 'subport' '可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼'

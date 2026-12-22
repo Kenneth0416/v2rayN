@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 35] = [
+const STEPS: [&str; 45] = [
     "row-zero",
     "layout",
     "nodes",
@@ -39,6 +39,16 @@ const STEPS: [&str; 35] = [
     "nodes",
     "ctrl-f",
     "escape",
+    "splitter",
+    "splitter",
+    "feeds",
+    "subadd",
+    "suburl",
+    "q",
+    "enter",
+    "escape",
+    "subcancel",
+    "feeds-back",
 ];
 
 thread_local! {
@@ -106,7 +116,10 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             return;
         }
         let id = STEPS[step];
-        let keyboard = matches!(id, "ctrl-a" | "ctrl-d" | "escape" | "ctrl-j" | "ctrl-f");
+        let keyboard = matches!(
+            id,
+            "ctrl-a" | "ctrl-d" | "escape" | "ctrl-j" | "ctrl-f" | "q" | "enter"
+        );
         if keyboard {
             let keystroke = gpui::Keystroke::parse(id).unwrap();
             window.dispatch_smoke_event(
@@ -118,23 +131,35 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             );
             window.dispatch_smoke_event(PlatformInput::KeyUp(gpui::KeyUpEvent { keystroke }), cx);
         } else {
-            let position = POINTS
+            let click_count = if step == 36 { 2 } else { 1 };
+            let mut position = POINTS
                 .with_borrow(|p| p.get(id).copied())
                 .unwrap_or_else(|| panic!("Missing GPUI target {id}"));
             window.dispatch_smoke_event(
                 PlatformInput::MouseDown(MouseDownEvent {
                     button: MouseButton::Left,
                     position,
-                    click_count: 1,
+                    click_count,
                     ..Default::default()
                 }),
                 cx,
             );
+            if step == 35 {
+                position.x -= px(32.);
+                window.dispatch_smoke_event(
+                    PlatformInput::MouseMove(gpui::MouseMoveEvent {
+                        position,
+                        pressed_button: Some(MouseButton::Left),
+                        modifiers: Default::default(),
+                    }),
+                    cx,
+                );
+            }
             window.dispatch_smoke_event(
                 PlatformInput::MouseUp(MouseUpEvent {
                     button: MouseButton::Left,
                     position,
-                    click_count: 1,
+                    click_count,
                     ..Default::default()
                 }),
                 cx,
@@ -180,7 +205,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 s.page,
                 match step {
                     15 => "logs",
-                    16..=18 => "feeds",
+                    16..=18 | 37..=43 => "feeds",
                     20 => "options",
                     21..=25 => "network",
                     26..=30 => "rules",
@@ -191,7 +216,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             );
             assert_eq!(
                 s.editing_feed(),
-                step == 17,
+                matches!(step, 17 | 38..=42),
                 "subscription draft after {id}"
             );
             assert_eq!(
@@ -199,6 +224,9 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 matches!(step, 22..=24),
                 "hotkey editor after {id}"
             );
+            if step == 41 {
+                assert_eq!(s.status, "請輸入有效的 HTTPS 訂閱網址");
+            }
             if id == "ctrl-j" {
                 assert_eq!(s.status, "按儲存套用熱鍵");
             }
@@ -212,6 +240,14 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             }
             if step == 34 {
                 assert!(s.qr.is_empty());
+            }
+            if id == "splitter" {
+                let width: f32 = window.viewport_size().width.into();
+                let expected = if step == 35 { 380. } else { 348. };
+                assert!(
+                    (s.split.size(true, width) - expected).abs() < 0.1,
+                    "monitor width after drag/reset"
+                );
             }
             assert!(s.keys.is_none());
             assert!(s.session.is_none() && s.active.is_none());

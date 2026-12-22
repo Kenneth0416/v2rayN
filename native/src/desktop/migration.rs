@@ -162,6 +162,7 @@ pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
     settings
         .save_import(&dir.join("options.json"))
         .map_err(|_| "設定儲存失敗")?;
+    view::Split::import(&json, settings.import_layout(), &dir)?;
     let (draft_keys, skipped_keys) = hotkeys::stage_import(&json, &dir)?;
     let path = dir.join("workspace.v2vault");
     let engine = selected.map_or(Engine::Xray, |i| {

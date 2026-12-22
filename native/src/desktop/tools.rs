@@ -7,6 +7,7 @@ use std::{
     sync::mpsc,
     time::Instant,
 };
+mod feed_input;
 pub(super) mod feeds;
 mod manual;
 mod pac;
@@ -29,6 +30,7 @@ pub(super) struct Tools {
     prefs: HashMap<String, feeds::Prefs>,
     draft: Option<feeds::Prefs>,
     draft_url: String,
+    feed_input: Option<feed_input::Input>,
     draft_origin: Option<(usize, String)>,
     feed_menu: bool,
     pending_delete: Vec<(usize, String)>,
@@ -353,6 +355,7 @@ impl Panel {
                     }
                     self.tools.sources = sources;
                     self.tools.draft = None;
+                    self.tools.feed_input = None;
                     self.tools.feed_selection.clear();
                     self.tools.feed_anchor = None;
                     self.tools.share_request = None;

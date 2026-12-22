@@ -204,13 +204,15 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
         s.status = "請等候更新完成".into();
         return;
     }
-    let clip = || {
-        cx.read_from_clipboard()
-            .and_then(|c| c.text())
-            .unwrap_or_default()
-            .trim()
-            .to_string()
-    };
+    if matches!(act, "subcancel" | "subadd" | "subedit") {
+        t.feed_input = None;
+    } else if let Err(e) = feed_input::commit(t) {
+        s.status = e.into();
+        return;
+    }
+    if feed_input::begin(t, act) {
+        return;
+    }
     t.feed_menu = false;
     let confirmed = take_share(t);
     if act != "subconfirm" {
@@ -229,15 +231,6 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
             t.draft_origin = None;
             t.draft_url.clear();
             t.next = None;
-            return;
-        }
-        "suburl" => {
-            let value = clip();
-            if valid(&value) {
-                t.draft_url = value;
-            } else {
-                s.status = "剪貼簿沒有有效的 HTTPS 訂閱網址".into()
-            }
             return;
         }
         "subsave" => {
@@ -333,7 +326,7 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
                         }
                         .into()
                     }
-                    "subconvert" => p.converter = clip(),
+
                     "subtarget" => {
                         p.target = match p.target.as_str() {
                             "" => "mixed",
@@ -343,15 +336,6 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
                         }
                         .into()
                     }
-                    "subport" => {
-                        if let Ok(n) = clip().parse() {
-                            p.pre_port = n
-                        } else {
-                            s.status = "請輸入埠號，0 代表停用".into()
-                        }
-                    }
-                    "subprev" => p.prev = clip(),
-                    "subnext" => p.next = clip(),
                     "subpickprev" | "subpicknext" => {
                         let field = if act == "subpickprev" {
                             &mut p.prev
@@ -368,26 +352,6 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
                         *field = names.into_iter().find(|v| *v > *field).unwrap_or_default()
                     }
                     "subenable" => p.disabled = !p.disabled,
-                    "subtitle" => p.title = clip(),
-                    "submemo" => p.memo = clip(),
-                    "subua" => p.ua = clip(),
-                    "subheaders" => p.headers = clip(),
-                    "subfilter" => p.filter = clip(),
-                    "submore" => p.more = clip(),
-                    "subminutes" => {
-                        if let Ok(n) = clip().parse() {
-                            p.minutes = n
-                        } else {
-                            s.status = "間隔請輸入非負整數".into()
-                        }
-                    }
-                    "suborder" => {
-                        if let Ok(n) = clip().parse() {
-                            p.order = n
-                        } else {
-                            s.status = "順序請輸入整數".into()
-                        }
-                    }
                     _ => {}
                 }
             }
@@ -407,12 +371,12 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .gap_2();
     if let Some(p) = &t.draft {
         return div().flex().flex_col().min_h_0().flex_1().child(div().id("feed-edit").overflow_y_scroll().flex_1().min_h_0().child(div().flex().flex_col().gap_2()
-.child(row().child(btn("suburl","貼上訂閱網址",true,cx)).child(url::Url::parse(&t.draft_url).ok().and_then(|u|u.host_str().map(String::from)).unwrap_or_else(||"尚未設定".into())))
+.child(row().child(btn("suburl","訂閱網址",true,cx)).child(url::Url::parse(&t.draft_url).ok().and_then(|u|u.host_str().map(String::from)).unwrap_or_else(||"尚未設定".into())))
 .child(row().child(btn("subtype",if p.local{"本地組 · 停止同步"}else{"訂閱組"},p.local,cx)).child(btn("subcore",format!("核心 · {}",if p.core.is_empty(){"自動"}else{&p.core}),false,cx)).child(btn("subresolve","用系統 DNS 預解析主機",p.resolve,cx)))
 .child("啟用轉換會把私密訂閱網址交給指定服務。請只填入自己信任的服務。")
-.child(row().child(btn("subconvert",if p.converter.is_empty(){"貼上 HTTPS 轉換服務"}else{"已設定服務 · 點擊更換"},false,cx)).child(btn("subtarget",format!("轉換 · {}",if p.target.is_empty(){"關閉"}else{&p.target}),!p.target.is_empty(),cx)))
+.child(row().child(btn("subconvert",if p.converter.is_empty(){"HTTPS 轉換服務"}else{"已設定服務 · 點擊更換"},false,cx)).child(btn("subtarget",format!("轉換 · {}",if p.target.is_empty(){"關閉"}else{&p.target}),!p.target.is_empty(),cx)))
 .child(row().child(btn("subpickprev","切換前置節點",false,cx)).child(btn("subpicknext","切換後置節點",false,cx)))
-            .child("點欄位以剪貼簿覆寫，空白可清除。附加網址以空白分隔，僅主網址使用自訂標頭。")
+            .child("點選欄位後可輸入，Ctrl+V 貼上。附加網址以空白分隔，僅主網址使用自訂標頭。")
             .children(
                 [
                     ("subprev","前置名稱",p.prev.clone()),("subnext","後置名稱",p.next.clone()),("subport","自訂前置 SOCKS 埠",p.pre_port.to_string()),("subtitle", "名稱", p.title.clone()),
@@ -439,6 +403,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                         .child(v.chars().take(70).collect::<String>())
                 }),
             )))
+            .when_some(t.feed_input.as_ref(), |v,input|v.child(input.render()))
             .child(
                 row().flex_none().pt_2()
                     .child(btn(

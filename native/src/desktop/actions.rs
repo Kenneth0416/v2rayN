@@ -111,6 +111,9 @@ impl Panel {
         if clash::key(self, ev, cx) {
             return;
         }
+        if self.feed_key(ev, cx) {
+            return;
+        }
         if logs::key(self, ev, cx) {
             return;
         }

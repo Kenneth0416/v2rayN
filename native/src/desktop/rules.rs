@@ -30,6 +30,7 @@ pub struct Rules {
     selected: BTreeSet<usize>,
     editing: Option<Value>,
     pick: bool,
+    pick_page: usize,
     search: String,
     field: &'static str,
     final_tag: String,
@@ -119,8 +120,10 @@ fn validate(v: &Value) -> Result<()> {
 }
 // Mirrors RoutingRuleUtils.Normalize. A disabled rule cannot shadow any later rules.
 fn catch_all(v: &Value) -> bool {
-    v["enabled"] != false
-        && v["ruleType"] != 2
+    v["enabled"] != false && unconstrained(v)
+}
+fn unconstrained(v: &Value) -> bool {
+    v["ruleType"] != 2
         && ["domain", "inboundTag", "process", "protocol"]
             .iter()
             .all(|k| v[*k].is_null() || v[*k].as_array().is_some_and(Vec::is_empty))
@@ -264,6 +267,7 @@ impl Rules {
     fn set(&mut self, s: String) {
         if self.field == "node-search" {
             self.search = s;
+            self.pick_page = 0;
             return;
         }
         if self.field == "bootstrap" {
@@ -317,6 +321,9 @@ impl Rules {
                 items.dedup();
             }
             v[k] = json!(items)
+        }
+        if unconstrained(&v) {
+            return Err("請加入有效的匹配條件。全部流量請改用預設出口。");
         }
         validate(&v)?;
         if let Some(&i) = self.selected.first() {
@@ -478,11 +485,12 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
         }
         "rule-kind" => {
             if let Some(v) = s.editing.as_mut() {
-                v["ruleType"] = json!(match v["ruleType"].as_u64() {
-                    Some(1) => 2,
-                    Some(2) => 0,
-                    _ => 1,
-                })
+                v["ruleType"] = match v["ruleType"].as_u64() {
+                    Some(0) => json!(1),
+                    Some(1) => json!(2),
+                    Some(2) => Value::Null,
+                    _ => json!(0),
+                }
             }
         }
         "tcp" => s.tcp = !s.tcp,
@@ -500,6 +508,19 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 s.fake6 = false;
             }
         }
+        "domain" | "ip" | "process" => {
+            s.field = "";
+            let v = s.editing.as_ref().ok_or("請先編輯規則")?;
+            let text = if let Some(arr) = v[k].as_array() {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            } else {
+                s.text(k)
+            };
+            s.dns_edit = Some(dns_edit::Draft::start(text, k));
+        }
         "edit-json" | "edit-hosts" => {
             s.field = "";
             let json = k == "edit-json";
@@ -509,7 +530,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 } else {
                     s.hosts.replace("\r\n", "\n")
                 },
-                json,
+                k,
             ));
         }
         "cancel-dns" => s.dns_edit = None,
@@ -556,7 +577,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
         "clearhosts" => s.hosts.clear(),
         "add" => {
             s.selected.clear();
-            s.editing = Some(json!({"enabled":true,"outboundTag":"proxy","ruleType":1}));
+            s.editing = Some(json!({"enabled":true,"outboundTag":"proxy","ruleType":null}));
             s.field = "remarks"
         }
         "edit" => {
@@ -574,8 +595,11 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
         "choose-node" => {
             s.pick = true;
             s.field = "node-search";
+            s.pick_page = 0;
             s.search.clear()
         }
+        "pick-prev" => s.pick_page = s.pick_page.saturating_sub(1),
+        "pick-next" => s.pick_page += 1,
         "exit-pick" => {
             s.pick = false;
             s.field = ""
@@ -589,7 +613,8 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             if let Some(ref mut v) = s.editing {
                 v["network"] = json!(match v["network"].as_str() {
                     Some("tcp") => "udp",
-                    Some("udp") => "",
+                    Some("udp") => "tcp,udp",
+                    Some("tcp,udp" | "udp,tcp") => "",
                     _ => "tcp",
                 })
             }
@@ -847,7 +872,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             k,
             format!(
                 "{l}    {}{}",
-                s.text(k),
+                s.text(k).replace(['\n', '\r'], " "),
                 if k == s.field { "│" } else { "" }
             ),
             k == s.field,
@@ -926,8 +951,16 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                 matches!(node.kind, 1 | 3..=12 | 14)
                     && !node.advanced
                     && !matches!(node.name.as_str(), "" | "direct" | "block" | "proxy")
-                    && node.name.to_lowercase().contains(&query)
+                    && (node.name.to_lowercase().contains(&query)
+                        || node.group_name.to_lowercase().contains(&query)
+                        || node.protocol().to_lowercase().contains(&query))
             })
+            .collect::<Vec<_>>();
+        let pages = rows.len().div_ceil(200).max(1);
+        let page = s.pick_page.min(pages - 1);
+        let rows = rows
+            .into_iter()
+            .skip(page * 200)
             .take(200)
             .map(|(i, node)| {
                 let name = node.name.clone();
@@ -948,8 +981,14 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                     }))
             });
         return view
-            .child("選擇出口節點 · 依名稱搜尋，最多顯示 200 筆")
-            .child(field("node-search", "名稱"))
+            .child("選擇出口節點")
+            .child(
+                row()
+                    .child(field("node-search", "名稱、訂閱群組或協定").flex_1())
+                    .when(page > 0, |r| r.child(b("pick-prev", "上一頁")))
+                    .child(format!("{} / {pages}", page + 1))
+                    .when(page + 1 < pages, |r| r.child(b("pick-next", "下一頁"))),
+            )
             .child(
                 div()
                     .id("rule-nodes")
@@ -973,7 +1012,8 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                 match v["ruleType"].as_u64() {
                     Some(1) => "僅路由",
                     Some(2) => "僅 DNS",
-                    _ => "路由及 DNS",
+                    Some(0) => "路由及 DNS",
+                    _ => "規則類型 · 預設",
                 },
                 v["ruleType"] == 2,
             ))
@@ -987,12 +1027,8 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                 },
                 v["enabled"] != false,
             ))
-            .child(button(
-                cx,
-                "target",
-                format!("出口  {}", v["outboundTag"]),
-                false,
-            ))
+            .child(field("outboundTag", "出口").flex_1())
+            .child(b("target", "切換出口"))
             .child(button(
                 cx,
                 "net",
@@ -1042,7 +1078,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .child(field("ip", "IP / CIDR"))
             .child(field("process", "程序名稱"))
             .child("網域支援 domain:、full:、keyword:。連接埠範例 80,443,8000-8010。")
-            .child("用逗號分隔多個值，Delete 清空欄位，Ctrl+V 貼上。");
+            .child("點擊條件可輸入多行。出口可填 proxy、direct、block 或唯一節點名稱。");
         let footer = row()
             .child(button(cx, "autosort", "條件排序去重", s.autosort))
             .child(button(cx, "commit", "儲存至草稿", true))
@@ -1379,4 +1415,45 @@ fn original_editor_handles_cjk_commas_and_quoted_processes() {
     r.commit().unwrap();
     assert_eq!(r.rows[0]["process"], json!(["Browser App.exe", "test.exe"]));
     assert_eq!(r.rows[0]["domain"], json!(["a.invalid", "b.invalid"]));
+}
+
+#[test]
+fn reject_new_catch_all_even_when_disabled() {
+    for condition in [
+        json!({"network":"tcp,udp"}),
+        json!({"ip":"0.0.0.0/0"}),
+        json!({"port":"1-65535"}),
+        json!({}),
+    ] {
+        let mut v = condition;
+        v["outboundTag"] = json!("direct");
+        v["enabled"] = json!(false);
+        let mut r = Rules {
+            editing: Some(v),
+            ..Default::default()
+        };
+        assert!(r.commit().is_err());
+        assert!(r.rows.is_empty());
+        assert!(r.editing.is_some());
+    }
+}
+#[test]
+fn multiline_conditions_commit_to_named_outbound() {
+    let mut r = Rules {
+        editing: Some(json!({"outboundTag":"Example","ruleType":null,"network":"tcp,udp"})),
+        ..Default::default()
+    };
+    for (field, value) in [
+        ("domain", "a.invalid\nfull:b.invalid"),
+        ("ip", "192.0.2.10\n2001:db8::/32"),
+        ("process", "Example App.exe\nTest.exe"),
+    ] {
+        r.dns_edit = Some(dns_edit::Draft::start(value.into(), field));
+        dns_edit::accept(&mut r).unwrap();
+    }
+    r.commit().unwrap();
+    assert_eq!(r.rows[0]["process"][0], "Example App.exe");
+    assert_eq!(r.rows[0]["domain"][1], "full:b.invalid");
+    assert_eq!(r.rows[0]["ip"][1], "2001:db8::/32");
+    assert_eq!(crate::network::profile_name(&r.rows[0]), Some("Example"));
 }

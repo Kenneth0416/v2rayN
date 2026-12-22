@@ -409,7 +409,7 @@ pub fn run() {
                         autosave: Default::default(),
                         smoke_page: 0,
                         sorted: None,
-                        split: Default::default(),
+                        split: view::Split::load(),
                         #[cfg(windows)]
                         keys: None,
                         picker: Default::default(),

@@ -10,10 +10,10 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 39 | 5 | 0 | 44 |
+| 快捷鍵 | 41 | 3 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 51 | 92 | 0 | 143 |
-| 設定與操作 | 95 | 287 | 0 | 382 |
+| 選單 | 54 | 89 | 0 | 143 |
+| 設定與操作 | 100 | 282 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -33,8 +33,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [f5 (Key.F5)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L38) | ProxiesView_KeyDown · ProxiesReload() | 部分 | [clash](src/desktop/clash.rs) · 代理頁重新整理與選取後套用，限已啟用的本機 API |
-| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L42) | ProxiesView_KeyDown · SetActiveProxy() | 部分 | [clash](src/desktop/clash.rs) · 代理頁重新整理與選取後套用，限已啟用的本機 API |
+| [f5 (Key.F5)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L38) | ProxiesView_KeyDown · ProxiesReload() | 已接上 | [clash](src/desktop/clash.rs) · 重新讀取本機 API 群組與模式，保留仍有效的群組及節點焦點 |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml.cs#L42) | ProxiesView_KeyDown · SetActiveProxy() | 已接上 | [clash](src/desktop/clash.rs) · 右鍵選取、雙擊或 Enter 切換目前 Selector 的有效成員，其他群組不送切換命令 |
 
 ### [MainWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs)
 
@@ -143,10 +143,10 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuProxiesReload](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L62) | 重新整理 | 部分 | [clash](src/desktop/clash.rs) · 透過 sing-box 本機 API 重新載入、測試出口或選用全域出口，尚未整合全部群組 |
-| [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72) | 延遲測試 | 部分 | [clash](src/desktop/clash.rs) · 透過 sing-box 本機 API 重新載入、測試出口或選用全域出口，尚未整合全部群組 |
-| [menuProxyDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L146) | 延遲測試 | 部分 | [clash](src/desktop/clash.rs) · 透過 sing-box 本機 API 重新載入、測試出口或選用全域出口，尚未整合全部群組 |
-| [menuProxiesSelectActivity](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L147) | 設為活動節點 · Enter | 部分 | [clash](src/desktop/clash.rs) · 透過 sing-box 本機 API 重新載入、測試出口或選用全域出口，尚未整合全部群組 |
+| [menuProxiesReload](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L62) | 重新整理 | 已接上 | [clash](src/desktop/clash.rs) · 重新讀取本機 API 群組與模式，保留仍有效的群組及節點焦點 |
+| [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72) | 延遲測試 | 部分 | [clash](src/desktop/clash.rs) · 可測試目前群組的成員，採序列測試 |
+| [menuProxyDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L146) | 延遲測試 | 已接上 | [clash](src/desktop/clash.rs) · 右鍵選取測試單一出口，支援核心歷史延遲與失敗值 |
+| [menuProxiesSelectActivity](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L147) | 設為活動節點 · Enter | 已接上 | [clash](src/desktop/clash.rs) · 右鍵選取、雙擊或 Enter 切換目前 Selector 的有效成員，其他群組不送切換命令 |
 
 ### [MainWindow.xaml](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml)
 
@@ -487,11 +487,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbRulemode](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L35) | RuleModeSelected | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
-| [cmbSorting](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L52) | SortingSelected | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L87) | AutoRefresh | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
-| [lstProxyGroups](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L93) | SelectedGroup | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
-| [lstProxyDetails](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L137) | SelectedDetail | 部分 | [clash](src/desktop/clash.rs) · 單一 Policy 群組支援即時列表、排序、規則、全域與直連，需另行啟用模式切換 |
+| [cmbRulemode](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L35) | RuleModeSelected | 部分 | [clash](src/desktop/clash.rs) · 依本機 API 模式清單切換，使用按鈕而非下拉選單 |
+| [cmbSorting](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L52) | SortingSelected | 部分 | [clash](src/desktop/clash.rs) · 依延遲、名稱或原始順序切換，未保存排序偏好 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L87) | AutoRefresh | 部分 | [clash](src/desktop/clash.rs) · 可暫停及恢復，更新間隔固定三秒 |
+| [lstProxyGroups](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L93) | SelectedGroup | 已接上 | [clash](src/desktop/clash.rs) · 支援 Selector、URLTest、LoadBalance、Fallback，GLOBAL 置後 |
+| [lstProxyDetails](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L137) | SelectedDetail | 已接上 | [clash](src/desktop/clash.rs) · 顯示群組成員、類型、最新延遲與活動出口，雙擊可選用 |
 
 ### [DNSSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml)
 
@@ -708,9 +708,9 @@
 |---|---|---|---|
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L44) | Remarks | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [togEnabled](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L59) | Enabled | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
-| [cmbRuleType](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L73) | RuleType | 部分 | [rules](src/desktop/rules.rs) · 路由、DNS 或兩者，僅 DNS 限網域及直連或代理解析器 |
-| [cmbOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L97) | OutboundTag | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
-| [btnSelectProfile](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L113) | 選擇節點 | 部分 | [rules](src/desktop/rules.rs) · 選擇唯一名稱節點，套用時建立本次快照，規則集不儲存憑證 |
+| [cmbRuleType](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L73) | RuleType | 部分 | [rules](src/desktop/rules.rs) · 保留空值、路由、DNS 及全部四種狀態，僅 DNS 限網域及直連或代理解析器 |
+| [cmbOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L97) | OutboundTag | 已接上 | [rules](src/desktop/rules.rs) · 可編輯出口名稱、切換三個預設出口或選擇節點 |
+| [btnSelectProfile](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L113) | 選擇節點 | 部分 | [rules](src/desktop/rules.rs) · 可按名稱、訂閱群組與協定分頁搜尋，僅支援唯一名稱及非群組節點 |
 | [txtPort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L132) | Port | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [clbProtocol](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L156) | ListBox | 已接上 | [rules](src/desktop/rules.rs) · 協定多選，自動啟用路由嗅探 |
 | [clbInboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L183) | ListBox | 部分 | [rules](src/desktop/rules.rs) · 支援 SOCKS、HTTP、TUN 入站，未啟用時拒絕套用 |
@@ -718,9 +718,9 @@
 | [chkAutoSort](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L234) | AutoSort | 已接上 | [rules](src/desktop/rules.rs) · 儲存時排序與去除重複網域和 IP |
 | [btnSave](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L238) | 確定 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L244) | 取消 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
-| [txtDomain](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L265) | Domain | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
-| [txtIP](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L277) | IP | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
-| [txtProcess](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L289) | Process | 部分 | [rules](src/desktop/rules.rs) · 支援 Xray 與 sing-box 精確程序名稱 |
+| [txtDomain](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L265) | Domain | 部分 | [rules](src/desktop/rules.rs) · 多行輸入 domain、full、keyword、IP 或 CIDR，區域條件須獨立成規則 |
+| [txtIP](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L277) | IP | 部分 | [rules](src/desktop/rules.rs) · 多行輸入 domain、full、keyword、IP 或 CIDR，區域條件須獨立成規則 |
+| [txtProcess](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L289) | Process | 部分 | [rules](src/desktop/rules.rs) · 多行輸入 Xray 與 sing-box 精確程序名稱，尚不支援程序路徑 |
 
 ### [RoutingRuleSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml)
 
@@ -766,27 +766,27 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L33) | 確定 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L39) | 取消 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
-| [txtRemarks](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L80) | SelectedSource.Remarks | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L33) | 確定 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L39) | 取消 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L80) | SelectedSource.Remarks | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 | [cmbSubItemType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L97) | SubItemType | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
-| [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 按鈕貼上 HTTPS 網址，僅顯示主機 |
+| [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入或貼上 HTTPS 網址，編輯時遮罩，平時只顯示主機 |
 | [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
-| [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
+| [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 | [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
-| [txtFilter](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L214) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
+| [txtFilter](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L214) | 普通分組此處請留空 | 已接上 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 標頭遮罩、Shift+Enter 換行及名稱正則輸入，儲存時驗證 |
 | [cmbConvertTarget](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L231) | 不需要轉換時請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 可指定信任的轉換服務，預解析限系統 DNS |
-| [txtUserAgent](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L246) | 普通分組此處請留空 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
+| [txtUserAgent](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L246) | 普通分組此處請留空 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 | [cmbPreResolve](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L263) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 可指定信任的轉換服務，預解析限系統 DNS |
-| [txtRequestHeaders](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L281) | SelectedSource.RequestHeaders | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
-| [txtSort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L303) | SelectedSource.Sort | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
+| [txtRequestHeaders](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L281) | SelectedSource.RequestHeaders | 已接上 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 標頭遮罩、Shift+Enter 換行及名稱正則輸入，儲存時驗證 |
+| [txtSort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L303) | SelectedSource.Sort | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 | [cmbCustomCoreType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L336) | CustomCoreType | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
-| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L351) | *自訂設定的 Socks 埠值，可留空；當設定此值後，將使用 Xray/sing-box (Tun) 額外啟動一個前置 Socks 服務，提供分流和速度顯示等功能 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
-| [txtPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L369) | 請確保節點別名存在並且唯一 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L351) | *自訂設定的 Socks 埠值，可留空；當設定此值後，將使用 Xray/sing-box (Tun) 額外啟動一個前置 Socks 服務，提供分流和速度顯示等功能 | 部分 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼 |
+| [txtPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L369) | 請確保節點別名存在並且唯一 | 部分 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼 |
 | [btnSelectPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L379) | 選擇節點 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
-| [txtNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L395) | 請確保節點別名存在並且唯一 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [txtNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L395) | 請確保節點別名存在並且唯一 | 部分 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼 |
 | [btnSelectNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L405) | 選擇節點 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
-| [txtMemo](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L421) | SelectedSource.Memo | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
+| [txtMemo](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L421) | SelectedSource.Memo | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 
 ### [SubscriptionWorkflowView.xaml](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml)
 

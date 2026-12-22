@@ -170,49 +170,112 @@ pub(super) fn modes(cfg: &mut Value) -> Result<(), &'static str> {
     Ok(())
 }
 #[derive(Default)]
+struct ProxyGroup {
+    name: String,
+    kind: String,
+    active: String,
+    details: Vec<(String, String)>,
+}
+impl ProxyGroup {
+    fn select(&self, name: &str) -> Option<Action> {
+        (self.kind == "Selector"
+            && !self.name.is_empty()
+            && !name.is_empty()
+            && self.details.iter().any(|(n, _)| n == name))
+        .then(|| Action::Select(self.name.clone(), name.into()))
+    }
+}
+#[derive(Default)]
 struct Proxies {
     mode: String,
     modes: Vec<String>,
-    active: String,
-    details: Vec<(String, String)>,
-    selector: bool,
+    groups: Vec<ProxyGroup>,
+    index: usize,
+    history: HashMap<String, Option<u64>>,
+}
+impl Proxies {
+    fn current(&self) -> Option<&ProxyGroup> {
+        self.groups.get(self.index)
+    }
+}
+fn valid_delay(ms: u64) -> bool {
+    ms > 0 && ms != 99_999_999
 }
 fn proxies(data: &Value, settings: &Value) -> Option<Proxies> {
     let all = data["proxies"].as_object()?;
-    let selector = all.get("Policy").filter(|g| g["type"] == "Selector");
-    let mut details = Vec::new();
+    let mut groups = Vec::new();
+    let mut history = HashMap::new();
     for (name, p) in all {
-        if name == "GLOBAL" || name == "Policy" {
-            continue;
+        if let Some(last) = p["history"].as_array().and_then(|l| l.last()) {
+            history.insert(
+                name.clone(),
+                last["delay"].as_u64().filter(|v| valid_delay(*v)),
+            );
         }
-        if let Some(group) = selector
-            && !group["all"].as_array()?.iter().any(|v| v == name)
+        let kind = p["type"].as_str().unwrap_or_default();
+        if name != "GLOBAL"
+            && !matches!(
+                kind.to_ascii_lowercase().as_str(),
+                "selector" | "urltest" | "loadbalance" | "fallback"
+            )
         {
             continue;
         }
-        details.push((name.clone(), p["type"].as_str().unwrap_or_default().into()));
+        let details = p["all"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter_map(|n| {
+                let p = all.get(n)?;
+                Some((
+                    n.to_owned(),
+                    p["type"].as_str().unwrap_or_default().to_owned(),
+                ))
+            })
+            .collect();
+        groups.push(ProxyGroup {
+            name: name.clone(),
+            kind: kind.into(),
+            active: p["now"].as_str().unwrap_or_default().into(),
+            details,
+        });
+    }
+    groups.sort_by_key(|g| g.name == "GLOBAL");
+    if groups.is_empty() {
+        groups.push(ProxyGroup {
+            name: "目前出口".into(),
+            details: all
+                .iter()
+                .map(|(name, p)| {
+                    (
+                        name.clone(),
+                        p["type"].as_str().unwrap_or_default().to_owned(),
+                    )
+                })
+                .collect(),
+            ..Default::default()
+        });
     }
     Some(Proxies {
-        mode: settings["mode"].as_str()?.into(),
+        groups,
+        index: 0,
+        history,
+        mode: settings["mode"].as_str().unwrap_or_default().into(),
         modes: settings["mode-list"]
-            .as_array()?
-            .iter()
+            .as_array()
+            .into_iter()
+            .flatten()
             .filter_map(Value::as_str)
-            .filter(|&s| matches!(s, "Rule" | "Direct" | "Global"))
+            .filter(|m| !m.is_empty())
             .map(str::to_owned)
             .collect(),
-        active: selector
-            .and_then(|v| v["now"].as_str())
-            .unwrap_or_default()
-            .into(),
-        selector: selector.is_some(),
-        details,
     })
 }
 enum Action {
     Reload,
     Mode(String),
-    Select(String),
+    Select(String, String),
     Delay(Vec<String>),
     List,
     Close(String),
@@ -241,10 +304,10 @@ fn execute(ep: &Endpoint, a: Action) -> Option<Reply> {
             )?;
             reload()
         }
-        Action::Select(name) => {
+        Action::Select(group, name) => {
             ep.request(
                 "PUT",
-                "/proxies/Policy",
+                &format!("/proxies/{}", encode(&group)),
                 &serde_json::json!({"name":name}).to_string(),
             )?;
             reload()
@@ -258,7 +321,8 @@ fn execute(ep: &Endpoint, a: Action) -> Option<Reply> {
                         format!("/proxies/{}/delay?timeout=5000&url={target}", encode(&name));
                     let value = ep
                         .request("GET", &path, "")
-                        .and_then(|d| d["delay"].as_u64());
+                        .and_then(|d| d["delay"].as_u64())
+                        .filter(|v| valid_delay(*v));
                     (name, value)
                 })
                 .collect();
@@ -284,6 +348,7 @@ pub(super) struct Clash {
     proxies: Proxies,
     delays: HashMap<String, Option<u64>>,
     focus_proxy: Option<String>,
+    proxy_menu: bool,
     sort: usize,
     stop_proxy: bool,
     tab: u8,
@@ -299,6 +364,41 @@ pub(super) struct Clash {
     error: bool,
 }
 impl Clash {
+    fn reload_proxies(&mut self, mut proxies: Proxies) {
+        let previous = self.proxies.current().map(|g| g.name.as_str());
+        if let Some(i) = proxies
+            .groups
+            .iter()
+            .position(|g| Some(g.name.as_str()) == previous)
+        {
+            proxies.index = i;
+            self.focus_proxy
+                .take_if(|name| !proxies.groups[i].details.iter().any(|r| r.0 == *name));
+        } else {
+            self.focus_proxy = None;
+        }
+        if self.focus_proxy.is_none() {
+            self.proxy_menu = false;
+        }
+        self.delays.extend(proxies.history.drain());
+        self.proxies = proxies;
+    }
+    fn focus_group(&mut self, i: usize) {
+        self.proxy_menu = false;
+        if i != self.proxies.index && i < self.proxies.groups.len() {
+            self.proxies.index = i;
+            self.focus_proxy = None;
+        }
+    }
+    fn activate_proxy(&mut self) {
+        self.proxy_menu = false;
+        if let Some(group) = self.proxies.current()
+            && let Some(name) = self.focus_proxy.as_deref()
+            && let Some(a) = group.select(name)
+        {
+            self.send(a);
+        }
+    }
     fn send(&mut self, a: Action) {
         let Some(ep) = self.ep.clone() else { return };
         if self.rx.is_some() && matches!(a, Action::List | Action::Reload) {
@@ -331,7 +431,7 @@ pub(super) fn poll(p: &mut Panel) -> bool {
         c.rx = None;
         c.error = reply.is_none();
         match reply {
-            Some(Reply::Reload(proxies)) => c.proxies = proxies,
+            Some(Reply::Reload(proxies)) => c.reload_proxies(proxies),
             Some(Reply::Delays(details)) => c.delays.extend(details),
             Some(Reply::List(rows)) => {
                 c.context.take_if(|id| !rows.iter().any(|r| r.id == *id));
@@ -346,6 +446,7 @@ pub(super) fn poll(p: &mut Panel) -> bool {
         c.last = None;
         c.tab = p.tab;
         c.context = None;
+        c.proxy_menu = false;
         c.editing = false;
         c.confirm = false
     }
@@ -376,15 +477,11 @@ pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel
         && c.ep.is_some()
     {
         match ev.keystroke.key.as_str() {
+            "escape" if c.proxy_menu => c.proxy_menu = false,
             "f5" => c.send(Action::Reload),
-            "enter" if c.proxies.selector && c.focus_proxy.is_some() => {
-                if let Some(name) = c
-                    .focus_proxy
-                    .clone()
-                    .filter(|name| c.proxies.details.iter().any(|item| item.0 == *name))
-                    && c.rx.is_none()
-                {
-                    c.send(Action::Select(name))
+            "enter" => {
+                if !ev.is_held {
+                    c.activate_proxy()
                 }
             }
             _ => return false,
@@ -725,7 +822,8 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
         )
 }
 fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
-    let g = &c.proxies;
+    let empty = ProxyGroup::default();
+    let g = c.proxies.current().unwrap_or(&empty);
     let mut rows = g.details.clone();
     match c.sort {
         0 => {
@@ -774,36 +872,46 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
                 |c| {
                     c.send(Action::Delay(
                         c.proxies
-                            .details
-                            .iter()
+                            .current()
+                            .into_iter()
+                            .flat_map(|group| &group.details)
                             .map(|(name, _)| name.clone())
                             .collect(),
                     ))
                 },
             ))
         })
-        .children(g.modes.iter().map(|mode| {
+        .children(c.proxies.modes.iter().enumerate().map(|(i, mode)| {
             let value = mode.clone();
-            let title = match mode.as_str() {
-                "Direct" => "直連",
-                "Global" => "全域",
-                _ => "規則",
+            let title = match mode.to_ascii_lowercase().as_str() {
+                "direct" => "直連",
+                "global" => "全域",
+                "rule" => "規則",
+                _ => mode.as_str(),
             };
-            button(
-                match mode.as_str() {
-                    "Direct" => "mode-direct",
-                    "Global" => "mode-global",
-                    _ => "mode-rule",
-                },
-                title,
-                g.mode == *mode,
-                cx,
-                move |c| {
-                    if c.rx.is_none() {
-                        c.send(Action::Mode(value.clone()))
+            div()
+                .id(("clash-mode", i))
+                .rounded_md()
+                .px_2()
+                .py_1()
+                .cursor_pointer()
+                .bg(rgb(if *mode == c.proxies.mode {
+                    0x1464ea
+                } else {
+                    0xeaf1fb
+                }))
+                .text_color(rgb(if *mode == c.proxies.mode {
+                    0xffffff
+                } else {
+                    0x153c72
+                }))
+                .child(title.to_owned())
+                .on_click(cx.listener(move |p, _, _, cx| {
+                    if p.clash.rx.is_none() {
+                        p.clash.send(Action::Mode(value.clone()));
+                        cx.notify()
                     }
-                },
-            )
+                }))
         }));
     div()
         .flex()
@@ -814,20 +922,74 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
         .text_xs()
         .child(bar)
         .when(c.error, |v| v.child("本機 API 請求失敗"))
+        .when(c.proxy_menu, |v| {
+            v.child(
+                div()
+                    .flex()
+                    .gap_1()
+                    .child(button(
+                        "proxy-test-selected",
+                        "延遲測試",
+                        false,
+                        cx,
+                        |c| {
+                            c.proxy_menu = false;
+                            if let Some(name) = c.focus_proxy.clone() {
+                                c.send(Action::Delay(vec![name]))
+                            }
+                        },
+                    ))
+                    .when(g.kind == "Selector", |v| {
+                        v.child(button(
+                            "proxy-use-selected",
+                            "設為活動節點 Enter",
+                            false,
+                            cx,
+                            Clash::activate_proxy,
+                        ))
+                    })
+                    .child(button("proxy-dismiss", "取消", false, cx, |c| {
+                        c.proxy_menu = false
+                    })),
+            )
+        })
         .child(
             div()
                 .id("clash-proxies")
                 .overflow_y_scroll()
                 .flex_1()
                 .min_h_0()
-                .child(div().py_1().text_color(rgb(0x60728b)).child(if g.selector {
-                    format!(
-                        "Policy · 全域模式出口 {}    F5 更新 · 選取後按 Enter 套用",
-                        g.active
-                    )
-                } else {
-                    "目前出口 · 若需切換模式，請於設定啟用全域與直連切換".into()
-                }))
+                .child(div().flex().flex_wrap().gap_1().children(
+                    c.proxies.groups.iter().enumerate().map(|(i, group)| {
+                        div()
+                            .id(("clash-group", i))
+                            .cursor_pointer()
+                            .rounded_md()
+                            .px_2()
+                            .py_1()
+                            .truncate()
+                            .bg(rgb(if i == c.proxies.index {
+                                0xdbeafe
+                            } else {
+                                0xf3f5fb
+                            }))
+                            .child(format!("{} · {}", group.name, group.kind))
+                            .on_click(cx.listener(move |p, _, _, cx| {
+                                p.clash.focus_group(i);
+                                cx.notify()
+                            }))
+                    }),
+                ))
+                .child(
+                    div()
+                        .py_1()
+                        .text_color(rgb(0x60728b))
+                        .child(if g.kind == "Selector" {
+                            format!("目前出口 {} · F5 更新 · 雙擊或按 Enter 套用", g.active)
+                        } else {
+                            format!("目前出口 {} · F5 更新", g.active)
+                        }),
+                )
                 .children(rows.into_iter().enumerate().map(|(i, (name, kind))| {
                     let elapsed = match c.delays.get(&name) {
                         Some(Some(ms)) => format!("{ms} ms"),
@@ -845,6 +1007,7 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
                         .border_color(rgb(0xe2e9f4))
                         .child({
                             let focus = name.clone();
+                            let menu_name = name.clone();
                             div()
                                 .id(("proxy-focus", i))
                                 .flex_1()
@@ -856,8 +1019,20 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
                                     0xffffff
                                 }))
                                 .child(format!("{name} · {kind}"))
-                                .on_click(cx.listener(move |p, _, _, cx| {
+                                .on_mouse_down(
+                                    gpui::MouseButton::Right,
+                                    cx.listener(move |p, _, _, cx| {
+                                        p.clash.focus_proxy = Some(menu_name.clone());
+                                        p.clash.proxy_menu = true;
+                                        cx.notify();
+                                    }),
+                                )
+                                .on_click(cx.listener(move |p, ev: &gpui::ClickEvent, _, cx| {
+                                    p.clash.proxy_menu = false;
                                     p.clash.focus_proxy = Some(focus.clone());
+                                    if ev.click_count() == 2 {
+                                        p.clash.activate_proxy()
+                                    }
                                     cx.notify()
                                 }))
                         })
@@ -875,7 +1050,7 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
                                     })),
                             )
                         })
-                        .when(g.selector, |v| {
+                        .when(g.kind == "Selector", |v| {
                             v.child(
                                 div()
                                     .id(("proxy-select", i))
@@ -883,10 +1058,9 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
                                     .cursor_pointer()
                                     .child(if active { "已選" } else { "選用" })
                                     .on_click(cx.listener(move |p, _, _, cx| {
-                                        if p.clash.rx.is_none() {
-                                            p.clash.send(Action::Select(name.clone()));
-                                            cx.notify()
-                                        }
+                                        p.clash.focus_proxy = Some(name.clone());
+                                        p.clash.activate_proxy();
+                                        cx.notify()
                                     })),
                             )
                         })
@@ -939,9 +1113,45 @@ mod tests {
         let data = json!({"proxies":{"Policy":{"type":"Selector","now":"proxy","all":["proxy","direct"]},"proxy":{"type":"Trojan"},"direct":{"type":"Direct"},"GLOBAL":{"type":"Fallback"}}});
         let modes = json!({"mode":"Rule","mode-list":["Rule","Global","Direct"]});
         let proxies = proxies(&data, &modes).unwrap();
-        assert_eq!(proxies.active, "proxy");
-        assert_eq!(proxies.details.len(), 2);
+        assert_eq!(proxies.current().unwrap().active, "proxy");
+        assert_eq!(proxies.current().unwrap().details.len(), 2);
         assert_eq!(proxies.modes.len(), 3);
+    }
+    #[test]
+    fn selector_groups_keep_membership_and_focus() {
+        use serde_json::json;
+        let data = json!({"proxies":{
+            "GLOBAL":{"type":"Selector","all":["A/B","auto"]},
+            "A/B":{"type":"Selector","all":["other","bad","a"],"now":"a"},
+            "auto":{"type":"URLTest","all":["a"]},
+            "a":{"type":"Direct","history":[{"delay":55},{"delay":1}]},
+            "other":{"type":"Trojan","history":[{"delay":99999999}]}
+        }});
+        let load =
+            || proxies(&data, &json!({"mode":"rule","mode-list":["rule","custom"]})).unwrap();
+        let mut c = Clash::default();
+        c.reload_proxies(load());
+        assert_eq!(c.proxies.groups.last().unwrap().name, "GLOBAL");
+        assert_eq!(c.proxies.modes[1], "custom");
+        assert_eq!(c.delays["a"], Some(1));
+        assert_eq!(c.delays["other"], None);
+        let first = c.proxies.current().unwrap();
+        assert_eq!(first.details[0].0, "other");
+        assert_eq!(first.details.len(), 2);
+        assert!(matches!(first.select("a"),Some(Action::Select(group,n)) if group=="A/B"&&n=="a"));
+        assert!(first.select("bad").is_none());
+        c.focus_proxy = Some("a".into());
+        c.focus_group(1);
+        assert!(c.focus_proxy.is_none());
+        assert!(c.proxies.current().unwrap().select("a").is_none());
+        c.focus_proxy = Some("a".into());
+        c.reload_proxies(load());
+        assert_eq!(c.proxies.index, 1);
+        assert_eq!(c.focus_proxy.as_deref(), Some("a"));
+        c.reload_proxies(
+            proxies(&json!({"proxies":{"new":{"type":"Selector"}}}), &json!({})).unwrap(),
+        );
+        assert!(c.focus_proxy.is_none());
     }
     #[test]
     fn close_by_id() {

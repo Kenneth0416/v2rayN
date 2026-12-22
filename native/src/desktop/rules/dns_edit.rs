@@ -5,18 +5,22 @@ pub(super) struct Draft {
     value: String,
     cursor: usize,
     all: bool,
-    json: bool,
+    field: &'static str,
 }
 impl Draft {
-    pub(super) fn start(value: String, json: bool) -> Self {
+    pub(super) fn start(value: String, field: &'static str) -> Self {
         Self {
             value,
-            json,
+            field,
             ..Default::default()
         }
     }
     fn replace(&mut self, text: &str) -> Result<()> {
-        let cap = if self.json { 262144 } else { 65536 };
+        let cap = if self.field == "edit-json" {
+            262144
+        } else {
+            65536
+        };
         let previous = if self.all { 0 } else { self.value.len() };
         if text.len() > cap - previous.min(cap) || previous > cap {
             return Err("內容超出大小限制");
@@ -59,10 +63,12 @@ impl Draft {
         if !self.all {
             preview.insert(self.cursor, '│');
         }
-        view.child(if self.json {
-            "編輯相容 DNS JSON"
-        } else {
-            "編輯 Hosts"
+        view.child(match self.field {
+            "edit-json" => "編輯相容 DNS JSON",
+            "domain" => "編輯網域 · 每行一筆",
+            "ip" => "編輯 IP / CIDR · 每行一筆",
+            "process" => "編輯程序名稱 · 每行一筆",
+            _ => "編輯 Hosts",
         })
         .child("Enter 換行，Home / End 移至行首或行尾，Ctrl+A 全選，Ctrl+Enter 確認，Esc 取消")
         .child(
@@ -85,11 +91,11 @@ impl Draft {
 }
 
 pub(super) fn accept(s: &mut Rules) -> Result<()> {
-    let d = s.dns_edit.as_ref().ok_or("請先編輯 DNS")?;
-    if d.json {
-        s.compat.replace_text(&d.value)?;
-    } else {
-        s.hosts = d.value.clone();
+    let d = s.dns_edit.as_ref().ok_or("請先編輯欄位")?;
+    match d.field {
+        "edit-json" => s.compat.replace_text(&d.value)?,
+        "edit-hosts" => s.hosts = d.value.clone(),
+        field => s.editing.as_mut().ok_or("請先編輯規則")?[field] = json!(d.value),
     }
     s.dns_edit = None;
     Ok(())
@@ -144,7 +150,7 @@ pub(super) fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
 
 #[test]
 fn multiline_edit_preserves_unicode_and_rejects_oversize() {
-    let mut d = Draft::start("測試\n地址".into(), false);
+    let mut d = Draft::start("測試\n地址".into(), "edit-hosts");
     d.navigate("end");
     d.navigate("backspace");
     d.replace("量").unwrap();

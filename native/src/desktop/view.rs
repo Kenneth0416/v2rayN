@@ -48,19 +48,117 @@ pub(super) fn btn(
         .child(theme::label(id, text.into()))
         .on_click(cx.listener(move |s, _, _, cx| s.action(id, cx)))
 }
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct Split {
-    height: f32,
-    width: f32,
+    // Monitor share of the two panels, independently for stacked and side-by-side layouts.
+    ratio: [Option<f32>; 2],
+    #[serde(skip)]
     drag: Option<(bool, f32, f32)>,
 }
-impl Default for Split {
-    fn default() -> Self {
-        Self {
-            height: 196.,
-            width: 348.,
-            drag: None,
+impl Split {
+    fn path() -> Option<std::path::PathBuf> {
+        if std::env::args().any(|v| matches!(v.as_str(), "--demo" | "--ui-smoke")) {
+            return None;
+        }
+        Some(
+            std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+                .join("v2rayN-rs/split.json"),
+        )
+    }
+    pub(super) fn load() -> Self {
+        Self::path()
+            .and_then(|path| Self::read(&path))
+            .unwrap_or_default()
+    }
+    fn read(path: &std::path::Path) -> Option<Self> {
+        let bytes = std::fs::read(path).ok()?;
+        let value: Self = serde_json::from_slice(&bytes).ok()?;
+        value
+            .ratio
+            .iter()
+            .flatten()
+            .all(|r| *r > 0. && *r < 1.)
+            .then_some(value)
+    }
+    fn save(&self, path: &std::path::Path) -> Option<()> {
+        let dir = path.parent()?;
+        std::fs::create_dir_all(dir).ok()?;
+        let file = tempfile::NamedTempFile::new_in(dir).ok()?;
+        serde_json::to_writer(file.as_file(), self).ok()?;
+        file.persist(path).ok()?;
+        Some(())
+    }
+    pub(super) fn import(
+        json: &serde_json::Value,
+        layout: u8,
+        dir: &std::path::Path,
+    ) -> Result<(), &'static str> {
+        let Some(ui) = json.get("UiItem").or_else(|| json.get("uiItem")) else {
+            return Ok(());
+        };
+        let weight = |key: &str, camel: &str| {
+            ui.get(key)
+                .or_else(|| ui.get(camel))?
+                .as_u64()
+                .filter(|n| *n > 0 && *n <= i32::MAX as u64)
+                .map(|n| n as f64)
+        };
+        if layout < 2
+            && let (Some(first), Some(second)) = (
+                weight("MainGirdHeight1", "mainGirdHeight1"),
+                weight("MainGirdHeight2", "mainGirdHeight2"),
+            )
+        {
+            let mut split = Self::default();
+            split.ratio[layout as usize] = Some((second / (first + second)) as f32);
+            split
+                .save(&dir.join("split.json"))
+                .ok_or("分割比例儲存失敗")?;
+        }
+        Ok(())
+    }
+    fn extent(side: bool, window: f32) -> f32 {
+        (window - if side { 32. } else { 170. }).max(1.)
+    }
+    pub(super) fn size(&self, side: bool, window: f32) -> f32 {
+        let initial = if side { 348. } else { 196. };
+        panel_size(
+            side,
+            self.ratio[side as usize].map_or(initial, |r| r * Self::extent(side, window)),
+            window,
+        )
+    }
+    fn resize(&mut self, side: bool, size: f32, window: f32) {
+        let extent = Self::extent(side, window);
+        let ratio = panel_size(side, size, window) / extent;
+        if ratio > 0. && ratio < 1. {
+            self.ratio[side as usize] = Some(ratio);
         }
     }
+}
+#[test]
+fn original_split_weights_roundtrip() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("split.json");
+    Split::import(
+        &serde_json::json!({"UiItem":{"MainGirdHeight1":900,"MainGirdHeight2":300}}),
+        1,
+        temp.path(),
+    )
+    .unwrap();
+    let mut split = Split::read(&path).unwrap();
+    assert_eq!(split.size(true, 1232.), 300.);
+    assert_eq!(split.size(true, 1632.), 400.);
+    assert_eq!(split.size(false, 800.), 196.);
+    split.resize(false, 250., 795.);
+    split.drag = Some((false, 50., 300.));
+    split.save(&path).unwrap();
+    let saved = Split::read(&path).unwrap();
+    assert!(saved.drag.is_none());
+    assert_eq!(saved.size(false, 795.), 250.);
+    assert_eq!(saved.size(true, 1232.), 300.);
+    std::fs::write(&path, br#"{"ratio":[-1,null]}"#).unwrap();
+    assert!(Split::read(&path).is_none());
 }
 fn panel_size(side: bool, size: f32, extent: f32) -> f32 {
     let available = (extent - if side { 550. } else { 332. }).max(72.);
@@ -78,8 +176,15 @@ fn split_bounds() {
     assert_eq!(panel_size(false, 0., 300.), 72.);
 }
 impl Panel {
+    fn save_split(&mut self) {
+        if let Some(path) = Split::path()
+            && self.split.save(&path).is_none()
+        {
+            self.status = "分割比例儲存失敗，僅本次生效".into();
+        }
+    }
     fn splitter(&self, side: bool, extent: f32, cx: &Context<Self>) -> Div {
-        div()
+        click_smoke::target(div(), "splitter")
             .flex()
             .flex_none()
             .items_center()
@@ -103,15 +208,12 @@ impl Panel {
                 gpui::MouseButton::Left,
                 cx.listener(move |s, e: &gpui::MouseDownEvent, _, cx| {
                     if e.click_count == 2 {
-                        if side {
-                            s.split.width = 348.
-                        } else {
-                            s.split.height = 196.
-                        }
+                        s.split.ratio[side as usize] = None;
                         s.split.drag = None;
+                        s.save_split();
                     } else {
                         let offset = if side { e.position.x } else { e.position.y };
-                        let initial = if side { s.split.width } else { s.split.height };
+                        let initial = s.split.size(side, extent);
                         s.split.drag =
                             Some((side, offset.into(), panel_size(side, initial, extent)))
                     }
@@ -669,7 +771,7 @@ impl Render for Panel {
                     .child(self.splitter(false, height, cx))
                     .child(
                         self.monitor(cx)
-                            .h(px(panel_size(false, self.split.height, height)))
+                            .h(px(self.split.size(false, height)))
                             .flex_none(),
                     ),
                 1 => div()
@@ -679,7 +781,7 @@ impl Render for Panel {
                     .child(self.splitter(true, width, cx))
                     .child(
                         self.monitor(cx)
-                            .w(px(panel_size(true, self.split.width, width)))
+                            .w(px(self.split.size(true, width)))
                             .flex_none(),
                     ),
                 _ => col()
@@ -755,21 +857,27 @@ impl Render for Panel {
                 if let Some((side, start, initial)) = s.split.drag {
                     if e.pressed_button != Some(gpui::MouseButton::Left) {
                         s.split.drag = None;
+                        s.save_split();
                         return;
                     }
                     if side {
-                        s.split.width =
-                            panel_size(true, initial + start - f32::from(e.position.x), width)
+                        s.split
+                            .resize(true, initial + start - f32::from(e.position.x), width)
                     } else {
-                        s.split.height =
-                            panel_size(false, initial + start - f32::from(e.position.y), height)
+                        s.split
+                            .resize(false, initial + start - f32::from(e.position.y), height)
                     }
                     cx.notify()
                 }
             }))
             .on_mouse_up(
                 gpui::MouseButton::Left,
-                cx.listener(|s, _, _, _| s.split.drag = None),
+                cx.listener(|s, _, _, cx| {
+                    if s.split.drag.take().is_some() {
+                        s.save_split();
+                        cx.notify()
+                    }
+                }),
             )
             .size_full()
             .bg(rgb(0xf1f4fa))
