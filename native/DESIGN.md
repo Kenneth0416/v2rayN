@@ -8,7 +8,7 @@
 |---|---|---|
 | [MainWindow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml) 初始 1200 × 800、最小寬 800，工具列、可拖動的上下或左右分隔線、頁籤、內嵌提示 | [主視窗](src/desktop.rs) 初始 1200 × 800。[工具列](src/desktop/view.rs) 增設網路、路由、日誌等按鈕。上下監控區固定高 196，左右固定寬 348，缺少對應拖桿 | 依序切三種版面，拖動分隔線、縮放、重開，核對尺寸、選中頁與提示位置 |
 | [ProfilesView](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml) 分組、搜尋、調欄寬、快速測試、資料表及右鍵選單 | [節點清單](src/desktop/view.rs) 使用虛擬列表，列高 40，可在流量與詳情欄位間切換，延遲與速度合欄 | 依欄排序、調欄寬、跨組搜尋、多選後右鍵，核對焦點、排序與選取範圍 |
-| [StatusBarView](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml) 流量、入站、TUN 開關、系統代理與路由下拉、托盤 | [底列](src/desktop/view.rs) 代理按鈕開啟選單，[托盤](src/desktop/tray.rs) 也可切換。TUN 狀態與路由共用按鈕，點擊進路由頁，沒有同位 TUN 開關 | 用模擬代理後端核對四種模式及選中標記，再比對換路由、切 TUN 所需步驟 |
+| [StatusBarView](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml) 流量、入站、TUN 開關、系統代理與路由下拉、托盤 | [底列](src/desktop/view.rs) 代理按鈕開啟選單，[托盤](src/desktop/tray.rs) 也可切換。TUN 與路由已有各自按鈕，管理員流程仍需驗收 | 用模擬代理後端核對四種模式及選中標記，再比對換路由、切 TUN 所需步驟 |
 | [MsgView](../v2rayN/v2rayN.Windows/Views/MsgView.xaml) 過濾、複製、清空、自動更新、跟隨末端及右鍵操作 | [日誌](src/desktop/logs.rs) 可從監控分頁進入，另設頂部入口，需核對清單和右鍵行為 | 暫停後新增訊息、篩選、選取複製、恢復捲動 |
 | [ClashProxiesView](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml) 群組與節點雙清單、測試及選用 | [代理](src/desktop/clash.rs) 需本機 API 端點，[無端點時](src/desktop/view.rs) 只列核心與活動節點摘要 | 比對無端點、載入中、群組測試、切換失敗及重新整理 |
 | [ClashConnectionsView](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml) 主機篩選、排序、中斷、自動欄寬與更新 | [連線](src/desktop/clash.rs) 有端點時清單最多顯示前 500 筆，無端點有簡化檢視 | 載入 501 筆合成資料，篩選末筆、中斷單筆及全部，核對排序 |
@@ -32,7 +32,7 @@
 |---|---|---|
 | [OptionSettingWindow](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml) 分頁、輸入、切換與儲存取消 | [設定頁](src/desktop/options.rs) 內嵌分類與草稿，選值及輸入元件不同 | 依序 Tab 導覽、填無效埠、取消再開、儲存重啟 |
 | [ThemeSettingView](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml) 模式、色票、字級與語言下拉 | [說明 → 外觀](src/desktop/theme.rs) 循環切換，5 種強調色、4 檔字級、3 個語言選項，未翻譯項沿用原字串 | 切深色、系統模式與英文，逐頁檢查混語、截字和重開後外觀 |
-| [GlobalHotkeySettingWindow](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml) 五個鍵位欄、重設、儲存和取消 | [網路 → 設定全域熱鍵](src/desktop/tools.rs) 以剪貼簿設定，註冊限本次執行 | 比對直接按鍵輸入、重複鍵、衝突提示、重開後註冊狀態 |
+| [GlobalHotkeySettingWindow](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml) 五個鍵位欄、重設、儲存和取消 | [網路 → 設定全域熱鍵](src/desktop/tools.rs) 可直接錄製及保存，匯入的隔離工作區不自動註冊 | 比對直接按鍵輸入、重複鍵、衝突提示、重開後註冊狀態 |
 | [DNSSettingWindow](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml) 基本 DNS、解析策略與核心設定 | [網路](src/desktop/tools.rs) 與[路由](src/desktop/rules.rs) 分散處理，沒有相同的獨立視窗 | 填直連、遠端和引導解析器，切核心核對錯誤、取消與保存 |
 | [FullConfigTemplateWindow](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml) 雙核心分頁及一般、TUN 編輯區 | [網路 → 完整配置範本](src/desktop/templates.rs) 按鈕切換核心與一般或 TUN，需信任確認，限本次 | 分別填四份草稿、取消、儲存、重開，檢查是否互相覆寫 |
 | [RoutingSettingWindow](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml) 路由清單、匯入、設預設與策略 | [路由規則集](src/desktop/rules/library.rs) 載入草稿和本次套用為不同動作，原活動路由另有標記 | 切換預設、重啟、比對底列與實際使用規則 |

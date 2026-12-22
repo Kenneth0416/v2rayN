@@ -102,11 +102,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
-| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
-| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
-| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
-| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
 
 ## 選單
 
@@ -184,7 +184,7 @@
 | [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [rules](src/desktop/rules.rs) · 本次原生路由、預設出口及 DNS IP |
 | [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
 | [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 已接上 | [actions](src/desktop/actions.rs) · 可從網路設定開啟 |
-| [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 五組自訂熱鍵，本次執行有效 |
+| [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 五組自訂熱鍵，支援錄製及保存 |
 | [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 部分 | [system](src/desktop/system.rs) · 確認後透過 Windows UAC 啟動同一程式，重新載入已保存工作區，不保留 CLI 參數 |
 | [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 部分 | [system](src/desktop/system.rs) · 確認套件系列名稱後透過 Windows CheckNetIsolation 加入或撤銷豁免 |
 | [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 部分 | [options](src/desktop/options.rs) · 常用設定中可二次確認清除本機節點用量 |
@@ -555,14 +555,14 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnReset](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L26) | 重設 | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
-| [btnSave](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L32) | 確定 | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L38) | 取消 | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
-| [txtGlobalHotkey0](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L85) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
-| [txtGlobalHotkey1](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L102) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
-| [txtGlobalHotkey2](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L119) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
-| [txtGlobalHotkey3](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L135) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
-| [txtGlobalHotkey4](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L151) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項剪貼簿輸入，限本次執行 |
+| [btnReset](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L26) | 重設 | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L32) | 確定 | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L38) | 取消 | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
+| [txtGlobalHotkey0](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L85) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
+| [txtGlobalHotkey1](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L102) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
+| [txtGlobalHotkey2](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L119) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
+| [txtGlobalHotkey3](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L135) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
+| [txtGlobalHotkey4](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L151) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
 
 ### [MainWindow.xaml](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml)
 
@@ -756,9 +756,9 @@
 | [txtSpeedDirectDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L32) | SpeedDirectDisplay | 部分 | [options/xstats](src/desktop/options/xstats.rs) · Xray 代理與直連分開顯示，sing-box 顯示混合計數；只支援預設出站標記 |
 | [txtInboundDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L43) | InboundDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
 | [txtInboundLanDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L45) | InboundLanDisplay | 部分 | [options](src/desktop/options.rs) · 本次啟用後顯示 LAN 入口 |
-| [togEnableTun](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L60) | 啟用 Tun | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |
+| [togEnableTun](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L60) | 啟用 Tun | 部分 | [tun_mode](src/desktop/tun_mode.rs) · 狀態列切換、驗證及回復，尚未實測管理員模式與系統路由 |
 | [cmbSystemProxy](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L73) | 系統代理 | 部分 | [tools](src/desktop/tools.rs) · 狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證 |
-| [cmbRoutings2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L87) | 路由 | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |
+| [cmbRoutings2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L87) | 路由 | 部分 | [actions](src/desktop/actions.rs) · 路由設定頁，未直接切換 |
 | [txtRunningServerDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L99) | RunningServerDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
 | [txtRunningInfoDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L101) | RunningInfoDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
 

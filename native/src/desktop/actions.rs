@@ -41,6 +41,10 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
 }
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        #[cfg(windows)]
+        if self.record_hotkey(ev, cx) {
+            return;
+        }
         if self.page == "dav"
             && self.custom.is_none()
             && self.editor.is_none()
@@ -191,7 +195,7 @@ impl Panel {
         self.results.clear();
         self.marked.clear();
     }
-    pub(super) fn finish_edit(&mut self, p: Profile) {
+    pub(super) fn finish_edit(&mut self, mut p: Profile) {
         self.custom = None;
         self.editor = None;
         self.reset_metrics();
@@ -199,15 +203,26 @@ impl Panel {
             self.rows[i] = p;
             i
         } else {
+            p.manual = true;
+            if self.group != 0 {
+                p.group = self.group;
+                p.group_name = self
+                    .rows
+                    .iter()
+                    .find(|r| r.group == self.group)
+                    .map(|r| r.group_name.clone())
+                    .unwrap_or_default();
+            }
             self.rows.push(p);
             self.rows.len() - 1
         };
-        self.group = 0;
-        self.filter = None;
-        self.query.clear();
         self.refresh();
-        self.select(i, false, false);
-        self.status = "已更新，按「記住工作區」可保存變更".into();
+        if self.visible.contains(&i) {
+            self.select(i, false, false);
+            self.status = "已更新節點".into();
+        } else {
+            self.status = "已更新節點，當前篩選未顯示此項".into();
+        }
         if self.layout == 2 {
             self.tab = 3
         }
@@ -356,6 +371,7 @@ impl Panel {
                 self.refresh()
             }
             "filter" => self.filter_next(),
+            "toggle-tun" => self.toggle_tun(cx),
             "sysproxy" => self.popup = "sysproxy",
             "policy" | "rules" => {
                 rules::open(self);
@@ -368,7 +384,8 @@ impl Panel {
                     self.tab = 3
                 }
                 self.page = "nodes";
-                self.tab = if self.layout == 2 { 3 } else { 0 }
+                self.tab = if self.layout == 2 { 3 } else { 0 };
+                self.autosave();
             }
             "messages" => self.tab = 0,
             "proxies" => self.tab = 1,
@@ -397,7 +414,8 @@ impl Panel {
                     Engine::Sing
                 } else {
                     Engine::Xray
-                }
+                };
+                self.autosave();
             }
             "reload" | "activate" => {
                 if act == "reload" && self.active.is_some() {

@@ -1,6 +1,6 @@
 use super::*;
 use tray_icon::{
-    Icon, TrayIcon, TrayIconBuilder,
+    Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
     menu::{Menu, MenuEvent, MenuItem},
 };
 
@@ -39,6 +39,7 @@ pub fn build() -> Option<TrayIcon> {
             .ok()?;
     }
     TrayIconBuilder::new()
+        .with_menu_on_left_click(false)
         .with_tooltip("v2rayN Rust")
         .with_icon(Icon::from_rgba(rgba, 32, 32).ok()?)
         .with_menu(Box::new(menu))
@@ -46,20 +47,27 @@ pub fn build() -> Option<TrayIcon> {
         .ok()
 }
 pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
+    while let Ok(event) = TrayIconEvent::receiver().try_recv() {
+        if let TrayIconEvent::Click {
+            id,
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            ..
+        } = event
+            && panel._tray.as_ref().is_some_and(|tray| tray.id() == &id)
+        {
+            toggle_visibility(panel, window, cx);
+        }
+    }
     while let Ok(event) = MenuEvent::receiver().try_recv() {
         match event.id.0.as_str() {
-            "show" => {
-                show(panel);
-                cx.activate(true);
-                window.activate_window()
-            }
+            "show" => reveal(panel, window, cx),
             "toggle" => {
                 panel.toggle();
                 cx.notify()
             }
             "exit" => {
-                panel.restore_proxy();
-                panel.session.take();
+                // The quit hook performs the final save, proxy restore and core stop.
                 cx.quit();
                 break;
             }
@@ -94,39 +102,75 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
     }
 }
 
-// GPUI's Windows hide implementation is a no-op. Keep the owning thread's HWND.
-pub(super) fn hide(panel: &mut Panel) {
-    if panel._tray.is_none() || panel.hidden.is_some() {
-        return;
+// Tray clicks can focus the invisible message window. Use the GPUI HWND.
+pub(super) fn handle(window: &Window) -> Option<usize> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    match HasWindowHandle::window_handle(window).ok()?.as_raw() {
+        RawWindowHandle::Win32(h) => Some(h.hwnd.get() as usize),
+        _ => None,
     }
-    use windows_sys::Win32::UI::{
-        Input::KeyboardAndMouse::GetActiveWindow, WindowsAndMessaging::*,
-    };
-    // SAFETY: only change a top-level window on this GUI thread in our own process.
-    unsafe {
-        let hwnd = GetActiveWindow();
-        let mut owner = 0;
-        if hwnd.is_null()
-            || GetWindowThreadProcessId(hwnd, &mut owner) == 0
-            || owner != std::process::id()
-        {
-            return;
-        }
-        if ShowWindow(hwnd, SW_HIDE) != 0 {
-            panel.hidden = Some(hwnd as usize)
+}
+use windows_sys::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
+fn owned(panel: &Panel) -> Option<HWND> {
+    let hwnd = panel.hwnd? as HWND;
+    let mut owner = 0;
+    // SAFETY: validate ownership before every use.
+    let thread = unsafe { GetWindowThreadProcessId(hwnd, &mut owner) };
+    (thread != 0 && owner == std::process::id()).then_some(hwnd)
+}
+pub(super) fn hide(panel: &mut Panel) {
+    if panel._tray.is_some()
+        && let Some(hwnd) = owned(panel)
+    {
+        // SAFETY: HWND belongs to this process' GPUI window.
+        unsafe {
+            ShowWindow(hwnd, SW_HIDE);
         }
     }
 }
-pub(super) fn show(panel: &mut Panel) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::*;
-    if let Some(id) = panel.hidden.take() {
-        // SAFETY: validate ownership again, in case the window was destroyed.
+fn reveal(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
+    if let Some(hwnd) = owned(panel) {
+        // SAFETY: validated above. Keep a maximized window maximized.
         unsafe {
-            let hwnd = id as windows_sys::Win32::Foundation::HWND;
-            let mut owner = 0;
-            if GetWindowThreadProcessId(hwnd, &mut owner) != 0 && owner == std::process::id() {
-                ShowWindow(hwnd, SW_RESTORE);
-            }
+            ShowWindow(
+                hwnd,
+                if IsIconic(hwnd) != 0 {
+                    SW_RESTORE
+                } else {
+                    SW_SHOW
+                },
+            );
         }
     }
+    cx.activate(true);
+    window.activate_window();
+}
+fn visible(panel: &Panel) -> Option<bool> {
+    // SAFETY: the queried window belongs to this application.
+    owned(panel).map(|hwnd| unsafe { IsWindowVisible(hwnd) != 0 })
+}
+pub(super) fn toggle_visibility(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
+    if panel._tray.is_some()
+        && visible(panel) == Some(true)
+        && owned(panel).is_some_and(|hwnd| unsafe { IsIconic(hwnd) == 0 })
+    {
+        hide(panel);
+    } else {
+        reveal(panel, window, cx);
+    }
+}
+fn close_allowed(has_tray: bool, visible_after_hide: Option<bool>) -> bool {
+    !has_tray || visible_after_hide != Some(false)
+}
+pub(super) fn allow_close(panel: &mut Panel) -> bool {
+    hide(panel);
+    close_allowed(panel._tray.is_some(), visible(panel))
+}
+
+#[test]
+fn close_button_requires_recoverable_tray() {
+    assert!(!close_allowed(true, Some(false)));
+    assert!(close_allowed(false, Some(false)));
+    assert!(close_allowed(true, None));
+    assert!(close_allowed(true, Some(true)));
 }

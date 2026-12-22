@@ -208,6 +208,7 @@ impl Panel {
                                             }
                                         });
                                     row()
+                                        .w_full()
                                         .id(i)
                                         .when(
                                             s.options.drag()
@@ -620,15 +621,12 @@ impl Render for Panel {
             )))
             .child(btn("engine", self.engine.name(), false, cx))
             .child(btn(
-                "policy",
-                if tun() {
-                    "TUN 開啟 · 路由"
-                } else {
-                    "TUN 關閉 · 路由"
-                },
-                false,
+                "toggle-tun",
+                if tun() { "TUN 開啟" } else { "TUN 關閉" },
+                tun(),
                 cx,
             ))
+            .child(btn("policy", "路由", false, cx))
             .when_some(self.options.lan_label(), |r, text| r.child(hint(text)))
             .when_some(self.options.traffic.label(), |row, text| {
                 row.child(hint(text))

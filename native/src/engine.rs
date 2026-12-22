@@ -139,7 +139,7 @@ impl Engine {
     }
     pub(crate) fn spawn(self, cfg: &Value, check: bool) -> Result<Session> {
         if !check && has_tun(cfg) && !tun_authorized() {
-            return Err("TUN 需要透過 --network 設定及 --allow-tun 明確授權");
+            return Err("請使用狀態列 TUN 開關或 --network 搭配 --allow-tun 明確授權");
         }
         let mut cmd = Command::new(self.binary()?);
         #[cfg(feature = "desktop")]
@@ -269,10 +269,24 @@ impl Engine {
         Ok(session)
     }
 }
-fn tun_authorized() -> bool {
+// GUI consent applies only on this window's event thread. Background probes and
+// subscription work must never inherit permission to create a virtual interface.
+#[cfg(feature = "desktop")]
+thread_local! {
+    static GUI_TUN: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+#[cfg(feature = "desktop")]
+pub(crate) fn set_gui_tun(enabled: bool) {
+    GUI_TUN.set(Some(enabled))
+}
+pub(crate) fn tun_authorized() -> bool {
+    #[cfg(feature = "desktop")]
+    if let Some(enabled) = GUI_TUN.get() {
+        return enabled;
+    }
     crate::OPTIONS.get().is_some_and(|o| o["tun"] == true)
 }
-fn has_tun(cfg: &Value) -> bool {
+pub(crate) fn has_tun(cfg: &Value) -> bool {
     cfg["inbounds"].as_array().is_some_and(|ins| {
         ins.iter().any(|v| {
             ["type", "protocol"].iter().any(|k| {

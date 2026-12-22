@@ -49,7 +49,8 @@ Mark QrcodeView 'imgQrcode' diagnostic 'fn code' '分享 QR 碼' $true
 Mark StatusBarView 'txtInboundDisplay txtRunningServerDisplay txtRunningInfoDisplay' view 'self.status' '顯示部分執行狀態'
 Mark StatusBarView 'menuExit' tray 'quit' '托盤結束' $true
 Mark StatusBarView 'menuSystemProxySet menuSystemProxySet2 cmbSystemProxy' tools 'proxy_action' '狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證'
-Mark StatusBarView 'togEnableTun cmbRoutings2' tools 'load_policy' '須載入政策或命令列啟用'
+Mark StatusBarView 'togEnableTun' tun_mode 'switch_tun' '狀態列切換、驗證及回復，尚未實測管理員模式與系統路由'
+Mark StatusBarView 'cmbRoutings2' actions 'rules::open' '路由設定頁，未直接切換'
 Mark OptionSettingWindow 'togAutoRoute togStrictRoute cmbIpv4Address cmbIpv6Address' tools 'load_policy' '核心設定有固定值，無獨立選項'
 Mark OptionSettingWindow 'togSecondLocalPortEnabled' tools '"http"' '可切換 HTTP 入口'
 Mark DNSSettingWindow 'cmbRemoteDNS' tools 'load_policy' '網路政策單一 DNS'
@@ -58,7 +59,7 @@ Mark BackupAndRestoreView 'menuLocalBackup menuLocalRestore' actions '"save"' '�
 Mark SubSettingWindow 'menuSubAdd menuSubAdd2' tools 'subscribe' '從剪貼簿新增 HTTPS 來源'
 Mark SubEditWindow 'txtUrl txtAutoUpdateInterval' tools 'feed_start' 'HTTPS 來源與固定更新週期'
 Mark SubscriptionWorkflowView 'chkUseProxy' tools '"via"' '可經代理更新，無工作流'
-Mark MainWindow 'menuGlobalHotkeySetting' hotkeys 'RegisterHotKey' '五組自訂熱鍵，本次執行有效'
+Mark MainWindow 'menuGlobalHotkeySetting' hotkeys 'RegisterHotKey' '五組自訂熱鍵，支援錄製及保存'
 Mark ProfilesView 'menuSortServerResult' actions '"sort"' '按 TCP 延遲排序'
 Mark SubSettingWindow 'menuSubDelete menuSubDelete2 menuSubEdit menuSubEdit2' tools '"forget"' '更換網址及移除訂閱來源'
 Mark MainWindow 'gridMain gridMain1 gridMain2' view 'self.layout' '三種佈局切換'
@@ -145,7 +146,7 @@ foreach($s in Get-Content "$up/ServiceLib/Enums/EGlobalHotkey.cs"){
     $ln++
     if($s -match '^\s*(\w+)\s*=\s*\d+'){
         $binding=$null
-        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC')}
+        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC')}
         AddRow '全域熱鍵' 'ServiceLib/Enums/EGlobalHotkey.cs' $ln $Matches[1] 'EGlobalHotkey' $binding
     }
 }

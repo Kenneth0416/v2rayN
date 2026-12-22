@@ -20,6 +20,7 @@ mod theme;
 mod tools;
 #[cfg(windows)]
 mod tray;
+mod tun_mode;
 mod updates;
 mod view;
 mod workspace;
@@ -31,9 +32,10 @@ use gpui::{
 use std::collections::HashMap;
 use std::time::Duration;
 fn tun() -> bool {
-    crate::OPTIONS.get().is_some_and(|o| o["tun"] == true)
+    crate::engine::tun_authorized()
 }
 struct Panel {
+    autosave: workspace::Autosave,
     smoke_page: usize,
     rules: rules::Rules,
     options: options::Options,
@@ -78,7 +80,7 @@ struct Panel {
     visible: Vec<usize>,
     filter: Option<i64>,
     #[cfg(windows)]
-    hidden: Option<usize>,
+    hwnd: Option<usize>,
     #[cfg(windows)]
     _tray: Option<tray_icon::TrayIcon>,
 }
@@ -104,11 +106,12 @@ impl Panel {
         if self.selected.is_some_and(|i| !self.visible.contains(&i)) {
             self.selected = None
         }
+        self.autosave();
     }
     fn append(&mut self, list: Vec<Profile>) {
         self.batch = None;
         self.filter = None;
-        self.status = format!("已加入 {} 筆節點，本次變更只保留至關閉視窗。", list.len());
+        self.status = format!("已加入 {} 筆節點。", list.len());
         self.page = "nodes";
         self.query.clear();
         self.group = 0;
@@ -127,6 +130,7 @@ impl Panel {
     }
     fn poll(&mut self, cx: &mut Context<Self>) {
         self.service_poll(cx);
+        self.flush_autosave();
         if options::poll(self) {
             cx.notify()
         }
@@ -290,6 +294,7 @@ impl Panel {
             Ok(session) => {
                 self.active = self.selected;
                 self.session = Some(session);
+                self.autosave();
                 self.status = "核心執行中，尚未驗證遠端連線".into()
             }
             Err(msg) => self.status = msg.into(),
@@ -326,7 +331,16 @@ pub fn run() {
                 cx.new(|cx: &mut Context<Panel>| {
                     let focus = cx.focus_handle();
                     window.focus(&focus);
+                    #[cfg(windows)]
+                    {
+                        let weak = cx.weak_entity();
+                        window.on_window_should_close(cx, move |_, cx| {
+                            weak.update(cx, |s, _| tray::allow_close(s)).unwrap_or(true)
+                        });
+                    }
                     cx.on_app_quit(|s, _| {
+                        s.autosave();
+                        s.flush_autosave();
                         s.restore_proxy();
                         s.session.take();
                         async {}
@@ -357,15 +371,14 @@ pub fn run() {
                                     #[cfg(windows)]
                                     tray::poll(s, _window, cx);
                                     #[cfg(windows)]
-                                    if let Some(key) =
-                                        s.keys.as_ref().and_then(|h| h.events.try_recv().ok())
+                                    if let Some(key) = s
+                                        .keys
+                                        .as_ref()
+                                        .and_then(|h| h.events.try_recv().ok())
+                                        .filter(|_| !s.hot_editing())
                                     {
                                         match key {
-                                            1 => {
-                                                tray::show(s);
-                                                cx.activate(true);
-                                                _window.activate_window()
-                                            }
+                                            1 => tray::toggle_visibility(s, _window, cx),
                                             2..=5 => {
                                                 s.service_action(hotkeys::ACTIONS[key - 1].1, cx)
                                             }
@@ -390,6 +403,7 @@ pub fn run() {
                     })
                     .detach();
                     let mut panel = Panel {
+                        autosave: Default::default(),
                         smoke_page: 0,
                         #[cfg(windows)]
                         keys: None,
@@ -445,7 +459,7 @@ pub fn run() {
                         },
                         filter: None,
                         #[cfg(windows)]
-                        hidden: None,
+                        hwnd: tray::handle(window),
                         #[cfg(windows)]
                         _tray: tray::build(),
                         engine: if tun()
@@ -465,6 +479,8 @@ pub fn run() {
                         panel.tab = 3
                     }
                     panel.resume(false);
+                    #[cfg(windows)]
+                    panel.restore_hotkeys();
                     panel
                 })
             },

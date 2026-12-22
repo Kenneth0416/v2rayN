@@ -51,17 +51,157 @@ pub(super) fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine, Option<usiz
         selected,
     ))
 }
+type Fingerprint = [u8; 32];
+
+fn fingerprint(row: &Profile) -> Fingerprint {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    // Hash directly to avoid keeping an additional plaintext copy of the vault.
+    serde_json::to_writer(&mut hash, row).expect("Profile fields are JSON values");
+    hash.finalize().into()
+}
+
+#[derive(PartialEq, Eq)]
+struct Revision {
+    rows: Vec<Fingerprint>,
+    layout: u8,
+    engine: &'static str,
+    selected: Option<usize>,
+}
+
+impl Revision {
+    fn new(rows: &[Profile], layout: u8, engine: Engine, selected: Option<usize>) -> Self {
+        Self {
+            rows: rows.iter().map(fingerprint).collect(),
+            layout,
+            engine: engine.name(),
+            selected: selected.filter(|i| *i < rows.len()),
+        }
+    }
+
+    // A filter can hide the selected row and sorting can move it. Neither
+    // operation should change the default server when the core is stopped.
+    fn remap(&self, next: &Revision) -> Option<usize> {
+        let i = self.selected?;
+        let key = self.rows.get(i)?;
+        if next.rows.get(i) == Some(key) {
+            return Some(i);
+        }
+        next.rows.iter().position(|r| r == key).or_else(|| {
+            (self.rows.len() == next.rows.len()
+                && self
+                    .rows
+                    .iter()
+                    .zip(&next.rows)
+                    .filter(|(a, b)| a != b)
+                    .count()
+                    == 1)
+                .then_some(i)
+        })
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Autosave {
+    pending: bool,
+    saved: Option<Revision>,
+}
+
+impl Autosave {
+    fn commit(
+        &mut self,
+        path: &Path,
+        rows: &[Profile],
+        layout: u8,
+        engine: Engine,
+        active: Option<usize>,
+        selected: Option<usize>,
+        explicit: bool,
+    ) -> Result<(), &'static str> {
+        if !explicit && self.saved.is_none() && rows.is_empty() {
+            return Ok(());
+        }
+        let mut next = Revision::new(rows, layout, engine, active);
+        next.selected = next
+            .selected
+            .or_else(|| {
+                if explicit {
+                    None
+                } else {
+                    self.saved.as_ref()?.remap(&next)
+                }
+            })
+            .or(selected.filter(|i| *i < rows.len()));
+        if !explicit && self.saved.as_ref() == Some(&next) {
+            return Ok(());
+        }
+        let dir = path.parent().ok_or("無法定位工作區")?;
+        std::fs::create_dir_all(dir).map_err(|_| "工作區無法建立")?;
+        // Serialize the compare-and-replace operation across running clients.
+        let lock = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path.with_extension("lock"))
+            .map_err(|_| "工作區鎖定檔無法開啟")?;
+        lock.try_lock().map_err(|_| "另一個視窗正在儲存，請重試")?;
+        let disk = if path.try_exists().map_err(|_| "無法檢查工作區")? {
+            let (data, layout, engine, selected) = read(path)?;
+            Some(Revision::new(&data, layout, engine, selected))
+        } else {
+            None
+        };
+        if self.saved != disk {
+            return Err("工作區已在其他視窗變更，請先另存加密清單再重新開啟");
+        }
+        if disk.as_ref() != Some(&next) {
+            write(path, rows, layout, engine, next.selected)?;
+        }
+        self.saved = Some(next);
+        Ok(())
+    }
+}
+
 impl Panel {
-    pub(super) fn remember(&mut self) {
-        self.status = match path().ok_or("需要 Windows").and_then(|p| {
-            write(
-                &p,
-                &self.rows,
-                self.layout,
-                self.engine,
-                self.active.or(self.selected),
+    pub(super) fn autosave(&mut self) {
+        self.autosave.pending = true;
+    }
+
+    fn save_pending(&mut self, explicit: bool) -> Result<(), &'static str> {
+        self.autosave.pending = false;
+        if matches!(
+            std::env::args().nth(1).as_deref(),
+            Some("--ui-smoke" | "--demo")
+        ) {
+            return Err("示範模式不會寫入工作區");
+        }
+        self.autosave.commit(
+            &path().ok_or("需要 Windows")?,
+            &self.rows,
+            self.layout,
+            self.engine,
+            self.active,
+            self.selected,
+            explicit,
+        )
+    }
+
+    pub(super) fn flush_autosave(&mut self) {
+        if self.autosave.pending
+            && cfg!(windows)
+            && !matches!(
+                std::env::args().nth(1).as_deref(),
+                Some("--ui-smoke" | "--demo")
             )
-        }) {
+            && let Err(e) = self.save_pending(false)
+        {
+            self.status = format!("自動儲存失敗 · {e}。請按「記住工作區」重試");
+        }
+    }
+
+    pub(super) fn remember(&mut self) {
+        self.status = match self.save_pending(true) {
             Ok(()) => "已加密保存清單、核心及佈局，下次啟動會開啟此快照".into(),
             Err(e) => e.into(),
         }
@@ -86,6 +226,7 @@ impl Panel {
             match read(&p) {
                 Ok((rows, layout, engine, selected)) => {
                     if !previous {
+                        self.autosave.saved = Some(Revision::new(&rows, layout, engine, selected));
                         self.layout = layout;
                         if layout == 2 {
                             self.tab = 3
@@ -98,7 +239,8 @@ impl Panel {
                         self.append_import(rows)
                     } else {
                         self.append(rows);
-                        self.selected = selected
+                        self.selected = selected;
+                        self.autosave.pending = false;
                     }
                     self.status = "已開啟工作區快照，尚未啟動核心".into();
                     #[cfg(windows)]
@@ -136,4 +278,75 @@ fn snapshot_versions() {
         read(&path.with_extension("previous.v2vault")).unwrap().0[0].kind,
         5
     );
+}
+
+#[cfg(windows)]
+#[test]
+fn autosave_edits_order_activation_deletion_and_noop() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("workspace.v2vault");
+    let mut state = Autosave::default();
+    let mut rows = vec![Profile::demo(1), Profile::demo(5), Profile::demo(6)];
+    let mut save = |rows: &[Profile], active| {
+        state
+            .commit(&path, rows, 1, Engine::Xray, active, None, false)
+            .unwrap()
+    };
+    save(&[], None);
+    assert!(!path.exists());
+    save(&rows, Some(1));
+    assert_eq!(read(&path).unwrap().3, Some(1));
+    let first = std::fs::read(&path).unwrap();
+    save(&rows, None);
+    assert!(std::fs::read(&path).unwrap() == first);
+    rows[1].name = "renamed".into();
+    save(&rows, None);
+    let (restored, _, _, selected) = read(&path).unwrap();
+    assert_eq!(restored[1].name, "renamed");
+    assert_eq!(selected, Some(1));
+    rows.swap(0, 1);
+    save(&rows, None);
+    assert_eq!(read(&path).unwrap().3, Some(0));
+    rows.push(Profile::demo(8));
+    save(&rows, Some(3));
+    rows.remove(0);
+    save(&rows, None);
+    assert_eq!(read(&path).unwrap().3, Some(2));
+    rows.clear();
+    save(&rows, None);
+    let (data, _, _, selected) = read(&path).unwrap();
+    assert!(data.is_empty() && selected.is_none());
+    assert_eq!(
+        read(&path.with_extension("previous.v2vault"))
+            .unwrap()
+            .0
+            .len(),
+        3
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn autosave_preserves_foreign_or_damaged_workspace() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("workspace.v2vault");
+    let mut state = Autosave::default();
+    let mut save = |kind| {
+        state.commit(
+            &path,
+            &[Profile::demo(kind)],
+            0,
+            Engine::Sing,
+            None,
+            None,
+            false,
+        )
+    };
+    save(1).unwrap();
+    write(&path, &[Profile::demo(6)], 1, Engine::Xray, Some(0)).unwrap();
+    assert!(save(5).is_err());
+    assert_eq!(read(&path).unwrap().0[0].kind, 6);
+    std::fs::write(&path, b"invalid").unwrap();
+    assert!(save(4).is_err());
+    assert!(std::fs::read(path).unwrap() == b"invalid");
 }

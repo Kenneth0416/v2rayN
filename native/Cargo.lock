@@ -6549,6 +6549,7 @@ dependencies = [
  "image",
  "percent-encoding",
  "qrcode",
+ "raw-window-handle",
  "regex",
  "rfd",
  "rqrr",

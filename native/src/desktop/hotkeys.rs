@@ -28,10 +28,15 @@ fn original_action_order() {
 pub struct Hotkeys {
     pub events: mpsc::Receiver<usize>,
     stop: mpsc::Sender<()>,
+    worker: Option<std::thread::JoinHandle<()>>,
+    spec: String,
 }
 impl Drop for Hotkeys {
     fn drop(&mut self) {
         let _ = self.stop.send(());
+        if let Some(handle) = self.worker.take() {
+            let _ = handle.join();
+        }
     }
 }
 fn parse(s: &str) -> Option<(u32, u32)> {
@@ -39,9 +44,16 @@ fn parse(s: &str) -> Option<(u32, u32)> {
     let mut key = None;
     for item in s.to_ascii_lowercase().split('+') {
         match item.trim() {
-            "ctrl" => mods |= MOD_CONTROL,
-            "alt" => mods |= MOD_ALT,
-            "shift" => mods |= MOD_SHIFT,
+            "ctrl" | "control" if mods & MOD_CONTROL == 0 => mods |= MOD_CONTROL,
+            "alt" if mods & MOD_ALT == 0 => mods |= MOD_ALT,
+            "shift" if mods & MOD_SHIFT == 0 => mods |= MOD_SHIFT,
+            k if k.starts_with('f') && k.len() > 1 && key.is_none() => {
+                let n = k[1..].parse::<u32>().ok()?;
+                if !(1..=24).contains(&n) || n == 12 {
+                    return None;
+                }
+                key = Some(u32::from(VK_F1) + n - 1);
+            }
             k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() && key.is_none() => {
                 key = Some(k.as_bytes()[0].to_ascii_uppercase() as u32)
             }
@@ -62,51 +74,227 @@ pub fn register(text: &str) -> Result<Hotkeys, &'static str> {
         .collect::<Option<Vec<_>>>()
         .filter(|v| !v.is_empty() && matches!(text.split(',').count(), 3 | 5))
         .ok_or("需要三組或五組以逗號隔開的熱鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")?;
-    let (tx, events) = mpsc::channel();
+    let (tx, events) = mpsc::sync_channel(8);
     let (stop, rx) = mpsc::channel();
     let (ready, ok) = mpsc::sync_channel(1);
-    std::thread::spawn(move || {
-        // SAFETY: NULL hwnd registers thread-local hotkeys. Only this thread owns those ids.
-        unsafe {
-            let mut msg = MSG::default();
-            let mut count = 0;
-            for (i, (mods, key)) in &pairs {
-                if RegisterHotKey(std::ptr::null_mut(), *i, *mods, *key) == 0 {
-                    break;
+    let worker = std::thread::Builder::new()
+        .name("v2rayn-hotkeys".into())
+        .spawn(move || {
+            // SAFETY: NULL hwnd registers thread-local hotkeys. Only this thread owns those ids.
+            unsafe {
+                let mut msg = MSG::default();
+                let mut count = 0;
+                for (i, (mods, key)) in &pairs {
+                    if RegisterHotKey(std::ptr::null_mut(), *i, *mods, *key) == 0 {
+                        break;
+                    }
+                    count += 1;
                 }
-                count += 1;
-            }
-            let _ = ready.send(count == pairs.len());
-            while count == pairs.len()
-                && matches!(
-                    rx.recv_timeout(Duration::from_millis(50)),
-                    Err(mpsc::RecvTimeoutError::Timeout)
-                )
-            {
-                while PeekMessageW(
-                    &mut msg,
-                    std::ptr::null_mut(),
-                    WM_HOTKEY,
-                    WM_HOTKEY,
-                    PM_REMOVE,
-                ) != 0
+                let _ = ready.send(count == pairs.len());
+                while count == pairs.len()
+                    && matches!(
+                        rx.recv_timeout(Duration::from_millis(50)),
+                        Err(mpsc::RecvTimeoutError::Timeout)
+                    )
                 {
-                    let _ = tx.send(msg.wParam);
+                    while PeekMessageW(
+                        &mut msg,
+                        std::ptr::null_mut(),
+                        WM_HOTKEY,
+                        WM_HOTKEY,
+                        PM_REMOVE,
+                    ) != 0
+                    {
+                        let _ = tx.try_send(msg.wParam);
+                    }
+                }
+                for (i, _) in pairs.into_iter().take(count) {
+                    UnregisterHotKey(std::ptr::null_mut(), i);
                 }
             }
-            for (i, _) in pairs.into_iter().take(count) {
-                UnregisterHotKey(std::ptr::null_mut(), i);
-            }
-        }
-    });
+        })
+        .map_err(|_| "無法啟動全域熱鍵服務")?;
     if ok.recv() != Ok(true) {
+        let _ = worker.join();
         return Err("熱鍵衝突，未啟用");
     }
-    Ok(Hotkeys { events, stop })
+    Ok(Hotkeys {
+        events,
+        stop,
+        worker: Some(worker),
+        spec: text.to_owned(),
+    })
 }
 #[test]
 fn only_explicit_chords() {
     assert!(parse("alt+ctrl+x").is_some());
     assert!(parse("X").is_none());
     assert!(parse("alt+x+y").is_none());
+}
+pub fn capture(ev: &gpui::KeyDownEvent) -> Result<String, &'static str> {
+    chord(&ev.keystroke.key, ev.keystroke.modifiers)
+}
+fn chord(key: &str, mods: gpui::Modifiers) -> Result<String, &'static str> {
+    if matches!(key, "backspace" | "delete") && mods == gpui::Modifiers::default() {
+        return Ok(String::new());
+    }
+    if mods.platform || mods.function {
+        return Err("不支援 Windows 或 Fn 組合鍵");
+    }
+    let mut text = String::new();
+    if mods.control {
+        text.push_str("Ctrl+")
+    }
+    if mods.shift {
+        text.push_str("Shift+")
+    }
+    if mods.alt {
+        text.push_str("Alt+")
+    }
+    text.push_str(&key.to_ascii_uppercase());
+    parse(&text).ok_or("請搭配 Ctrl 或 Alt，使用英數字或 F1 至 F24（F12 除外）")?;
+    Ok(text)
+}
+
+fn validate(spec: &[String; 5]) -> Result<(), &'static str> {
+    let mut used = std::collections::HashSet::new();
+    for field in spec.iter().filter(|f| !f.is_empty()) {
+        if field.len() > 48 {
+            return Err("熱鍵格式過長");
+        }
+        let pair = parse(field).ok_or("熱鍵組合無效")?;
+        if !used.insert(pair) {
+            return Err("同一組熱鍵不可指派給多個動作");
+        }
+    }
+    Ok(())
+}
+
+pub fn parse_list(text: &str) -> Result<[String; 5], &'static str> {
+    if text.len() > 256 || !matches!(text.split(',').count(), 3 | 5) {
+        return Err("需要三組或五組以逗號隔開的熱鍵");
+    }
+    let mut spec: [String; 5] = Default::default();
+    for (slot, s) in spec.iter_mut().zip(text.split(',')) {
+        *slot = s.trim().to_owned()
+    }
+    if spec.iter().all(String::is_empty) {
+        return Err("未提供任何熱鍵");
+    }
+    validate(&spec)?;
+    Ok(spec)
+}
+fn path() -> Result<std::path::PathBuf, &'static str> {
+    std::env::var_os("LOCALAPPDATA")
+        .map(|root| std::path::PathBuf::from(root).join("v2rayN-rs/hotkeys.json"))
+        .ok_or("找不到全域熱鍵設定目錄")
+}
+
+fn save_to(path: &std::path::Path, spec: &[String; 5]) -> Result<(), &'static str> {
+    validate(spec)?;
+    let dir = path.parent().ok_or("熱鍵設定目錄無效")?;
+    std::fs::create_dir_all(dir).map_err(|_| "無法建立熱鍵設定目錄")?;
+    let file = tempfile::NamedTempFile::new_in(dir).map_err(|_| "無法建立熱鍵暫存檔")?;
+    serde_json::to_writer(file.as_file(), spec).map_err(|_| "無法寫入熱鍵設定")?;
+    file.as_file().sync_all().map_err(|_| "熱鍵設定無法儲存")?;
+    file.persist(path).map_err(|_| "無法更新熱鍵設定")?;
+    Ok(())
+}
+
+fn load_from(path: &std::path::Path) -> Result<[String; 5], &'static str> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    match std::fs::File::open(path) {
+        Ok(f) => f
+            .take(1025)
+            .read_to_end(&mut bytes)
+            .map_err(|_| "無法讀取熱鍵設定")?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Default::default()),
+        Err(_) => return Err("無法開啟熱鍵設定"),
+    };
+    if bytes.len() > 1024 {
+        return Err("熱鍵設定檔過大");
+    }
+    let spec = serde_json::from_slice(&bytes).map_err(|_| "熱鍵設定格式不符")?;
+    validate(&spec)?;
+    Ok(spec)
+}
+
+fn demo() -> bool {
+    matches!(
+        std::env::args().nth(1).as_deref(),
+        Some("--ui-smoke" | "--demo" | "--import-config")
+    )
+}
+
+fn activate(spec: &[String; 5]) -> Result<Option<Hotkeys>, &'static str> {
+    if spec.iter().all(String::is_empty) {
+        Ok(None)
+    } else {
+        register(&spec.join(",")).map(Some)
+    }
+}
+
+pub fn restore() -> Result<([String; 5], Option<Hotkeys>), &'static str> {
+    if demo() {
+        return Ok((Default::default(), None));
+    }
+    let path = path()?;
+    let spec = load_from(&path)?;
+    let keys = if path.with_file_name("original.dpapi").exists() {
+        None
+    } else {
+        activate(&spec)?
+    };
+    Ok((spec, keys))
+}
+
+pub fn apply(keys: &mut Option<Hotkeys>, spec: &[String; 5]) -> Result<(), &'static str> {
+    if demo() {
+        return Err("示範模式不會註冊全域熱鍵");
+    }
+    validate(spec)?;
+    let path = path()?;
+    let previous = keys.take().map(|k| k.spec.clone());
+    match activate(spec).and_then(|next| {
+        save_to(&path, spec)?;
+        Ok(next)
+    }) {
+        Ok(next) => {
+            *keys = next;
+            Ok(())
+        }
+        Err(e) => {
+            if let Some(text) = previous {
+                *keys = Some(register(&text).map_err(|_| "新熱鍵套用失敗，原熱鍵亦無法重新註冊")?);
+            }
+            Err(e)
+        }
+    }
+}
+#[test]
+fn recording_and_storage() {
+    let mods = gpui::Modifiers {
+        control: true,
+        shift: true,
+        ..Default::default()
+    };
+    assert_eq!(chord("f11", mods).unwrap(), "Ctrl+Shift+F11");
+    assert!(chord("f12", mods).is_err());
+    assert_eq!(chord("backspace", Default::default()).unwrap(), "");
+    assert!(parse_list("alt+x,ALT+X,Ctrl+Y").is_err());
+    assert!(parse_list("ctrl+ctrl+q,,").is_err());
+    let spec = parse_list("Ctrl+Alt+Q,Ctrl+Alt+Y,Ctrl+Alt+U").unwrap();
+    assert_eq!(spec[3], "");
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("hotkeys.json");
+    save_to(&file, &spec).unwrap();
+    assert_eq!(load_from(&file).unwrap(), spec);
+    let duplicate = std::array::from_fn(|_| "Ctrl+X".to_owned());
+    assert!(save_to(&file, &duplicate).is_err());
+    assert_eq!(load_from(&file).unwrap(), spec);
+    save_to(&file, &Default::default()).unwrap();
+    assert!(load_from(&file).unwrap().iter().all(String::is_empty));
+    std::fs::write(&file, b"[]").unwrap();
+    assert!(load_from(&file).is_err());
 }

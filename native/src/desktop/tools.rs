@@ -14,12 +14,14 @@ type FeedResult = Result<(String, Vec<Profile>), &'static str>;
 #[derive(Default)]
 pub(super) struct Tools {
     pub(super) policy: Option<serde_json::Value>,
+    pub(super) temporary_tun_dns: bool,
     unchanged: bool,
     proxy: bool,
     cleared: bool,
     pac: Option<pac::Pac>,
     pac_path: Option<PathBuf>,
     hot: Option<[String; 5]>,
+    recording: Option<usize>,
     saved: [String; 5],
     feed: Option<mpsc::Receiver<FeedResult>>,
     sources: Vec<String>,
@@ -362,7 +364,7 @@ impl Panel {
                     self.group = n;
                     self.refresh();
                     self.status = if old.is_empty() {
-                        format!("訂閱 {n} 已更新，共 {count} 筆 · 請儲存清單")
+                        format!("訂閱 {n} 已更新，共 {count} 筆")
                     } else {
                         format!(
                             "訂閱 {n} 已更新，共 {count} 筆 · 舊節點已備份至 subscription-{n}.previous.v2vault"
@@ -374,6 +376,50 @@ impl Panel {
             cx.notify()
         }
     }
+    #[cfg(windows)]
+    pub(super) fn restore_hotkeys(&mut self) {
+        match hotkeys::restore() {
+            Ok((saved, keys)) => {
+                self.tools.saved = saved;
+                self.keys = keys;
+            }
+            Err(e) => self.status = e.into(),
+        }
+    }
+    #[cfg(windows)]
+    pub(super) fn hot_editing(&self) -> bool {
+        self.page == "network"
+            && self.tools.hot.is_some()
+            && self.popup.is_empty()
+            && self.editor.is_none()
+            && self.custom.is_none()
+    }
+    #[cfg(windows)]
+    pub(super) fn record_hotkey(
+        &mut self,
+        ev: &gpui::KeyDownEvent,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.hot_editing() {
+            return false;
+        }
+        if ev.keystroke.key == "escape" {
+            if self.tools.recording.take().is_none() {
+                self.tools.hot = None;
+            }
+        } else if let Some(i) = self.tools.recording {
+            match hotkeys::capture(ev) {
+                Ok(text) => {
+                    self.tools.hot.as_mut().unwrap()[i] = text;
+                    self.tools.recording = None;
+                    self.status = "按儲存套用熱鍵".into();
+                }
+                Err(e) => self.status = e.into(),
+            }
+        }
+        cx.notify();
+        true
+    }
     pub(super) fn service_action(&mut self, act: &str, cx: &mut Context<Self>) {
         if act.starts_with("sub") && act != "subscribe" {
             feeds::action(self, act, cx);
@@ -381,63 +427,49 @@ impl Panel {
         }
         match act {
             #[cfg(windows)]
-            "hot" => self.tools.hot = Some(self.tools.saved.clone()),
-            "hotcancel" => self.tools.hot = None,
-            "hotreset" => self.tools.hot = Some(Default::default()),
-            "hotsave" => {
-                if let Some(h) = self.tools.hot.clone() {
-                    #[cfg(windows)]
-                    if self.keys.is_some() {
-                        self.status = "請先停用舊熱鍵再儲存".into();
-                        return;
-                    }
-                    if h.iter().all(String::is_empty) {
-                        self.tools.hot = None;
-                        self.tools.saved = h;
-                        self.status = "已重設熱鍵".into();
-                        return;
-                    }
-                    #[cfg(windows)]
-                    match hotkeys::register(&h.join(",")) {
-                        Ok(v) => {
-                            self.tools.saved = h;
-                            self.keys = Some(v);
-                            self.tools.hot = None;
-                            self.status = "已套用本次全域熱鍵".into()
-                        }
-                        Err(e) => self.status = e.into(),
-                    }
-                }
+            "hot" => {
+                self.tools.recording = None;
+                self.tools.hot = Some(self.tools.saved.clone());
+            }
+            "hotcancel" => {
+                self.tools.recording = None;
+                self.tools.hot = None;
+            }
+            "hotreset" => {
+                self.tools.recording = None;
+                self.tools.hot = Some(Default::default());
             }
             "hot0" | "hot1" | "hot2" | "hot3" | "hot4" => {
-                if let Some(h) = &mut self.tools.hot {
-                    let i = (act.as_bytes()[3] - b'0') as usize;
-                    h[i] = cx
-                        .read_from_clipboard()
-                        .and_then(|x| x.text())
-                        .unwrap_or_default()
-                        .chars()
-                        .take(32)
-                        .collect()
-                }
+                self.tools.recording = Some((act.as_bytes()[3] - b'0') as usize)
             }
             #[cfg(windows)]
-            "keys" => {
-                if self.keys.take().is_some() {
-                    self.status = "全域熱鍵已停用".into()
+            "hotsave" | "keys" => {
+                let spec = if act == "hotsave" {
+                    self.tools.hot.clone().ok_or("尚未編輯熱鍵")
+                } else if self.keys.is_some() {
+                    Ok(Default::default())
                 } else {
-                    let spec = cx
+                    let text = cx
                         .read_from_clipboard()
-                        .and_then(|c| c.text())
+                        .and_then(|v| v.text())
                         .unwrap_or_default();
-                    match super::hotkeys::register(&spec) {
-                        Ok(h) => {
-                            self.keys = Some(h);
-                            self.status = "本次執行已啟用全域熱鍵".into()
+                    hotkeys::parse_list(&text)
+                };
+                self.status = match spec.and_then(|h| hotkeys::apply(&mut self.keys, &h).map(|_| h))
+                {
+                    Ok(h) => {
+                        self.tools.saved = h;
+                        self.tools.hot = None;
+                        self.tools.recording = None;
+                        if self.keys.is_some() {
+                            "已儲存並啟用全域熱鍵"
+                        } else {
+                            "已清除全域熱鍵"
                         }
-                        Err(e) => self.status = e.into(),
                     }
+                    Err(e) => e,
                 }
+                .into()
             }
             "forget" if self.tools.feed.is_none() => {
                 if let Some(source) = self.tools.sources.get_mut(self.tools.index) {
@@ -578,7 +610,11 @@ impl Panel {
                             self.tools.policy = Some(v);
                             self.status = "規則已載入，啟動時生效".into()
                         }
-                        _ => self.status = "設定無效，TUN 需透過命令列明確啟用".into(),
+                        _ => {
+                            self.status =
+                                "設定無效，請先關閉 TUN 並載入不含 TUN 的網路設定，再用狀態列開啟"
+                                    .into()
+                        }
                     }
                 }
             }
@@ -718,7 +754,7 @@ impl Panel {
         } else {
             if let Some(h) = &self.tools.hot {
                 return body
-                    .child("點選動作貼上熱鍵，例如 Ctrl+Alt+V。空欄位不註冊，限本次執行。")
+                    .child("點選動作後按下熱鍵，例如 Ctrl+Alt+V。Delete 清空，Esc 取消錄製。")
                     .children(
                         [
                             ("hot0", "顯示視窗"),
@@ -730,7 +766,13 @@ impl Panel {
                         .into_iter()
                         .enumerate()
                         .map(|(i, (id, label))| {
-                            row().child(btn(id, label, false, cx)).child(h[i].clone())
+                            row()
+                                .child(btn(id, label, self.tools.recording == Some(i), cx))
+                                .child(if self.tools.recording == Some(i) {
+                                    "請按下組合鍵…".into()
+                                } else {
+                                    h[i].clone()
+                                })
                         }),
                     )
                     .child(
@@ -762,9 +804,9 @@ impl Panel {
             )
             .child(row().child(btn("pacfile","選擇可信 PAC",false,cx)).child(btn("pacdefault","使用內建 PAC",false,cx)).child(self.tools.pac_path.as_ref().map(|v|v.display().to_string()).unwrap_or_else(||"內建 · 本機直連".into())))
 .child("需 PowerShell 7。若程式異常退出，請重開後按還原。")
-            .child("全域熱鍵   ·   顯示視窗、清除、自動設定、不變更與 PAC（限本次）")
+            .child("全域熱鍵   ·   顯示視窗、清除、自動設定、不變更與 PAC")
             .child("可複製三組或五組按鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")
-            .child(row().child(btn("hot","設定全域熱鍵",false,cx)).child(btn("keys", "從剪貼簿啟用 ／ 停用", false, cx)))
+            .child(row().child(btn("hot","設定全域熱鍵",false,cx)).child(btn("keys", "從剪貼簿儲存 ／ 清除", false, cx)))
         }
     }
     pub(super) fn append_import(&mut self, mut list: Vec<Profile>) {
