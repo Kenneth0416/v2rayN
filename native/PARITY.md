@@ -306,12 +306,12 @@
 | [menuSubAdd](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L33) | SubAddCmd | 部分 | [tools](src/desktop/tools.rs) · 從剪貼簿新增 HTTPS 來源 |
 | [menuSubDelete](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L43) | SubDeleteCmd | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
 | [menuSubEdit](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L53) | SubEditCmd | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
-| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回及來源選擇 |
-| [menuClose](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L72) | Button | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回及來源選擇 |
+| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回、列表選取及雙擊編輯，空清單只提供匯入與返回 |
+| [menuClose](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L72) | Button | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回、列表選取及雙擊編輯，空清單只提供匯入與返回 |
 | [menuSubAdd2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L98) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 從剪貼簿新增 HTTPS 來源 |
 | [menuSubDelete2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L102) | 刪除 | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
 | [menuSubEdit2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L106) | 編輯 | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
-| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回及來源選擇 |
+| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回、列表選取及雙擊編輯，空清單只提供匯入與返回 |
 
 ## 設定與操作
 
@@ -806,7 +806,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回及來源選擇 |
+| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回、列表選取及雙擊編輯，空清單只提供匯入與返回 |
 
 ### [ThemeSettingView.xaml](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml)
 

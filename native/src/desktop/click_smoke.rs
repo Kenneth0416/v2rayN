@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 18] = [
+const STEPS: [&str; 23] = [
     "row-zero",
     "layout",
     "nodes",
@@ -21,6 +21,11 @@ const STEPS: [&str; 18] = [
     "by-name",
     "logs",
     "feeds",
+    "feeds-back",
+    "options",
+    "network",
+    "rules",
+    "help",
     "nodes",
 ];
 
@@ -51,15 +56,14 @@ pub(super) fn target(div: Div, id: &'static str) -> Div {
 
 pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
     // Pause on rendered frames for the optional visual review run.
-    if matches!(step, 3 | 5 | 7 | 10 | 12 | 16 | 17)
-        && std::env::var_os("V2RAYN_QA_PREVIEW").is_some()
-    {
+    let preview = std::env::var("V2RAYN_QA_PREVIEW").ok();
+    if preview.as_deref().and_then(|v| v.parse::<usize>().ok()) == Some(step) {
         thread_local! {static LAST:RefCell<Option<(usize,std::time::Instant)>>=const{RefCell::new(None)};}
         let wait = LAST.with_borrow_mut(|last| {
             if last.is_none_or(|(s, _)| s != step) {
                 *last = Some((step, std::time::Instant::now()));
             }
-            last.unwrap().1.elapsed() < Duration::from_secs(if step == 3 { 25 } else { 12 })
+            last.unwrap().1.elapsed() < Duration::from_secs(25)
         });
         if wait {
             cx.spawn(async move |this, cx| {
@@ -159,6 +163,10 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 match step {
                     15 => "logs",
                     16 => "feeds",
+                    18 => "options",
+                    19 => "network",
+                    20 => "rules",
+                    21 => "help",
                     _ => "nodes",
                 },
                 "page after {id} step {step}"

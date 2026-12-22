@@ -722,36 +722,40 @@ impl Panel {
                     )
                 })
                 .unwrap_or("尚未新增訂閱".into());
-            body.child("複製 HTTPS 訂閱網址後加入。來源會以 Windows 帳號加密儲存。")
+            let body = body
+                .child("複製 HTTPS 訂閱網址後加入。來源會以 Windows 帳號加密儲存。")
                 .child(
                     row()
                         .child(btn("subscribe", "從剪貼簿加入", true, cx))
                         .child(btn("file", "匯入訂閱檔", false, cx)),
                 )
-                .child(label)
-                .child(
-                    row()
-                        .child(btn("changefeed", "用剪貼簿更換網址", false, cx))
-                        .child(btn("forget", "移除此來源", false, cx)),
-                )
-                .child(
-                    row()
-                        .child(btn("cycle", "切換來源", false, cx))
-                        .child(btn("update", "直接更新", false, cx))
-                        .child(btn("via", "透過代理更新", false, cx))
-                        .child(btn(
-                            "auto",
-                            if self.tools.next.is_some() {
-                                "停止自動更新"
-                            } else {
-                                "按間隔自動更新"
-                            },
-                            false,
-                            cx,
-                        )),
-                )
-                .child("自動更新只在本次執行、核心停止時更新選取的來源。")
-                .child(feeds::render(self, cx))
+                .child(label);
+            if self.tools.sources.iter().all(String::is_empty) {
+                return body.child(row().child(btn("feeds-back", "返回", false, cx)));
+            }
+            body.child(
+                row()
+                    .child(btn("changefeed", "用剪貼簿更換網址", false, cx))
+                    .child(btn("forget", "移除此來源", false, cx)),
+            )
+            .child(
+                row()
+                    .child(btn("cycle", "切換來源", false, cx))
+                    .child(btn("update", "直接更新", false, cx))
+                    .child(btn("via", "透過代理更新", false, cx))
+                    .child(btn(
+                        "auto",
+                        if self.tools.next.is_some() {
+                            "停止自動更新"
+                        } else {
+                            "按間隔自動更新"
+                        },
+                        false,
+                        cx,
+                    )),
+            )
+            .child("自動更新只在本次執行、核心停止時更新選取的來源。")
+            .child(feeds::render(self, cx))
         } else {
             if let Some(h) = &self.tools.hot {
                 return body
