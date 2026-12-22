@@ -17,3 +17,5 @@ Mark SubEditWindow 'txtUrl' tools/feeds 'suburl' '逐字輸入或貼上 HTTPS �
 
 Mark SubEditWindow 'txtRequestHeaders txtFilter' tools/feed_input 'subheaders' '標頭遮罩、Shift+Enter 換行及名稱正則輸入，儲存時驗證' $true
 Mark SubEditWindow 'txtPreSocksPort txtPrevProfile txtNextProfile' tools/feed_input 'subport' '可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼'
+
+Mark MainWindow 'menuSubUpdate menuSubUpdateViaProxy menuSubGroupUpdate menuSubGroupUpdateViaProxy' tools/workflow 'update_plan' '全部或目前群組，直接與經代理兩種方式。全部分組下依原版更新所有啟用訂閱' $true

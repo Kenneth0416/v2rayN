@@ -35,7 +35,7 @@ pub(super) fn load() {
         *cache().write().unwrap() = data
     }
 }
-pub(super) fn clear() -> Result<(), &'static str> {
+pub(in crate::desktop) fn clear() -> Result<(), &'static str> {
     let db = open().ok_or("找不到用量資料庫")?;
     db.execute("DELETE FROM usage", [])
         .map_err(|_| "清除統計失敗")?;

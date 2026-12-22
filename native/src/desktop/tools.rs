@@ -27,6 +27,7 @@ pub(super) struct Tools {
     recording: Option<usize>,
     saved: [String; 5],
     feed: Option<mpsc::Receiver<FeedResult>>,
+    feed_cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     sources: Vec<String>,
     prefs: HashMap<String, feeds::Prefs>,
     draft: Option<feeds::Prefs>,
@@ -333,10 +334,12 @@ impl Panel {
         }
         let (tx, rx) = mpsc::channel();
         self.tools.feed = Some(rx);
+        self.tools.feed_cancel = Default::default();
+        let cancel = self.tools.feed_cancel.clone();
         self.status = "正在下載訂閱".into();
         let port = self.options.port();
         std::thread::spawn(move || {
-            let _ = tx.send(feeds::run(url, proxied, port, prefs, flow, engine));
+            let _ = tx.send(feeds::run(url, proxied, port, prefs, flow, engine, &cancel));
         });
     }
     pub(super) fn service_poll(&mut self, cx: &mut Context<Self>) {
@@ -360,6 +363,15 @@ impl Panel {
             })
         {
             self.tools.feed = None;
+            if self
+                .tools
+                .feed_cancel
+                .load(std::sync::atomic::Ordering::Relaxed)
+            {
+                self.status = "已取消更新，未套用目前來源及剩餘工作".into();
+                cx.notify();
+                return;
+            }
             let result = self.apply_feed(res);
             let failed = result.is_err();
             if let Err(e) = result {
@@ -392,7 +404,9 @@ impl Panel {
         self.tools.feed_selection.clear();
         self.tools.feed_anchor = None;
         self.tools.share_request = None;
-        self.tools.index = n - 1;
+        if !self.tools.workflow.running() {
+            self.tools.index = n - 1;
+        }
         for p in &mut list {
             p.manual = false;
             p.group = n;
@@ -476,7 +490,35 @@ impl Panel {
         cx.notify();
         true
     }
+    pub(super) fn open_workflow(&mut self) {
+        self.sources();
+        self.page = "feeds";
+        if self.tools.draft.is_some() {
+            self.status = "請先儲存或取消訂閱草稿".into();
+        } else if !self.tools.flow_open {
+            workflow::toggle(self);
+        }
+    }
     pub(super) fn service_action(&mut self, act: &str, cx: &mut Context<Self>) {
+        if act == "subcancelqueue" {
+            if self.tools.feed.is_some() {
+                self.tools
+                    .feed_cancel
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                self.tools.workflow.cancel();
+                self.status = "已停止佇列，等候目前請求結束".into();
+            } else {
+                self.status = "沒有進行中的訂閱更新".into();
+            }
+            return;
+        }
+        if matches!(
+            act,
+            "subupdateall" | "subupdateallvia" | "subupdategroup" | "subupdategroupvia"
+        ) {
+            self.start_subscription_update(act);
+            return;
+        }
         if act.starts_with("sub") && act != "subscribe" {
             feeds::action(self, act, cx);
             return;
@@ -828,6 +870,9 @@ impl Panel {
                 row()
                     .child(btn("cycle", "切換來源", false, cx))
                     .child(btn("update", "直接更新", false, cx))
+                    .when(self.tools.feed.is_some(), |row| {
+                        row.child(btn("subcancelqueue", "取消更新", false, cx))
+                    })
                     .child(btn("via", "透過代理更新", false, cx))
                     .child(btn(
                         "auto",

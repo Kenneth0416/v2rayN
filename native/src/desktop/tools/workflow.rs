@@ -5,9 +5,13 @@ use std::collections::{BTreeSet, VecDeque};
 pub(super) struct Workflow {
     selected: BTreeSet<usize>,
     queue: VecDeque<usize>,
+    active: feeds::Flow,
     results: HashMap<usize, (bool, String)>,
 }
 impl Workflow {
+    pub(super) fn cancel(&mut self) {
+        self.queue.clear();
+    }
     pub(super) fn running(&self) -> bool {
         !self.queue.is_empty()
     }
@@ -89,7 +93,50 @@ fn finish(w: &mut Workflow, failed: bool, message: String) {
         w.results.insert(i, (failed, message));
     }
 }
+fn update_plan(t: &Tools, act: &str, group: usize) -> (VecDeque<usize>, feeds::Flow) {
+    let group_only = matches!(act, "subupdategroup" | "subupdategroupvia") && group != 0;
+    let ids = available(t)
+        .into_iter()
+        .filter(|&i| !group_only || i + 1 == group)
+        .collect();
+    (
+        ids,
+        feeds::Flow {
+            via: matches!(act, "subupdateallvia" | "subupdategroupvia"),
+            ..Default::default()
+        },
+    )
+}
 impl Panel {
+    pub(super) fn start_subscription_update(&mut self, act: &str) {
+        self.sources();
+        let t = &mut self.tools;
+        if !t.loaded {
+            self.status = "未載入訂閱清單".into();
+            return;
+        }
+        if t.feed.is_some() {
+            self.status = "已有訂閱正在更新".into();
+            return;
+        }
+        if t.draft.is_some() || !t.pending_delete.is_empty() || t.share_request.is_some() {
+            self.status = "請先完成或取消訂閱編輯與確認".into();
+            return;
+        }
+        let (ids, f) = update_plan(t, act, self.group);
+        if ids.is_empty() {
+            self.status = "沒有可更新的訂閱來源".into();
+            return;
+        }
+        if f.via && self.session.is_none() {
+            self.status = "請先啟用代理節點".into();
+            return;
+        }
+        t.workflow.active = f;
+        t.workflow.queue = ids;
+        t.workflow.results.clear();
+        self.next_source();
+    }
     pub(super) fn start_workflow(&mut self) {
         let t = &mut self.tools;
         if !t.flow_open || t.feed.is_some() {
@@ -114,6 +161,7 @@ impl Panel {
             self.status = e.into();
             return;
         }
+        t.workflow.active = t.flow;
         t.workflow.queue = ids;
         t.workflow.results.clear();
         t.next = None;
@@ -128,7 +176,7 @@ impl Panel {
     }
     fn next_source(&mut self) {
         while let Some(&i) = self.tools.workflow.queue.front() {
-            let f = self.tools.flow;
+            let f = self.tools.workflow.active;
             self.feed_work(self.tools.sources[i].clone(), f.via, f);
             if self.tools.feed.is_some() {
                 self.status = format!(
@@ -226,6 +274,9 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     true,
                     cx,
                 ))
+                .when(w.running(), |row| {
+                    row.child(btn("subcancelqueue", "取消更新", false, cx))
+                })
                 .child(btn("subflow", "關閉流程", false, cx)),
         )
 }
@@ -281,4 +332,34 @@ fn enabled_only_in_order_and_continue_after_failure() {
     assert_eq!(plan(&t), [0]);
     select_all(&mut t, false);
     assert!(plan(&t).is_empty());
+}
+
+#[test]
+fn menu_actions_use_group_not_list_index() {
+    let mut t = Tools {
+        sources: vec![
+            "https://a.invalid".into(),
+            "".into(),
+            "https://b.invalid".into(),
+        ],
+        ..Default::default()
+    };
+    t.flow.test = true;
+    for (act, via, group_only) in [
+        ("subupdateall", false, false),
+        ("subupdateallvia", true, false),
+        ("subupdategroup", false, true),
+        ("subupdategroupvia", true, true),
+    ] {
+        let (ids, flow) = update_plan(&t, act, 3);
+        assert_eq!(ids, if group_only { vec![2] } else { vec![0, 2] });
+        assert_eq!(flow.via, via);
+        assert!(!flow.test && !flow.remove && !flow.sort);
+        assert_eq!(update_plan(&t, act, 0).0, [0, 2]);
+    }
+    assert!(update_plan(&t, "subupdategroup", 2).0.is_empty());
+    t.workflow.queue = update_plan(&t, "subupdateall", 0).0;
+    t.workflow.cancel();
+    assert!(!t.workflow.running());
+    assert!(t.flow.test);
 }

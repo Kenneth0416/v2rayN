@@ -107,6 +107,8 @@ enum Field {
     Cert,
 }
 use Field::*;
+mod choices;
+use choices::Choice;
 
 pub struct Editor {
     original: bool,
@@ -119,6 +121,7 @@ pub struct Editor {
     blocked: bool,
     show_secret: bool,
     fetch: Option<uuid::Uuid>,
+    choice: Option<(Choice, usize)>,
 }
 impl Editor {
     pub(super) fn protocol_id(&self) -> i64 {
@@ -169,6 +172,7 @@ impl Editor {
             blocked,
             show_secret: false,
             fetch: None,
+            choice: None,
         };
         if !editor.blocked
             && let Some(cert) = editor.node.extra["cert"].as_str()
@@ -424,6 +428,7 @@ impl Editor {
         }
     }
     fn focus_on(&mut self, f: Field) {
+        self.choice = None;
         self.focus = f;
         self.cursor = self.value(f).len();
         self.selected = true;
@@ -726,6 +731,10 @@ pub fn key(panel: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
         return;
     };
     let key = &ev.keystroke;
+    if ed.choice_key(key.key.as_str(), key.modifiers.alt) {
+        cx.notify();
+        return;
+    }
     let ctrl = key.modifiers.control || key.modifiers.platform;
     match key.key.as_str() {
         "escape" => panel.editor = None,
@@ -834,7 +843,18 @@ fn field(
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().text_xs().text_color(rgb(0x536580)).child(label))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .text_xs()
+                .text_color(rgb(0x536580))
+                .child(label)
+                .when(!Choice::Input(f).values(ed).is_empty(), |v| {
+                    v.child(choices::trigger(ed, Choice::Input(f), "", cx))
+                }),
+        )
         .child(
             div()
                 .id(label)
@@ -877,59 +897,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
     }
     let mut options = div().flex().items_center().gap_2().flex_wrap();
     if matches!(n.kind, 1 | 5 | 6) {
-        for (name, label) in [
-            ("tcp", "TCP"),
-            ("ws", "WS"),
-            ("httpupgrade", "HTTPUpgrade"),
-            ("grpc", "gRPC"),
-            ("xhttp", "XHTTP"),
-            ("kcp", "KCP"),
-            ("xdrive", "Xdrive"),
-        ] {
-            if name == "xdrive" && n.kind != 5 {
-                continue;
-            }
-            options = options.child(chip(label, n.network == name).on_click(cx.listener(
-                move |s, _, _, cx| {
-                    if let Some(ed) = s.editor.as_mut() {
-                        if ed.node.network == name {
-                            return;
-                        }
-                        ed.node.network = name.into();
-                        for k in [
-                            "host",
-                            "path",
-                            "mode",
-                            "authority",
-                            "serviceName",
-                            "seed",
-                            "mtu",
-                            "headerType",
-                            "flow",
-                            "driveService",
-                            "driveFolder",
-                            "driveSecrets",
-                            "endpoint",
-                            "bucket",
-                            "region",
-                            "pathStyle",
-                            "provider",
-                            "driveExtra",
-                            "extra",
-                        ] {
-                            ed.node.extra[k] = Value::Null;
-                        }
-                        if name == "xdrive" {
-                            ed.node.extra["mux"] = json!("1");
-                            ed.drive_preset("Cloudflare R2")
-                        } else {
-                            ed.focus_on(Address);
-                        }
-                        cx.notify()
-                    }
-                },
-            )))
-        }
+        options = options.child(choices::trigger(ed, Choice::Network, "傳輸", cx));
         if n.network == "xdrive" {
             for label in [
                 "Cloudflare R2",
@@ -965,38 +933,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             }
         }
         options = options.child(div().w(px(5.)));
-        for (name, label) in [("none", "無 TLS"), ("tls", "TLS"), ("reality", "Reality")] {
-            if (n.kind != 5 && name == "reality") || (n.kind == 6 && name == "none") {
-                continue;
-            }
-            options = options.child(chip(label, n.security == name).on_click(cx.listener(
-                move |s, _, _, cx| {
-                    if let Some(ed) = s.editor.as_mut() {
-                        ed.fetch = None;
-                        if name != "tls" {
-                            for k in ["verify", "pin", "cert", "ech"] {
-                                ed.node.extra[k] = Value::Null
-                            }
-                        }
-                        ed.node.security = name.into();
-                        if name != "reality" {
-                            ed.node.extra["pbk"] = Value::Null;
-                            ed.node.extra["sid"] = Value::Null;
-                            ed.node.extra["spx"] = Value::Null;
-                            ed.node.extra["pqv"] = Value::Null;
-                        }
-                        if name == "none" {
-                            ed.node.sni.clear();
-                            for k in ["flow", "alpn", "fp"] {
-                                ed.node.extra[k] = Value::Null
-                            }
-                        }
-                        ed.focus_on(Address);
-                        cx.notify()
-                    }
-                },
-            )))
-        }
+        options = options.child(choices::trigger(ed, Choice::Security, "安全", cx));
         if n.security == "tls" {
             for (label, chain) in [("取得憑證", false), ("取得憑證鏈", true)] {
                 options = options.child(
@@ -1076,21 +1013,8 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             })),
         )
     }
-    let methods: &[&'static str] = match n.kind {
-        1 => &["auto", "aes-128-gcm", "chacha20-poly1305", "none", "zero"],
-        3 => &["aes-256-gcm", "aes-128-gcm", "chacha20-ietf-poly1305"],
-        _ => &[],
-    };
-    let mut ciphers = div().flex().items_center().gap_2().flex_wrap();
-    for &m in methods {
-        ciphers = ciphers.child(chip(m, n.extra["method"] == m).on_click(cx.listener(
-            move |s, _, _, cx| {
-                if let Some(ed) = s.editor.as_mut() {
-                    ed.node.extra["method"] = json!(m);
-                    cx.notify()
-                }
-            },
-        )))
+    if matches!(n.kind, 1 | 3) {
+        options = options.child(choices::trigger(ed, Choice::Cipher, "加密", cx));
     }
     let mut body = div()
         .id("node-form")
@@ -1165,10 +1089,13 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             );
         }
         if matches!(n.kind, 1 | 3 | 5 | 6 | 12) {
-            body = body.child(options)
-        }
-        if !methods.is_empty() {
-            body = body.child(ciphers)
+            body = body.child(options);
+            if matches!(
+                ed.choice,
+                Some((Choice::Network | Choice::Security | Choice::Cipher, _))
+            ) {
+                body = body.child(choices::menu(ed, cx));
+            }
         }
         for pair in ed.fields().chunks(2) {
             let mut row = div().flex().gap_3().flex_shrink_0();
@@ -1176,6 +1103,11 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                 row = row.child(field(ed, f, cx))
             }
             body = body.child(row);
+            if let Some((Choice::Input(f), _)) = ed.choice
+                && pair.iter().any(|item| item.0 == f)
+            {
+                body = body.child(choices::menu(ed, cx));
+            }
         }
     }
     div()

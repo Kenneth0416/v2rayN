@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 41 | 3 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 67 | 76 | 0 | 143 |
-| 設定與操作 | 110 | 272 | 0 | 382 |
+| 選單 | 78 | 65 | 0 | 143 |
+| 設定與操作 | 128 | 254 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -172,17 +172,17 @@
 | [menuAddTuicServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L128) | 新增 [TUIC] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
 | [menuAddAnytlsServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L132) | 新增 [Anytls] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
 | [menuAddNaiveServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L136) | 新增 [NaïveProxy] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 設定檔直接開啟新增表單並驗證類型。由節點編輯器新增，使用附帶 Cronet 的 sing-box |
-| [menuSubscription](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L144) | 訂閱分組 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
-| [menuSubSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L154) | 訂閱分組設定 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
-| [menuSubUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L159) | 更新全部訂閱 (不透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
-| [menuSubUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L163) | 更新全部訂閱 (透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
-| [menuSubGroupUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L167) | 更新目前訂閱 (不透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
-| [menuSubGroupUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L171) | 更新目前訂閱 (透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
+| [menuSubscription](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L144) | 訂閱分組 | 已接上 | [view](src/desktop/view.rs) · 頂欄訂閱分組選單提供管理、更新及工作流程 |
+| [menuSubSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L154) | 訂閱分組設定 | 已接上 | [view](src/desktop/view.rs) · 頂欄訂閱分組選單提供管理、更新及工作流程 |
+| [menuSubUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L159) | 更新全部訂閱 (不透過代理) | 已接上 | [tools/workflow](src/desktop/tools/workflow.rs) · 全部或目前群組，直接與經代理兩種方式。全部分組下依原版更新所有啟用訂閱 |
+| [menuSubUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L163) | 更新全部訂閱 (透過代理) | 已接上 | [tools/workflow](src/desktop/tools/workflow.rs) · 全部或目前群組，直接與經代理兩種方式。全部分組下依原版更新所有啟用訂閱 |
+| [menuSubGroupUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L167) | 更新目前訂閱 (不透過代理) | 已接上 | [tools/workflow](src/desktop/tools/workflow.rs) · 全部或目前群組，直接與經代理兩種方式。全部分組下依原版更新所有啟用訂閱 |
+| [menuSubGroupUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L171) | 更新目前訂閱 (透過代理) | 已接上 | [tools/workflow](src/desktop/tools/workflow.rs) · 全部或目前群組，直接與經代理兩種方式。全部分組下依原版更新所有啟用訂閱 |
 | [menuSubscriptionWorkflow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L176) | 訂閱更新工作流程 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 訂閱更新工作流程 |
-| [menuSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L184) | 設定 | 部分 | [view](src/desktop/view.rs) · 設定直接開啟參數頁，原版另有分層選單 |
-| [menuOptionSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L194) | 參數設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
-| [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [rules](src/desktop/rules.rs) · 本次原生路由、預設出口及 DNS IP |
-| [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
+| [menuSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L184) | 設定 | 已接上 | [view](src/desktop/view.rs) · 頂欄選單含參數、路由、DNS、範本、熱鍵、管理、區域及備份入口 |
+| [menuOptionSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L194) | 參數設定 | 已接上 | [view](src/desktop/view.rs) · 設定選單直接開啟 DNS 或參數設定，細項另列 |
+| [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 已接上 | [rules](src/desktop/rules.rs) · 設定選單直接進入路由規則與預設出口 |
+| [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 已接上 | [view](src/desktop/view.rs) · 設定選單直接開啟 DNS 或參數設定，細項另列 |
 | [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 已接上 | [actions](src/desktop/actions.rs) · 可從網路設定開啟 |
 | [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 五組自訂熱鍵，支援錄製及保存 |
 | [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 部分 | [system](src/desktop/system.rs) · 確認後透過 Windows UAC 啟動同一程式，重新載入已保存工作區，不保留 CLI 參數 |
@@ -194,7 +194,7 @@
 | [menuRegionalPresetsIran](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L237) | 伊朗 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 部分 | [view](src/desktop/view.rs) · 說明 → 備份與還原，WebDAV 工作區不含完整原版設定 |
 | [menuOpenTheFileLocation](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L246) | 打開儲存所在的位置 | 已接上 | [actions](src/desktop/actions.rs) · 開啟程式目錄 |
-| [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 部分 | [actions](src/desktop/actions.rs) · 快捷鍵說明 |
+| [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 已接上 | [view](src/desktop/view.rs) · 說明選單含更新、快捷鍵與外觀 |
 | [menuCheckUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L267) | 檢查更新 | 部分 | [updates](src/desktop/updates.rs) · 讀取鎖定清單，查詢原版及核心發行記錄，開啟 GitHub |
 | [menuReload](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L273) | 重啟服務 | 已接上 | [actions](src/desktop/actions.rs) · 重新啟動核心 |
 | [menuPromotion](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L290) | 推廣 | 已接上 | [system](src/desktop/system.rs) · 顯示原版第三方推廣網址，確認後使用預設瀏覽器開啟 |
@@ -357,10 +357,10 @@
 | [txtId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L174) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [btnGUID](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L181) | 生成 | 已接上 | [editor](src/desktop/editor.rs) · 以 UUID v4 產生 ID |
 | [txtAlterId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L196) | AlterId | 部分 | [editor](src/desktop/editor.rs) · VMess 連結與雙核心 Alter ID |
-| [cmbSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L212) | VmessSecurity | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [cmbSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L212) | VmessSecurity | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · VMess 依原版順序選擇五種加密方法，Alt+M 開啟 |
 | [togmuxEnabled](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L227) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
 | [txtId3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L257) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [cmbSecurity3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L272) | SsMethod | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [cmbSecurity3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L272) | SsMethod | 部分 | [editor/choices](src/desktop/editor/choices.rs) · Shadowsocks 僅列出已支援的三種加密方法 |
 | [togUotEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L287) | Uot | 已接上 | [editor](src/desktop/editor.rs) · Shadowsocks 雙核心 UDP over TCP |
 | [togmuxEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L301) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Shadowsocks 多工，限 Xray |
 | [txtSecurity4](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L330) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
@@ -384,7 +384,7 @@
 | [txtDownMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L656) | DownMbps | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
 | [txtId8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L686) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtSecurity8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L701) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [cmbCongestionControl8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L716) | CongestionControl | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbCongestionControl8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L716) | CongestionControl | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · TUIC 與 Naive QUIC 依協定選擇擁塞控制 |
 | [txtId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L750) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
 | [txtPublicKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L765) | WgPublicKey | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
 | [txtPreSharedKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L781) | WgPresharedKey | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
@@ -396,7 +396,7 @@
 | [txtId12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L909) | SelectedSource.Username | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
 | [txtSecurity12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L924) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
 | [togNaiveQuic12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L944) | NaiveQuic | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
-| [cmbCongestionControl12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L948) | 擁塞控制算法 | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
+| [cmbCongestionControl12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L948) | 擁塞控制算法 | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · TUIC 與 Naive QUIC 依協定選擇擁塞控制 |
 | [txtInsecureConcurrency12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L964) | InsecureConcurrency | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
 | [togUotEnabled12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L980) | Uot | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
 | [txtId14](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1012) | SelectedSource.Username | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
@@ -406,16 +406,16 @@
 | [txtWarpPrivateKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1097) | WarpPrivateKey | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
 | [txtWarpPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1107) | WarpPublicKey | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
 | [txtWarpAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1117) | WarpAddress | 部分 | [editor](src/desktop/editor.rs) · Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR |
-| [cmbNetwork](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1159) | Network | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
-| [cmbHeaderTypeRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1192) | RawHeaderType | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
+| [cmbNetwork](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1159) | Network | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · 傳輸選單以原版順序列出 raw、XHTTP、KCP、gRPC、WS、HTTPUpgrade、Xdrive，Xdrive 限 VLESS |
+| [cmbHeaderTypeRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1192) | RawHeaderType | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · RAW 與 KCP 標頭選單，保留文字輸入，傳輸支援依核心而異 |
 | [txtRequestHostRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1220) | Host | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
 | [txtPathRaw](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1234) | Path | 部分 | [editor](src/desktop/editor.rs) · TCP HTTP 標頭、Host、路徑，限 Xray |
-| [cmbHeaderTypeXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1262) | XhttpMode | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
+| [cmbHeaderTypeXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1262) | XhttpMode | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · gRPC 與 XHTTP 模式選單，保留文字輸入，傳輸支援依核心而異 |
 | [txtRequestHostXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1276) | Host | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
 | [txtPathXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1290) | Path | 部分 | [editor](src/desktop/editor.rs) · Xray 的 XHTTP 模式、Host 與路徑 |
 | [txtExtraXhttp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1305) | 原始 JSON，格式： { XHTTPObject } | 部分 | [editor](src/desktop/editor.rs) · Xray XHTTP extra，本機 JSON 設定 |
 | [cmbProviderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1343) | XdriveProvider | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
-| [cmbServiceXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1357) | XdriveService | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
+| [cmbServiceXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1357) | XdriveService | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · 依原版順序選擇三種 Xdrive 服務 |
 | [txtRemoteFolderXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1371) | XdriveRemoteFolder | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
 | [txtSecretsXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1385) | XdriveSecrets | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
 | [txtEndpointXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1399) | XdriveS3Endpoint | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
@@ -423,10 +423,10 @@
 | [txtRegionXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1427) | XdriveS3Region | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
 | [togPathStyleXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1441) | XdriveS3PathStyle | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
 | [txtExtraXdrive](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1455) | 原始 JSON，格式： { XdriveObject } | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS Encryption + Mux，含供應商預設、S3 和進階 JSON |
-| [cmbHeaderTypeKcp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1487) | KcpHeaderType | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
+| [cmbHeaderTypeKcp](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1487) | KcpHeaderType | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · RAW 與 KCP 標頭選單，保留文字輸入，傳輸支援依核心而異 |
 | [txtKcpMtu](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1502) | KcpMtu | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
 | [txtKcpSeed](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1517) | KcpSeed | 部分 | [editor](src/desktop/editor.rs) · Xray KCP 的 MTU、Seed 與封包標頭 |
-| [cmbHeaderTypeGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1544) | GrpcMode | 部分 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray |
+| [cmbHeaderTypeGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1544) | GrpcMode | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · gRPC 與 XHTTP 模式選單，保留文字輸入，傳輸支援依核心而異 |
 | [txtRequestHostGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1558) | GrpcAuthority | 部分 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray |
 | [txtPathGrpc](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1572) | GrpcServiceName | 部分 | [editor](src/desktop/editor.rs) · gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray |
 | [txtRequestHostWs](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1597) | Host | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
@@ -434,10 +434,10 @@
 | [txtRequestHostHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1636) | Host | 已接上 | [editor](src/desktop/editor.rs) · 雙核心 HTTPUpgrade 設定 |
 | [txtPathHttpupgrade](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1650) | Path | 已接上 | [editor](src/desktop/editor.rs) · 雙核心 HTTPUpgrade 設定 |
 | [txtFinalmask](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1681) | SelectedSource.Finalmask | 部分 | [editor](src/desktop/editor.rs) · VLESS、VMess、Trojan 的 Xray 自訂 JSON |
-| [cmbStreamSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1721) | SelectedSource.StreamSecurity | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [cmbStreamSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1721) | SelectedSource.StreamSecurity | 部分 | [editor/choices](src/desktop/editor/choices.rs) · 依協定選擇 TLS 或 Reality，Reality 限 VLESS |
 | [txtSNI](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1756) | SelectedSource.Sni | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [cmbFingerprint](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1772) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [cmbAlpn](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1788) | SelectedSource.Alpn | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbFingerprint](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1772) | SelectedSource.Fingerprint | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · TLS 與 Reality 指紋、ALPN 可開啟原版選單或自行輸入，F4 或 Alt+下開啟 |
+| [cmbAlpn](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1788) | SelectedSource.Alpn | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · TLS 與 Reality 指紋、ALPN 可開啟原版選單或自行輸入，F4 或 Alt+下開啟 |
 | [togAllowInsecure](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1804) | AllowInsecure | 部分 | [editor](src/desktop/editor.rs) · 舊資料庫停用驗證的節點先暫停，改用系統信任或 Xray 憑證釘選，未提供停用驗證 |
 | [txtEchConfigList](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1818) | SelectedSource.EchConfigList | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
 | [txtVerifyPeerCertByName](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1834) | SelectedSource.VerifyPeerCertByName | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
@@ -446,7 +446,7 @@
 | [txtCertSha256Pinning](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1894) | CertSha | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
 | [txtCert](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1907) | Cert | 部分 | [editor](src/desktop/editor.rs) · Xray TLS 的 ECH、驗證名稱、SHA-256 或 PEM，PEM 優先 |
 | [txtSNI2](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1946) | SelectedSource.Sni | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [cmbFingerprint2](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1962) | SelectedSource.Fingerprint | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
+| [cmbFingerprint2](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1962) | SelectedSource.Fingerprint | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · TLS 與 Reality 指紋、ALPN 可開啟原版選單或自行輸入，F4 或 Alt+下開啟 |
 | [txtPublicKey](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1978) | SelectedSource.PublicKey | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtShortId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L1994) | SelectedSource.ShortId | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtSpiderX](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L2010) | SelectedSource.SpiderX | 部分 | [editor](src/desktop/editor.rs) · Reality 路徑及 ML-DSA-65 驗證金鑰，限 Xray |
@@ -588,19 +588,19 @@
 | [btnSave](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L33) | 確定 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L39) | 取消 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
 | [txtlocalPort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L92) | LocalPort | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
-| [togSecondLocalPortEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L115) | SecondLocalPortEnabled | 部分 | [tools](src/desktop/tools.rs) · 可切換 HTTP 入口 |
-| [togudpEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L129) | UdpEnabled | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
-| [togsniffingEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L143) | SniffingEnabled | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
-| [clbdestOverride](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L157) | ListBox | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
-| [togrouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L174) | RouteOnly | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
+| [togSecondLocalPortEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L115) | SecondLocalPortEnabled | 已接上 | [options](src/desktop/options.rs) · 主連接埠加一的本機混合入口 socks2，測試與相容橋接內層不額外開埠 |
+| [togudpEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L129) | UdpEnabled | 已接上 | [options](src/desktop/options.rs) · Xray 混合入口 UDP，HTTP、TLS、QUIC 獨立選擇，TUN 僅路由另設開關 |
+| [togsniffingEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L143) | SniffingEnabled | 部分 | [options](src/desktop/options.rs) · 支援雙核心。依賴協定的路由仍會啟用嗅探 |
+| [clbdestOverride](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L157) | ListBox | 已接上 | [options](src/desktop/options.rs) · Xray 混合入口 UDP，HTTP、TLS、QUIC 獨立選擇，TUN 僅路由另設開關 |
+| [togrouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L174) | RouteOnly | 已接上 | [options](src/desktop/options.rs) · Xray 混合入口 UDP，HTTP、TLS、QUIC 獨立選擇，TUN 僅路由另設開關 |
 | [togAllowLANConn](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L188) | AllowLANConn | 部分 | [options/lan](src/desktop/options/lan.rs) · 需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化 |
 | [togNewPort4LAN](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L202) | NewPort4LAN | 部分 | [options/lan](src/desktop/options/lan.rs) · 需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化 |
 | [txtuser](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L216) | User | 部分 | [options/lan](src/desktop/options/lan.rs) · 需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化 |
 | [txtpass](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L231) | Pass | 部分 | [options/lan](src/desktop/options/lan.rs) · 需指定私有 IPv4 和獨立帳密，僅本次開啟 SOCKS5，憑證不匯出、不持久化 |
 | [toglogEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L246) | LogEnabled | 部分 | [options](src/desktop/options.rs) · 核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用 |
 | [cmbloglevel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L260) | Loglevel | 部分 | [options](src/desktop/options.rs) · 核心日誌輸出至使用者設定目錄，可選四種等級，測試期間停用 |
-| [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 部分 | [options](src/desktop/options.rs) · 套用至未指定指紋的支援 TLS 節點 |
-| [cmbdefUserAgent](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L292) | DefUserAgent | 部分 | [options](src/desktop/options.rs) · WS / HTTP Upgrade 可選預設標頭 |
+| [cmbdefFingerprint](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L276) | DefFingerprint | 已接上 | [options](src/desktop/options.rs) · 提供原版十種指紋與預設值，套用至未指定指紋的支援 TLS 節點 |
+| [cmbdefUserAgent](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L292) | DefUserAgent | 部分 | [options](src/desktop/options.rs) · WS / HTTP Upgrade 可選原版五種 User-Agent，保留節點明確指定的值 |
 | [cmbmux4SboxProtocol](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L314) | Mux4SboxProtocol | 部分 | [options](src/desktop/options.rs) · 全域 Mux 與 XUDP 參數，部分協定且不套用 Vision |
 | [togenableCacheFile4Sbox](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L329) | EnableCacheFile4Sbox | 已接上 | [options](src/desktop/options.rs) · sing-box 快取儲存於使用者設定目錄 |
 | [txtUpMbps](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L349) | HyUpMbps | 部分 | [options](src/desktop/options.rs) · Hysteria2 預設速率，保留節點自訂值，提供常見選項 |
@@ -644,17 +644,17 @@
 | [txtCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1106) | CustomSystemProxyPacPath | 部分 | [tools](src/desktop/tools.rs) · 選取自訂 PAC 檔案，限本次執行 |
 | [btnBrowseCustomSystemProxyPacPath](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1114) | 瀏覽 | 部分 | [tools](src/desktop/tools.rs) · 選取自訂 PAC 檔案，限本次執行 |
 | [txtsystemProxyExceptions](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1129) | SystemProxyExceptions | 部分 | [options](src/desktop/options.rs) · Windows 系統代理支援四種協定組合、略過本機名稱及自訂例外，空白保留原例外，僅模擬驗證 |
-| [togXrayRouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1174) | XrayRouteOnly | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
-| [togAutoRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1188) | TunAutoRoute | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
-| [togStrictRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1202) | TunStrictRoute | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
-| [cmbStack](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1216) | TunStack | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
-| [cmbMtu](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1232) | TunMtu | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
+| [togXrayRouteOnly](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1174) | XrayRouteOnly | 已接上 | [options](src/desktop/options.rs) · Xray 混合入口 UDP，HTTP、TLS、QUIC 獨立選擇，TUN 僅路由另設開關 |
+| [togAutoRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1188) | TunAutoRoute | 部分 | [options](src/desktop/options.rs) · 適用於明確啟用的 sing-box TUN |
+| [togStrictRoute](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1202) | TunStrictRoute | 部分 | [options](src/desktop/options.rs) · 適用於明確啟用的 sing-box TUN |
+| [cmbStack](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1216) | TunStack | 部分 | [options](src/desktop/options.rs) · 適用於明確啟用的 sing-box TUN |
+| [cmbMtu](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1232) | TunMtu | 已接上 | [options](src/desktop/options.rs) · Xray、sing-box TUN 支援原版 MTU 選項及 IPv6 位址開關 |
 | [cmbIcmpRoutingPolicy](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1249) | TunIcmpRouting | 已接上 | [options](src/desktop/options.rs) · sing-box TUN 支援全部五種 ICMP 路由策略 |
-| [togEnableIPv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1265) | TunEnableIPv6Address | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
+| [togEnableIPv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1265) | TunEnableIPv6Address | 已接上 | [options](src/desktop/options.rs) · Xray、sing-box TUN 支援原版 MTU 選項及 IPv6 位址開關 |
 | [togEnableLegacyProtect](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1279) | TunEnableLegacyProtect | 部分 | [options/legacy](src/desktop/options/legacy.rs) · Xray 一般節點可透過本機驗證 SOCKS 與 sing-box TUN 橋接，尚未實際啟用虛擬網卡驗證 |
 | [txtRouteExcludeAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1302) | TunRouteExcludeAddress | 部分 | [options](src/desktop/options.rs) · TUN 自動路由可略過三段私有 IPv4 網址 |
-| [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 部分 | [options](src/desktop/options.rs) · sing-box TUN 可各自選用原版八個 IPv4 和 IPv6 網段 |
-| [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 部分 | [options](src/desktop/options.rs) · sing-box TUN 可各自選用原版八個 IPv4 和 IPv6 網段 |
+| [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 已接上 | [options](src/desktop/options.rs) · 雙核心 TUN 可各自選用原版八個 IPv4 和 IPv6 網段 |
+| [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 已接上 | [options](src/desktop/options.rs) · 雙核心 TUN 可各自選用原版八個 IPv4 和 IPv6 網段 |
 | [cmbDnsMode](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1362) | TunDnsMode | 已接上 | [options](src/desktop/options.rs) · TUN DNS 模式支援預設、disabled、native 及 hijack |
 | [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 部分 | [options](src/desktop/options.rs) · 新增自訂完整設定可指定預設核心，既有設定沿用原核心 |

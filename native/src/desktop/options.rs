@@ -10,6 +10,7 @@ pub(super) use sources::poll;
 #[cfg(windows)]
 mod startup;
 pub(super) mod usage;
+
 mod xstats;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -65,8 +66,8 @@ fn tab(id: &str) -> usize {
         | "rules-via" | "rules-interval" | "rules-update" => 1,
         "workers" | "timeout" | "ping" | "udp-target" | "ip-api" | "download" => 2,
         "protocol" | "bypass" | "exceptions" => 3,
-        "stack" | "mtu" | "auto_route" | "strict" | "ipv6" | "ipv4-address" | "ipv6-address"
-        | "icmp" | "dns_mode" | "exclude" | "legacy" => 4,
+        "tun_route_only" | "stack" | "mtu" | "auto_route" | "strict" | "ipv6" | "ipv4-address"
+        | "ipv6-address" | "icmp" | "dns_mode" | "exclude" | "legacy" => 4,
         _ if id.starts_with("core") => 5,
         _ => 0,
     }
@@ -95,13 +96,40 @@ fn rate(index: usize) -> String {
     }
 }
 const STACKS: [&str; 4] = ["預設", "system", "mixed", "gvisor"];
-const MTUS: [u16; 6] = [0, 1280, 1400, 1500, 4000, 9000];
-const DEST: [&str; 4] = ["HTTP、TLS、QUIC", "HTTP、TLS", "HTTP", "TLS"];
-const AGENTS: [&str; 3] = ["預設", "v2rayN-rs", "Mozilla/5.0"];
+const MTUS: [u16; 9] = [0, 1280, 1400, 1500, 4000, 9000, 1408, 4064, 65535];
+// Preserve indices in settings written before individual switches existed.
+const DEST: [u8; 8] = [7, 3, 1, 2, 4, 5, 6, 0];
+fn dest_index(bits: u8) -> usize {
+    DEST.iter().position(|mask| *mask == bits).unwrap_or(7)
+}
+const SNIFFERS: [&str; 3] = ["http", "tls", "quic"];
+
+const AGENTS: [&str; 8] = [
+    "預設",
+    "v2rayN-rs",
+    "Mozilla/5.0",
+    "chrome",
+    "firefox",
+    "edge",
+    "curl",
+    "golang",
+];
 const MUX: [u16; 6] = [0, 1, 2, 4, 8, 16];
 const XUDP: [&str; 3] = ["reject", "allow", "skip"];
 const SBMUX: [&str; 4] = ["停用", "smux", "yamux", "h2mux"];
-const FP: [&str; 5] = ["預設", "chrome", "firefox", "safari", "edge"];
+const FP: [&str; 11] = [
+    "預設",
+    "chrome",
+    "firefox",
+    "safari",
+    "edge",
+    "ios",
+    "android",
+    "360",
+    "qq",
+    "random",
+    "randomized",
+];
 fn on(v: bool) -> String {
     if v { "開啟" } else { "關閉" }.to_owned()
 }
@@ -167,6 +195,8 @@ pub(super) struct Settings {
     udp: bool,
     sniff: bool,
     route_only: bool,
+    tun_route_only: bool,
+    second_local: bool,
     dest: usize,
     stack: usize,
     mtu: usize,
@@ -233,6 +263,8 @@ impl Default for Settings {
             udp: false,
             sniff: false,
             route_only: true,
+            tun_route_only: true,
+            second_local: false,
             dest: 0,
             stack: 0,
             mtu: 0,
@@ -291,6 +323,7 @@ impl Settings {
 
     fn valid(&self) -> bool {
         self.port > 0
+            && (!self.second_local || self.port < u16::MAX)
             && self.v4 < V4.len()
             && self.v6 < V6.len()
             && self.sources.valid()
@@ -499,7 +532,8 @@ impl Default for Options {
 }
 impl Options {
     pub fn apply(&self, cfg: &mut serde_json::Value, engine: Engine) -> Result<(), &'static str> {
-        apply_saved(&self.saved, cfg, engine)
+        apply_saved(&self.saved, cfg, engine)?;
+        second_local(&self.saved, cfg, engine)
     }
     pub fn apply_lan(
         &self,
@@ -598,6 +632,39 @@ impl Options {
         }
     }
 }
+// Only the actual client may expose the second loopback listener. Diagnostics
+// and the authenticated inner legacy bridge must remain single-listener.
+fn second_local(
+    d: &Settings,
+    cfg: &mut serde_json::Value,
+    engine: Engine,
+) -> Result<(), &'static str> {
+    if !d.second_local {
+        return Ok(());
+    }
+    let next = d
+        .port
+        .checked_add(1)
+        .ok_or("第二入口需使用本機連接埠加一")?;
+    let (protocol, port) = match engine {
+        Engine::Xray => ("protocol", "port"),
+        Engine::Sing => ("type", "listen_port"),
+    };
+    let rows = cfg["inbounds"].as_array_mut().ok_or("缺少混合入口")?;
+    if rows.iter().any(|v| v[port] == next || v["tag"] == "socks2") {
+        return Err("第二入口與其他入口衝突，請檢查獨立 HTTP 連接埠");
+    }
+    let mut second = rows
+        .iter()
+        .find(|v| v[protocol] == "mixed" && v[port] == d.port && v["listen"] == "127.0.0.1")
+        .cloned()
+        .ok_or("找不到本機混合入口")?;
+    second[port] = serde_json::json!(next);
+    second["tag"] = serde_json::json!("socks2");
+    rows.push(second);
+    Ok(())
+}
+
 fn apply_saved(
     d: &Settings,
     cfg: &mut serde_json::Value,
@@ -619,6 +686,10 @@ fn apply_saved(
     }
     lan::bind(d, cfg, engine);
     let mut tun = false;
+    let protocol_route = cfg
+        .pointer("/routing/rules")
+        .and_then(|v| v.as_array())
+        .is_some_and(|rows| rows.iter().any(|r| r.get("protocol").is_some()));
     let ins = cfg["inbounds"].as_array_mut().ok_or("找不到核心入站設定")?;
     for input in ins {
         match engine {
@@ -627,15 +698,34 @@ fn apply_saved(
                 if socks {
                     input["settings"]["udp"] = json!(d.udp)
                 }
-                if d.sniff && (socks || input["protocol"] == "http") {
-                    let target = match d.dest {
-                        1 => json!(["http", "tls"]),
-                        2 => json!(["http"]),
-                        3 => json!(["tls"]),
-                        _ => json!(["http", "tls", "quic"]),
-                    };
-                    input["sniffing"] =
-                        json!({"enabled":true,"destOverride":target,"routeOnly":d.route_only});
+                let is_tun = input["protocol"] == "tun";
+                if is_tun {
+                    if d.mtu != 0 {
+                        input["settings"]["MTU"] = json!(MTUS[d.mtu]);
+                    }
+                    if let Some(gateway) = input["settings"]["gateway"].as_array_mut() {
+                        if d.v4 != 0 {
+                            let first = gateway.first_mut().ok_or("缺少 Xray TUN IPv4 位址")?;
+                            *first = json!(V4[d.v4]);
+                        }
+                        if !d.ipv6 {
+                            gateway.retain(|v| v.as_str().is_some_and(|a| !a.contains(':')));
+                        } else if d.v6 != 0 {
+                            gateway.retain(|v| v.as_str().is_some_and(|a| !a.contains(':')));
+                            gateway.push(json!(V6[d.v6]));
+                        }
+                    }
+                }
+                if d.sniff && (socks || input["protocol"] == "http" || is_tun) {
+                    let target: Vec<_> = SNIFFERS
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, v)| (DEST[d.dest] & (1 << i) != 0).then_some(*v))
+                        .collect();
+                    input["sniffing"] = json!({"enabled":true,"destOverride":target,"routeOnly":if is_tun{d.tun_route_only}else{d.route_only}});
+                } else if is_tun {
+                    input["sniffing"]["enabled"] = json!(protocol_route);
+                    input["sniffing"]["routeOnly"] = json!(d.tun_route_only);
                 }
             }
             Engine::Sing if input["type"] == "tun" => {
@@ -677,6 +767,24 @@ fn apply_saved(
             }
             _ => {}
         }
+    }
+    if matches!(engine, Engine::Sing) && d.sniff {
+        if cfg["route"]["rules"].is_null() {
+            cfg["route"]["rules"] = json!([]);
+        }
+        let rules = cfg["route"]["rules"]
+            .as_array_mut()
+            .ok_or("無效的 sing-box 路由")?;
+        if !rules.iter().any(|r| r["action"] == "sniff") {
+            rules.insert(0, json!({"action":"sniff"}));
+        }
+    }
+    if tun
+        && !d.sniff
+        && let Some(rules) = cfg["route"]["rules"].as_array_mut()
+        && !rules.iter().any(|r| r.get("protocol").is_some())
+    {
+        rules.retain(|r| r["action"] != "sniff");
     }
     if matches!(engine, Engine::Sing) && d.cache {
         let file = path().ok_or("找不到快取目錄")?.with_file_name("cache.db");
@@ -856,6 +964,16 @@ fn change(p: &mut Panel, id: &'static str) {
             o.editing = id;
             o.replace = true
         }
+        "second_local" => d.second_local = !d.second_local,
+        "tun_route_only" => d.tun_route_only = !d.tun_route_only,
+        "dest-http" | "dest-tls" | "dest-quic" => {
+            let bit = match id {
+                "dest-http" => 1,
+                "dest-tls" => 2,
+                _ => 4,
+            };
+            d.dest = dest_index(DEST[d.dest] ^ bit);
+        }
         "udp" => d.udp = !d.udp,
         "sniff" => d.sniff = !d.sniff,
         "route_only" => d.route_only = !d.route_only,
@@ -897,6 +1015,12 @@ fn change(p: &mut Panel, id: &'static str) {
             };
             if port == 0 || p.policy()["http_port"] == port {
                 p.status = "連接埠不可為 0 或與 HTTP 入口相同".into();
+                return;
+            }
+            if p.options.draft.second_local
+                && (port == u16::MAX || p.policy()["http_port"] == port + 1)
+            {
+                p.status = "第二入口需使用本機連接埠加一，請避開獨立 HTTP 入口".into();
                 return;
             }
             let o = &mut p.options;
@@ -1004,7 +1128,12 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
     };
     let lan = &o.lan_draft;
     let mut fields = vec![
-        ("port", "本機 SOCKS5 連接埠", val("port", &o.entry)),
+        ("port", "本機混合代理連接埠", val("port", &o.entry)),
+        (
+            "second_local",
+            "啟用第二個本機混合入口（主連接埠加一）",
+            on(d.second_local),
+        ),
         #[cfg(windows)]
         (
             "autorun",
@@ -1135,8 +1264,15 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ("up", "Hysteria2 預設上行", rate(d.up)),
         ("down", "Hysteria2 預設下行", rate(d.down)),
         ("udp", "Xray SOCKS UDP", on(d.udp)),
-        ("sniff", "Xray 流量嗅探", on(d.sniff)),
-        ("dest", "Xray 嗅探協定", DEST[d.dest].to_string()),
+        ("sniff", "流量嗅探（Xray 與 sing-box）", on(d.sniff)),
+        ("dest-http", "Xray 嗅探 HTTP", on(DEST[d.dest] & 1 != 0)),
+        ("dest-tls", "Xray 嗅探 TLS", on(DEST[d.dest] & 2 != 0)),
+        ("dest-quic", "Xray 嗅探 QUIC", on(DEST[d.dest] & 4 != 0)),
+        (
+            "tun_route_only",
+            "Xray TUN 嗅探僅供路由",
+            on(d.tun_route_only),
+        ),
         ("route_only", "Xray 嗅探僅供路由", on(d.route_only)),
         ("fp", "預設 TLS 指紋（節點未指定時）", FP[d.fp].to_string()),
         ("stack", "TUN 協定棧", STACKS[d.stack].to_string()),
@@ -1152,9 +1288,9 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ("auto_route", "TUN 自動路由", on(d.auto_route)),
         ("strict", "TUN 嚴格路由（需啟用自動路由）", on(d.strict)),
         ("legacy", "Xray 相容橋接（需 TUN 自動路由）", on(d.legacy)),
-        ("ipv4-address", "sing-box IPv4 位址", V4[d.v4].into()),
+        ("ipv4-address", "TUN IPv4 位址", V4[d.v4].into()),
         ("ipv6", "TUN IPv6 位址", on(d.ipv6)),
-        ("ipv6-address", "sing-box IPv6 位址", V6[d.v6].into()),
+        ("ipv6-address", "TUN IPv6 位址", V6[d.v6].into()),
         ("icmp", "TUN ICMP 路由", ICMP[d.icmp].into()),
         ("dns_mode", "TUN DNS 模式", TUN_DNS[d.dns_mode].into()),
         (
@@ -1673,6 +1809,88 @@ fn describe(t: Totals, rates: Option<Totals>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sniff_and_second_listener_from_original_settings() {
+        use serde_json::json;
+        for bits in 0..=7 {
+            let target: Vec<_> = SNIFFERS
+                .iter()
+                .enumerate()
+                .filter_map(|(i, v)| (bits & (1 << i) != 0).then_some(*v))
+                .collect();
+            let raw = json!({"Inbound":[{"LocalPort":12080,"SniffingEnabled":true,"RouteOnly":false,"SecondLocalPortEnabled":true,"DestOverride":target}],"TunModeItem":{"XrayRouteOnly":true,"Mtu":1408,"IPv4Address":V4[2]}});
+            let s = Settings::from_v2rayn(raw.to_string().as_bytes()).unwrap();
+            let mut cfg = Engine::Xray
+                .configured(
+                    &Profile::demo(6),
+                    12080,
+                    &json!({"tun":true,"dns":"1.1.1.1","tun_engine":"xray"}),
+                )
+                .unwrap();
+            apply_saved(&s, &mut cfg, Engine::Xray).unwrap();
+            assert_eq!(
+                cfg["inbounds"][0]["sniffing"]["destOverride"],
+                json!(target)
+            );
+            assert_eq!(cfg["inbounds"][0]["sniffing"]["routeOnly"], false);
+            assert_eq!(cfg["inbounds"][1]["sniffing"]["routeOnly"], true);
+            assert_eq!(cfg["inbounds"][1]["settings"]["MTU"], 1408);
+            assert_eq!(cfg["inbounds"][1]["settings"]["gateway"][0], V4[2]);
+            second_local(&s, &mut cfg, Engine::Xray).unwrap();
+            assert_eq!(cfg["inbounds"][2]["tag"], "socks2");
+            assert_eq!(cfg["inbounds"][2]["port"], 12081);
+            assert!(second_local(&s, &mut cfg, Engine::Xray).is_err());
+        }
+    }
+    #[test]
+    fn second_port_avoids_conflicts_and_test_processes() {
+        let s = Settings {
+            second_local: true,
+            ..Default::default()
+        };
+        for e in [Engine::Sing, Engine::Xray] {
+            let mut cfg = e
+                .configured(
+                    &Profile::demo(6),
+                    s.port,
+                    &serde_json::json!({"http_port":s.port+1}),
+                )
+                .unwrap();
+            assert!(second_local(&s, &mut cfg, e).is_err());
+            let mut single = e
+                .configured(&Profile::demo(6), s.port, &serde_json::Value::Null)
+                .unwrap();
+            s.apply_test(&mut single, e).unwrap();
+            assert_eq!(single["inbounds"].as_array().unwrap().len(), 1);
+        }
+    }
+    #[test]
+    #[ignore = "requires bundled Xray and sing-box binaries"]
+    fn core_check_mixed_listeners_and_tun() {
+        let s = Settings {
+            sniff: true,
+            second_local: true,
+            dest: 4,
+            mtu: 6,
+            v4: 2,
+            v6: 3,
+            ..Default::default()
+        };
+        for e in [Engine::Sing, Engine::Xray] {
+            for tun in [true, false] {
+                let mut cfg = e
+                    .configured(
+                        &Profile::demo(6),
+                        s.port,
+                        &serde_json::json!({"tun":tun,"dns":"1.1.1.1","tun_engine":if matches!(e,Engine::Xray){"xray"}else{"sing-box"}}),
+                    )
+                    .unwrap();
+                apply_saved(&s, &mut cfg, e).unwrap();
+                second_local(&s, &mut cfg, e).unwrap();
+                e.validate(&cfg).unwrap();
+            }
+        }
+    }
     #[test]
     fn core_options() {
         let mut s = Settings {

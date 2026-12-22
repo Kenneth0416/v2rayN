@@ -133,6 +133,10 @@ mod windows {
     }
 }
 
+#[cfg(windows)]
+pub(super) fn admin(p: &mut Panel, cx: &mut Context<Panel>) {
+    windows::admin(p, cx)
+}
 pub(super) fn render(_p: &Panel, cx: &Context<Panel>) -> gpui::Div {
     let button = |title: &'static str| {
         div()

@@ -28,12 +28,12 @@ Mark MainWindow 'menuAddServerViaClipboard' actions '"paste"' '貼上可解析�
 Mark MainWindow 'menuAddServerViaScan menuAddServerViaImage' actions '"scan"' '螢幕或圖片 QR 匯入，限支援的連結'
 Mark MainWindow 'menuAddVmessServer menuAddVlessServer menuAddShadowsocksServer menuAddTrojanServer menuAddHysteria2Server menuAddSocksServer menuAddHttpServer menuAddTuicServer menuAddAnytlsServer' editor 'fn direct' '依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計' $true
 Mark MainWindow 'menuServers' view 'server-actions' '設定檔列出匯入、群組、自訂、12 個協定及工作區入口，協定依原版順序排列' $true
-Mark MainWindow 'menuSetting' view 'nodes' '設定直接開啟參數頁，原版另有分層選單'
-Mark MainWindow 'menuSubscription menuSubSetting menuSubUpdate menuSubUpdateViaProxy menuSubGroupUpdate menuSubGroupUpdateViaProxy' tools 'feed_start' '直接或經代理更新目前 HTTPS 來源，未實作完整群組管理'
-Mark MainWindow 'menuRoutingSetting menuDNSSetting menuOptionSetting' tools 'load_policy' '載入 JSON 網路政策，未涵蓋全部欄位'
+Mark MainWindow 'menuSetting' view 'menu-options' '頂欄選單含參數、路由、DNS、範本、熱鍵、管理、區域及備份入口' $true
+Mark MainWindow 'menuSubscription menuSubSetting' view 'menu-feeds' '頂欄訂閱分組選單提供管理、更新及工作流程' $true
+Mark MainWindow 'menuDNSSetting menuOptionSetting' view 'dns-page' '設定選單直接開啟 DNS 或參數設定，細項另列' $true
 Mark MainWindow 'menuBackupAndRestore' view '"dav"' '說明 → 備份與還原，WebDAV 工作區不含完整原版設定'
 Mark MainWindow 'menuReload' actions '"reload"' '重新啟動核心' $true
-Mark MainWindow 'menuHelp' actions '"help"' '快捷鍵說明'
+Mark MainWindow 'menuHelp' view 'menu-help' '說明選單含更新、快捷鍵與外觀' $true
 $map['MainWindow/menuCheckUpdate']=@('部分','[更新腳本](scripts/update-core.ps1) · 可檢查核心版本，未接入 GUI')
 $map['CheckUpdateView/btnCheckOnly']=@('部分','[版本檢查](compatibility.ps1) · 命令列檢查')
 $map['CheckUpdateView/btnCheckUpdate']=@('部分','[更新腳本](scripts/update-core.ps1) · 限兩個核心')

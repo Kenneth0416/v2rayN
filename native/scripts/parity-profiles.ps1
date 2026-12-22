@@ -35,3 +35,13 @@ Mark ProfilesView 'menuRemoveInsecureServer' diagnostic/safety 'fn insecure' '�
 Mark ProfilesView 'btnFastRealPing' diagnostic 'FastRealping' '針對目前可見清單執行真實延遲測試'
 Mark AddGroupServerWindow 'cmbCoreType cmbSubChildItems' group '訂閱來源' 'Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員'
 Mark AddServerWindow 'togAllowInsecure' editor '確認啟用 TLS 驗證' '舊資料庫停用驗證的節點先暫停，改用系統信任或 Xray 憑證釘選，未提供停用驗證'
+
+Mark AddServerWindow 'cmbNetwork' editor/choices 'Self::Network' '傳輸選單以原版順序列出 raw、XHTTP、KCP、gRPC、WS、HTTPUpgrade、Xdrive，Xdrive 限 VLESS' $true
+Mark AddServerWindow 'cmbStreamSecurity' editor/choices 'Self::Security' '依協定選擇 TLS 或 Reality，Reality 限 VLESS'
+Mark AddServerWindow 'cmbSecurity' editor/choices 'Self::Cipher' 'VMess 依原版順序選擇五種加密方法，Alt+M 開啟' $true
+Mark AddServerWindow 'cmbSecurity3' editor/choices 'Self::Cipher' 'Shadowsocks 僅列出已支援的三種加密方法'
+Mark AddServerWindow 'cmbHeaderTypeRaw cmbHeaderTypeKcp' editor/choices 'Self::Input(Header)' 'RAW 與 KCP 標頭選單，保留文字輸入，傳輸支援依核心而異' $true
+Mark AddServerWindow 'cmbHeaderTypeGrpc cmbHeaderTypeXhttp' editor/choices 'Self::Input(Mode)' 'gRPC 與 XHTTP 模式選單，保留文字輸入，傳輸支援依核心而異' $true
+Mark AddServerWindow 'cmbFingerprint cmbFingerprint2 cmbAlpn' editor/choices 'Self::Input(Fp)' 'TLS 與 Reality 指紋、ALPN 可開啟原版選單或自行輸入，F4 或 Alt+下開啟' $true
+Mark AddServerWindow 'cmbServiceXdrive' editor/choices 'Self::Input(DriveService)' '依原版順序選擇三種 Xdrive 服務' $true
+Mark AddServerWindow 'cmbCongestionControl8 cmbCongestionControl12' editor/choices 'Self::Input(Congestion)' 'TUIC 與 Naive QUIC 依協定選擇擁塞控制' $true

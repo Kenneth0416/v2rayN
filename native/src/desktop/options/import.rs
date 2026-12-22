@@ -118,15 +118,19 @@ impl Settings {
         }
         flags!(inbound,"UdpEnabled"=>udp,"SniffingEnabled"=>sniff,"RouteOnly"=>route_only);
         if let Some(dest) = field(inbound, "DestOverride").as_array() {
-            let has = |name: &str| dest.iter().any(|v| v == name);
-            match (has("http"), has("tls"), has("quic")) {
-                (true, true, true) => s.dest = 0,
-                (true, true, false) => s.dest = 1,
-                (true, false, false) => s.dest = 2,
-                (false, true, false) => s.dest = 3,
-                _ => s.sniff = false,
-            }
+            let mask = SNIFFERS.iter().enumerate().fold(0, |bits, (index, name)| {
+                if dest
+                    .iter()
+                    .any(|v| v.as_str().is_some_and(|s| s.eq_ignore_ascii_case(name)))
+                {
+                    bits | (1 << index)
+                } else {
+                    bits
+                }
+            });
+            s.dest = dest_index(mask);
         }
+        s.second_local = field(inbound, "SecondLocalPortEnabled") == true && s.port < u16::MAX;
         let core = section("CoreBasicItem");
         flags!(core,"EnableCacheFile4Sbox"=>cache);
         s.level = choice(field(core, "Loglevel"), &LOG_LEVEL);
@@ -174,7 +178,7 @@ impl Settings {
             0
         };
         let tun = section("TunModeItem");
-        flags!(tun,"AutoRoute"=>auto_route,"StrictRoute"=>strict,"EnableIPv6Address"=>ipv6,"EnableLegacyProtect"=>legacy);
+        flags!(tun,"XrayRouteOnly"=>tun_route_only,"AutoRoute"=>auto_route,"StrictRoute"=>strict,"EnableIPv6Address"=>ipv6,"EnableLegacyProtect"=>legacy);
         // A single Rust toggle represents exactly the three RFC 1918 ranges.
         // Do not broaden a partial exclusion to include the other networks.
         if let Some(ranges) = field(tun, "RouteExcludeAddress").as_array() {

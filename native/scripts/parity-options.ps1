@@ -1,10 +1,13 @@
 Mark OptionSettingWindow 'btnSave btnCancel txtlocalPort togDoubleClick2Activate cmbMainGirdOrientation cmbMixedConcurrencyCount cmbSpeedTestTimeout' options 'fn change' '常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項' $true
 Mark OptionSettingWindow 'cmbcurrentFontFamily' options 'FONTS' '提供 Windows 字型清單，非全部系統字型'
 Mark OptionSettingWindow 'cmbSpeedTestUrl cmbSpeedPingTestUrl' options 'fn valid_test_url' '原版 7 個下載及 6 個延遲網址，支援下拉選擇或自訂 HTTP、HTTPS 網址' $true
-Mark OptionSettingWindow 'togudpEnabled togsniffingEnabled clbdestOverride togrouteOnly togXrayRouteOnly' options 'destOverride' 'Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合'
-Mark OptionSettingWindow 'cmbdefFingerprint' options 'fingerprint' '套用至未指定指紋的支援 TLS 節點'
-Mark OptionSettingWindow 'togAutoRoute togStrictRoute togEnableIPv6Address cmbStack cmbMtu' options 'auto_route' '套用至明確啟用的 sing-box TUN，僅預設值或預設組合'
-Mark OptionSettingWindow 'cmbdefUserAgent' options 'AGENTS' 'WS / HTTP Upgrade 可選預設標頭'
+Mark OptionSettingWindow 'togSecondLocalPortEnabled' options 'fn second_local' '主連接埠加一的本機混合入口 socks2，測試與相容橋接內層不額外開埠' $true
+Mark OptionSettingWindow 'togudpEnabled clbdestOverride togrouteOnly togXrayRouteOnly' options 'destOverride' 'Xray 混合入口 UDP，HTTP、TLS、QUIC 獨立選擇，TUN 僅路由另設開關' $true
+Mark OptionSettingWindow 'togsniffingEnabled' options 'protocol_route' '支援雙核心。依賴協定的路由仍會啟用嗅探'
+Mark OptionSettingWindow 'cmbdefFingerprint' options 'fingerprint' '提供原版十種指紋與預設值，套用至未指定指紋的支援 TLS 節點' $true
+Mark OptionSettingWindow 'togAutoRoute togStrictRoute cmbStack' options 'auto_route' '適用於明確啟用的 sing-box TUN'
+Mark OptionSettingWindow 'togEnableIPv6Address cmbMtu' options 'MTUS' 'Xray、sing-box TUN 支援原版 MTU 選項及 IPv6 位址開關' $true
+Mark OptionSettingWindow 'cmbdefUserAgent' options 'AGENTS' 'WS / HTTP Upgrade 可選原版五種 User-Agent，保留節點明確指定的值'
 Mark OptionSettingWindow 'txtmux4RayConcurrency txtmux4RayXudpConcurrency cmbmux4RayXudpProxyUDP443 cmbmux4SboxProtocol' options 'xudpConcurrency' '全域 Mux 與 XUDP 參數，部分協定且不套用 Vision'
 Mark OptionSettingWindow 'togKeepOlderDedupl' options 'keep_older' '手動去重可保留首筆或末筆'
 Mark OptionSettingWindow 'cmbCoreType1 cmbCoreType3 cmbCoreType4 cmbCoreType5 cmbCoreType6 cmbCoreType7' options 'fn preferred' '按節點協定指定啟動核心，支援 Xray 和 sing-box'
@@ -34,7 +37,7 @@ Mark OptionSettingWindow 'cmbCoreType2' options 'core2' '新增自訂完整設�
 Mark StatusBarView 'txtSpeedProxyDisplay txtSpeedDirectDisplay' 'options/xstats' 'fn label' 'Xray 代理與直連分開顯示，sing-box 顯示混合計數；只支援預設出站標記'
 Mark OptionSettingWindow 'cmbCoreType9' options 'core9' 'WireGuard 支援 Xray 與 sing-box，指定遠端 DNS 仍需 Xray'
 Mark OptionSettingWindow 'txtautoUpdateInterval cmbGetFilesSourceUrl cmbSrsFilesSourceUrl cmbRoutingRulesSourceUrl' 'options/sources' 'fn update' '手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用'
-Mark OptionSettingWindow 'cmbIpv4Address cmbIpv6Address' options 'V4' 'sing-box TUN 可各自選用原版八個 IPv4 和 IPv6 網段'
+Mark OptionSettingWindow 'cmbIpv4Address cmbIpv6Address' options 'V4' '雙核心 TUN 可各自選用原版八個 IPv4 和 IPv6 網段' $true
 Mark OptionSettingWindow 'togEnableLegacyProtect' 'options/legacy' 'fn start_legacy' 'Xray 一般節點可透過本機驗證 SOCKS 與 sing-box TUN 橋接，尚未實際啟用虛擬網卡驗證'
 Mark OptionSettingWindow 'cmbCoreType14' options 'masque_follow' 'MASQUE 可選自動使用 Xray 或跟隨目前核心。不支援時拒絕啟動'
 Mark OptionSettingWindow 'togEnableHWA' options 'software_rendering' '硬體加速或 Windows WARP，重啟後生效' $true

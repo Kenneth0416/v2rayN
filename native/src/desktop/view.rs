@@ -738,16 +738,24 @@ impl Render for Panel {
             .children(
                 [
                     ("nodes", "設定檔"),
-                    ("feeds", "訂閱分組"),
-                    ("options", "設定"),
+                    ("menu-feeds", "訂閱分組 ▾"),
+                    ("menu-options", "設定 ▾"),
                     ("network", "網路"),
                     ("rules", "路由"),
                     ("logs", "日誌"),
-                    ("help", "說明"),
+                    ("menu-help", "說明 ▾"),
                     ("reload", "重啟服務"),
                 ]
                 .into_iter()
-                .map(|(id, l)| btn(id, l, self.page == id, cx).border_0()),
+                .map(|(id, l)| {
+                    btn(
+                        id,
+                        l,
+                        self.page == id.strip_prefix("menu-").unwrap_or(id) || self.popup == id,
+                        cx,
+                    )
+                    .border_0()
+                }),
             )
             .child(div().flex_1())
             .child(btn("open", "開啟", false, cx))
@@ -898,6 +906,67 @@ impl Render for Panel {
         if !self.popup.is_empty() {
             let mut inner = card().w(px(420.)).p_5().gap_2();
             inner = match self.popup {
+                "menu-feeds" | "menu-options" | "menu-help" => {
+                    let items: &[(&str, &str)] = match self.popup {
+                        "menu-feeds" => &[
+                            ("feeds", "訂閱分組設定"),
+                            ("subupdateall", "更新全部訂閱"),
+                            ("subupdateallvia", "透過代理更新全部訂閱"),
+                            ("subupdategroup", "更新目前分組"),
+                            ("subupdategroupvia", "透過代理更新目前分組"),
+                            ("workflow-page", "訂閱工作流程"),
+                        ],
+                        "menu-options" => &[
+                            ("options", "參數設定"),
+                            ("rules", "路由設定"),
+                            ("dns-page", "DNS 設定"),
+                            ("templates", "完整配置範本"),
+                            ("hot-page", "全域熱鍵"),
+                            ("elevate", "以管理員身分重新啟動"),
+                            ("uwp-page", "UWP 回環設定"),
+                            ("clear-usage", "清除流量統計"),
+                            ("region-page", "區域預置"),
+                            ("dav", "備份與還原"),
+                            ("folder", "開啟檔案位置"),
+                        ],
+                        _ => &[
+                            ("updates", "檢查更新與核心網站"),
+                            ("help", "快捷鍵與說明"),
+                            ("theme", "外觀"),
+                        ],
+                    };
+                    inner
+                        .w(px(304.))
+                        .p_2()
+                        .gap_1()
+                        .on_mouse_down_out(cx.listener(|s, _, _, cx| {
+                            if s.popup.starts_with("menu-") {
+                                s.popup = "";
+                                cx.notify()
+                            }
+                        }))
+                        .child(
+                            div()
+                                .id("nav-items")
+                                .max_h(px((height - 174.).max(120.)))
+                                .overflow_y_scroll()
+                                .child(col().gap_1().children(items.iter().map(
+                                    |&(key, label)| {
+                                        btn(key, label, false, cx)
+                                            .justify_start()
+                                            .border_0()
+                                            .flex_none()
+                                    },
+                                ))),
+                        )
+                }
+                "uwp-page" => inner.child(system::render(self, cx)).w(px(648.)),
+                "clear-usage" => inner.child("確定永久清除所有本機用量統計？").child(btn(
+                    "confirm-clear-usage",
+                    "確認清除",
+                    true,
+                    cx,
+                )),
                 "quick-routes" => inner.child(rules::quick_view(self, cx)),
                 "groups" => inner.child(self.group_picker(cx)),
                 "sysproxy" => inner.child("系統代理").children(
@@ -1044,6 +1113,17 @@ impl Render for Panel {
                     .flex()
                     .items_center()
                     .justify_center()
+                    .when(self.popup.starts_with("menu-"), |v| {
+                        v.items_start()
+                            .justify_start()
+                            .pt(px(54.))
+                            .pl(px(match self.popup {
+                                "menu-feeds" => 200_f32,
+                                "menu-options" => 306.,
+                                _ => 550.,
+                            }
+                            .min((width - 318.).max(0.))))
+                    })
                     .child(inner.child(btn("close", "關閉", false, cx))),
             );
         }

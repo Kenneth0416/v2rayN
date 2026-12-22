@@ -45,6 +45,7 @@ fn configs(
         ..settings.clone()
     };
     apply_saved(&local, &mut outer, Engine::Sing)?;
+    second_local(&local, &mut outer, Engine::Sing)?;
     let tun = outer["inbounds"]
         .as_array_mut()
         .and_then(|items| items.iter_mut().find(|v| v["type"] == "tun"))

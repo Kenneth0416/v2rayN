@@ -110,7 +110,16 @@ pub(super) fn run(
     p: Prefs,
     flow: Flow,
     engine: Engine,
+    cancel: &std::sync::atomic::AtomicBool,
 ) -> FeedResult {
+    let check = || {
+        if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            Err("更新已取消")
+        } else {
+            Ok(())
+        }
+    };
+    check()?;
     p.check()?;
     if p.disabled || p.local {
         return Err("此來源已停用");
@@ -123,6 +132,7 @@ pub(super) fn run(
     };
     // Never forward a source's authentication headers to additional URLs.
     for extra in p.urls().filter(|_| p.target.is_empty()) {
+        check()?;
         list.extend(fetch(extra.to_owned(), via, port, &Prefs::default())?.1);
         if list.len() > 20000 {
             return Err("訂閱節點過多");
@@ -132,13 +142,16 @@ pub(super) fn run(
     if list.is_empty() {
         return Err("沒有符合的節點，保留原清單");
     }
+    check()?;
     p.resolve(&mut list)?;
+    check()?;
     if flow.test {
         let test =
             diagnostic::background(list.iter().cloned().enumerate().collect(), engine, "real");
         let mut times = vec![None; list.len()];
         let mut count = 0;
         for (i, v) in &test.rx {
+            check()?;
             times[i] = v.strip_suffix(" ms").and_then(|s| s.parse().ok());
             count += 1
         }

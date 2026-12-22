@@ -1,4 +1,4 @@
-Mark MainWindow 'menuRoutingSetting' rules 'fn render' '本次原生路由、預設出口及 DNS IP'
+Mark MainWindow 'menuRoutingSetting' rules 'fn render' '設定選單直接進入路由規則與預設出口' $true
 Mark RoutingRuleSettingWindow 'menuRuleAdd menuRuleAdd2 menuRuleRemove menuRuleSelectAll menuRuleExportSelected menuMoveTop menuMoveUp menuMoveDown menuMoveBottom lstRules' rules 'fn run' '依序編輯路由，支援多選與輸出 v2rayN JSON' $true
 Mark RoutingRuleSettingWindow 'ctrl-a ctrl-c t u d b delete backspace' rules 'pub fn key' '規則清單快捷鍵' $true
 Mark RoutingRuleSettingWindow 'menuImportRulesFromFile menuImportRulesFromClipboard' rules 'fn import' '支援 JSON 陣列的網域、IP、連接埠與網路條件，其他條件拒絕'

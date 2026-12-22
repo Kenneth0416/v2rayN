@@ -57,6 +57,14 @@ pub struct Rules {
     binding: bool,
     advanced: bool,
 }
+pub(super) fn open_section(p: &mut Panel, id: &str, cx: &mut Context<Panel>) {
+    if id == "dns-page" {
+        p.rules.advanced = true;
+        p.rules.region.visible = false;
+    } else {
+        dispatch(p, "area-open", cx);
+    }
+}
 pub fn open(p: &mut Panel) {
     let o = p.policy();
     let picker = std::mem::take(&mut p.rules.quick);

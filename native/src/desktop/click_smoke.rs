@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 84] = [
+const STEPS: [&str; 98] = [
     "row-zero",
     "layout",
     "nodes",
@@ -20,10 +20,12 @@ const STEPS: [&str; 84] = [
     "by-name",
     "by-name",
     "logs",
+    "menu-feeds",
     "feeds",
     "subadd",
     "subcancel",
     "feeds-back",
+    "menu-options",
     "options",
     "network",
     "hot",
@@ -35,12 +37,14 @@ const STEPS: [&str; 84] = [
     "custom-view",
     "custom-view",
     "dns-options",
+    "menu-help",
     "help",
     "nodes",
     "ctrl-f",
     "escape",
     "splitter",
     "splitter",
+    "menu-feeds",
     "feeds",
     "subadd",
     "suburl",
@@ -87,6 +91,16 @@ const STEPS: [&str; 84] = [
     "escape",
     "nodes",
     "NaïveProxy",
+    "escape",
+    "menu-options",
+    "dns-page",
+    "nodes",
+    "menu-options",
+    "hot-page",
+    "hotcancel",
+    "nodes",
+    "menu-options",
+    "clear-usage",
     "escape",
 ];
 
@@ -170,7 +184,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             );
             window.dispatch_smoke_event(PlatformInput::KeyUp(gpui::KeyUpEvent { keystroke }), cx);
         } else {
-            let click_count = if step == 36 { 2 } else { 1 };
+            let click_count = if step == 39 { 2 } else { 1 };
             let mut position = POINTS
                 .with_borrow(|p| p.get(id).copied())
                 .unwrap_or_else(|| panic!("Missing GPUI target {id}"));
@@ -183,7 +197,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 }),
                 cx,
             );
-            if step == 35 {
+            if step == 38 {
                 position.x -= px(32.);
                 window.dispatch_smoke_event(
                     PlatformInput::MouseMove(gpui::MouseMoveEvent {
@@ -233,11 +247,15 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 s.popup,
                 match step {
                     2 => "servers",
-                    n if n >= 48 && id == "nodes" => "servers",
+                    n if (52..88).contains(&n) && id == "nodes" => "servers",
                     4 => "sysproxy",
                     6 => "quick-routes",
                     11 => "groups",
-                    33 => "qr",
+                    36 => "qr",
+                    16 | 40 => "menu-feeds",
+                    21 | 88 | 91 | 95 => "menu-options",
+                    96 => "clear-usage",
+                    33 => "menu-help",
                     _ => "",
                 },
                 "popup after {id}"
@@ -253,27 +271,27 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             assert_eq!(
                 s.page,
                 match step {
-                    15 => "logs",
-                    16..=18 | 37..=43 | 45..=46 => "feeds",
-                    20 => "options",
-                    21..=25 => "network",
-                    26..=30 => "rules",
-                    31 => "help",
+                    15..=16 => "logs",
+                    17..=19 | 41..=47 | 49..=50 => "feeds",
+                    22 => "options",
+                    23..=27 | 92..=93 => "network",
+                    28..=33 | 89 => "rules",
+                    34 => "help",
                     _ => "nodes",
                 },
                 "page after {id} step {step}"
             );
             assert_eq!(
                 s.editing_feed(),
-                matches!(step, 17 | 38..=42 | 45),
+                matches!(step, 18 | 42..=46 | 49),
                 "subscription draft after {id}"
             );
             assert_eq!(
                 s.hot_editing(),
-                matches!(step, 22..=24),
+                matches!(step, 24..=26 | 92),
                 "hotkey editor after {id}"
             );
-            if step == 41 {
+            if step == 45 {
                 assert_eq!(s.status, "請輸入有效的 HTTPS 訂閱網址");
             }
             if id == "ctrl-j" {
@@ -281,18 +299,18 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             }
             assert_eq!(
                 rules::dns_views(s),
-                (matches!(step, 27..=29), step == 28),
+                (matches!(step, 29..=31|89..), step == 30),
                 "DNS after {id}"
             );
-            if step == 33 {
+            if step == 36 {
                 assert!(qrcode::QrCode::new(s.qr.as_bytes()).is_ok() && !s.qr.is_empty());
             }
-            if step == 34 {
+            if step == 37 {
                 assert!(s.qr.is_empty());
             }
             if id == "splitter" {
                 let width: f32 = window.viewport_size().width.into();
-                let expected = if step == 35 { 380. } else { 348. };
+                let expected = if step == 38 { 380. } else { 348. };
                 assert!(
                     (s.split.size(true, width) - expected).abs() < 0.1,
                     "monitor width after drag/reset"

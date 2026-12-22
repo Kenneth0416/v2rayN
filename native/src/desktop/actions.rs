@@ -328,6 +328,30 @@ impl Panel {
             return;
         }
         match act {
+            "menu-options" | "menu-feeds" | "menu-help" | "clear-usage" => self.popup = act,
+            "confirm-clear-usage" => {
+                self.status = if self.session.is_some() {
+                    "請先停止核心再清除用量"
+                } else {
+                    options::usage::clear().err().unwrap_or("用量統計已清除")
+                }
+                .into()
+            }
+            "dns-page" | "region-page" => {
+                if self.page != "rules" {
+                    rules::open(self);
+                }
+                self.page = "rules";
+                rules::open_section(self, act, cx);
+            }
+            "hot-page" => {
+                self.page = "network";
+                self.service_action("hot", cx);
+            }
+            "workflow-page" => self.open_workflow(),
+            "uwp-page" => self.popup = "uwp-page",
+            #[cfg(windows)]
+            "elevate" => system::admin(self, cx),
             "feeds-back" => self.page = "nodes",
             "nodes" if self.page == "nodes" => self.popup = "servers",
             "options" | "nodes" | "feeds" | "network" | "help" | "logs" => {
