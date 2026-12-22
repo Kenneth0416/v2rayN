@@ -4,7 +4,7 @@ Mark SubSettingWindow 'menuSubShare menuSubShare2' tools/feeds 'subshare' '工�
 Mark MainWindow 'menuSubscriptionWorkflow' tools/feeds 'subflow' '訂閱更新工作流程' $true
 Mark SubscriptionWorkflowView 'btnRun btnClose chkUseProxy chkAutoTest chkAutoRemove chkAutoSort' tools/feeds 'subrun' '執行更新、真延遲、移除失敗與排序' $true
 Mark SubscriptionWorkflowView 'subscriptionList Remarks subscriptionOptions' tools/workflow 'workflow-item' '勾選多個啟用的訂閱，依列表順序逐組更新與測試，逐項顯示結果，儲存選取與流程選項' $true
-Mark ProfilesView 'btnEditSub' tools 'editgroup' '跳到目前訂閱組編輯'
+Mark ProfilesView 'btnEditSub' tools 'editgroup' '直接編輯目前訂閱分組，儲存或取消後返回節點頁' $true
 Mark SubEditWindow 'cmbSubItemType cmbCustomCoreType txtPreSocksPort txtPrevProfile btnSelectPrevProfile txtNextProfile btnSelectNextProfile' tools/feeds 'subpickprev' '切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇'
 Mark SubEditWindow 'cmbConvertTarget cmbPreResolve' tools/feeds 'fn convert' '可指定信任的轉換服務，預解析限系統 DNS'
 Mark OptionSettingWindow 'cmbSubConvertUrl' tools/feeds 'subconvert' '每個來源的 HTTPS 轉換服務'
@@ -19,3 +19,6 @@ Mark SubEditWindow 'txtRequestHeaders txtFilter' tools/feed_input 'subheaders' '
 Mark SubEditWindow 'txtPreSocksPort txtPrevProfile txtNextProfile' tools/feed_input 'subport' '可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼'
 
 Mark MainWindow 'menuSubUpdate menuSubUpdateViaProxy menuSubGroupUpdate menuSubGroupUpdateViaProxy' tools/workflow 'update_plan' '全部或目前群組，直接與經代理兩種方式。全部分組下依原版更新所有啟用訂閱' $true
+
+Mark ProfilesView 'lstGroup' tools/subgroups 'group_items' '按排序列出空組與本機分組，點選切換，雙擊編輯訂閱分組' $true
+Mark ProfilesView 'menuMoveToGroup MenuItem cmbMoveToGroup' tools/subgroups 'move_group_picker' '單選或多選後直接點選目的分組，支援空組與移出分組，維持目前檢視' $true

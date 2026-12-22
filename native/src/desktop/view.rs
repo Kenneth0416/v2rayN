@@ -243,11 +243,7 @@ impl Panel {
                     if self.group == 0 {
                         format!("全部   {}", self.rows.len())
                     } else {
-                        self.rows
-                            .iter()
-                            .find(|p| p.group == self.group && !p.group_name.is_empty())
-                            .map(|p| p.group_name.chars().take(8).collect())
-                            .unwrap_or_else(|| format!("訂閱 {}", self.group))
+                        self.current_group_title()
                     },
                     true,
                     cx,
@@ -968,6 +964,7 @@ impl Render for Panel {
                     cx,
                 )),
                 "quick-routes" => inner.child(rules::quick_view(self, cx)),
+                "move-group" => inner.child(self.move_group_picker(cx)),
                 "groups" => inner.child(self.group_picker(cx)),
                 "sysproxy" => inner.child("系統代理").children(
                     [

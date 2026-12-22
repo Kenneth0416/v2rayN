@@ -85,7 +85,7 @@ struct Panel {
     #[cfg(windows)]
     hwnd: Option<usize>,
     #[cfg(windows)]
-    _tray: Option<tray_icon::TrayIcon>,
+    _tray: Option<tray::Tray>,
 }
 impl Panel {
     fn refresh(&mut self) {

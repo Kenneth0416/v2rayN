@@ -34,7 +34,7 @@
 | [ThemeSettingView](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml) 模式、色票、字級與語言下拉 | [說明 → 外觀](src/desktop/theme.rs) 循環切換，5 種強調色、4 檔字級、3 個語言選項，未翻譯項沿用原字串 | 切深色、系統模式與英文，逐頁檢查混語、截字和重開後外觀 |
 | [GlobalHotkeySettingWindow](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml) 五個鍵位欄、重設、儲存和取消 | [網路 → 設定全域熱鍵](src/desktop/tools.rs) 可直接錄製及保存，匯入的隔離工作區不自動註冊 | 比對直接按鍵輸入、重複鍵、衝突提示、重開後註冊狀態 |
 | [DNSSettingWindow](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml) 基本 DNS、解析策略與核心設定 | [網路](src/desktop/tools.rs) 與[路由](src/desktop/rules.rs) 分散處理，沒有相同的獨立視窗 | 填直連、遠端和引導解析器，切核心核對錯誤、取消與保存 |
-| [FullConfigTemplateWindow](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml) 雙核心分頁及一般、TUN 編輯區 | [網路 → 完整配置範本](src/desktop/templates.rs) 按鈕切換核心與一般或 TUN，需信任確認，限本次 | 分別填四份草稿、取消、儲存、重開，檢查是否互相覆寫 |
+| [FullConfigTemplateWindow](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml) 雙核心分頁及一般、TUN 編輯區 | [設定 → 完整配置範本](src/desktop/templates.rs) 可在兩個核心分頁編輯一般及 TUN 設定，確認後以 Windows DPAPI 保存 | 分別填四份草稿、取消、儲存、重開，檢查是否互相覆寫 |
 | [RoutingSettingWindow](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml) 路由清單、匯入、設預設與策略 | [路由規則集](src/desktop/rules/library.rs) 載入草稿和本次套用為不同動作，原活動路由另有標記 | 切換預設、重啟、比對底列與實際使用規則 |
 | [RoutingRuleSettingWindow](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml) 規則清單、匯入、排序及網域策略 | [路由頁](src/desktop/rules.rs) 與規則集共用工作區 | 分別用檔案、貼上及模擬網址匯入，確認追加、取代及取消順序 |
 | [RoutingRuleDetailsWindow](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml) 出站、節點、協定、入站、網路及埠 | [規則編輯](src/desktop/rules.rs) 內嵌欄位及切換按鈕 | 多選協定與入站，指定節點後返回，檢查空值和停用狀態 |

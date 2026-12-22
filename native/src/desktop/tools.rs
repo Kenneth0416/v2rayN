@@ -32,6 +32,8 @@ pub(super) struct Tools {
     prefs: HashMap<String, feeds::Prefs>,
     draft: Option<feeds::Prefs>,
     draft_url: String,
+    editing_from_group: bool,
+    move_rows: Vec<usize>,
     feed_input: Option<feed_input::Input>,
     draft_origin: Option<(usize, String)>,
     feed_menu: bool,
@@ -642,6 +644,15 @@ impl Panel {
             ),
             "editgroup" => {
                 self.sources();
+                if self.tools.draft.is_some() {
+                    self.page = "feeds";
+                    self.status = "請先儲存或取消訂閱編輯".into();
+                    return;
+                }
+                if self.tools.feed.is_some() {
+                    self.status = "請等候更新完成".into();
+                    return;
+                }
                 if let Some(index) = self
                     .group
                     .checked_sub(1)
@@ -652,8 +663,8 @@ impl Panel {
                     self.page = "feeds";
                     feeds::action(self, "subedit", cx);
                     self.tools.index = previous;
+                    self.tools.editing_from_group = self.tools.draft.is_some();
                 } else {
-                    self.page = "feeds";
                     self.status = "請選擇一個可編輯來源".into()
                 }
             }

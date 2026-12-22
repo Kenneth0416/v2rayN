@@ -234,12 +234,16 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
     match act {
         "subdismiss" => return,
         "subcancel" => {
+            if std::mem::take(&mut t.editing_from_group) {
+                s.page = "nodes";
+            }
             t.draft = None;
             t.draft_origin = None;
             t.draft_url.clear();
             return;
         }
         "subadd" => {
+            t.editing_from_group = false;
             t.draft = Some(Prefs::default());
             t.draft_origin = None;
             t.draft_url.clear();
@@ -247,10 +251,19 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
         }
         "subsave" => {
             if let Some(pref) = t.draft.clone() {
-                s.status = stage_source(t, pref, save_sources)
-                    .err()
-                    .unwrap_or("已儲存訂閱，請手動更新")
-                    .into();
+                let name = pref.title.trim().to_string();
+                if let Err(e) = stage_source(t, pref, save_sources) {
+                    s.status = e.into();
+                    return;
+                }
+                for p in s.rows.iter_mut().filter(|p| p.group == t.index + 1) {
+                    p.group_name.clone_from(&name);
+                }
+                if std::mem::take(&mut t.editing_from_group) {
+                    s.page = "nodes";
+                }
+                s.refresh();
+                s.status = "已儲存訂閱，請手動更新".into();
             }
             return;
         }

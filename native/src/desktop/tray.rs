@@ -1,10 +1,17 @@
 use super::*;
 use tray_icon::{
     Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
-    menu::{Menu, MenuEvent, MenuItem},
+    menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem},
 };
 
-pub fn build() -> Option<TrayIcon> {
+pub(super) struct Tray {
+    icon: TrayIcon,
+    modes: Vec<(&'static str, CheckMenuItem)>,
+}
+fn proxy_mode(id: &str) -> bool {
+    matches!(id, "clear" | "enable" | "unchanged" | "pac")
+}
+pub fn build() -> Option<Tray> {
     let mut rgba = Vec::with_capacity(32 * 32 * 4);
     for y in 0i32..32 {
         for x in 0i32..32 {
@@ -19,13 +26,14 @@ pub fn build() -> Option<TrayIcon> {
         }
     }
     let menu = Menu::new();
+    let mut modes = Vec::new();
     for (id, label) in [
         ("show", "顯示主視窗"),
         ("toggle", "啟動或停止核心"),
         ("paste", "從剪貼簿加入節點"),
         ("scan", "掃描螢幕 QR 碼"),
-        ("update", "直接更新選取的訂閱"),
-        ("via", "透過代理更新選取的訂閱"),
+        ("subupdateall", "更新全部訂閱（不透過代理）"),
+        ("subupdateallvia", "更新全部訂閱（透過代理）"),
         ("clear", "清除系統代理"),
         ("enable", "自動設定系統代理"),
         ("unchanged", "不變更系統代理"),
@@ -35,16 +43,26 @@ pub fn build() -> Option<TrayIcon> {
         ("folder", "開啟程式目錄"),
         ("exit", "結束 v2rayN Rust"),
     ] {
-        menu.append(&MenuItem::with_id(id, label, true, None))
-            .ok()?;
+        if matches!(id, "paste" | "clear" | "proxycmd" | "exit") {
+            menu.append(&PredefinedMenuItem::separator()).ok()?;
+        }
+        if proxy_mode(id) {
+            let item = CheckMenuItem::with_id(id, label, true, false, None);
+            menu.append(&item).ok()?;
+            modes.push((id, item));
+        } else {
+            menu.append(&MenuItem::with_id(id, label, true, None))
+                .ok()?;
+        }
     }
-    TrayIconBuilder::new()
+    let icon = TrayIconBuilder::new()
         .with_menu_on_left_click(false)
         .with_tooltip("v2rayN Rust")
         .with_icon(Icon::from_rgba(rgba, 32, 32).ok()?)
         .with_menu(Box::new(menu))
         .build()
-        .ok()
+        .ok()?;
+    Some(Tray { icon, modes })
 }
 pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
     while let Ok(event) = TrayIconEvent::receiver().try_recv() {
@@ -54,7 +72,10 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
             button_state: MouseButtonState::Up,
             ..
         } = event
-            && panel._tray.as_ref().is_some_and(|tray| tray.id() == &id)
+            && panel
+                ._tray
+                .as_ref()
+                .is_some_and(|tray| tray.icon.id() == &id)
         {
             toggle_visibility(panel, window, cx);
         }
@@ -79,8 +100,8 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
                     && let Some(act) = [
                         "paste",
                         "scan",
-                        "update",
-                        "via",
+                        "subupdateall",
+                        "subupdateallvia",
                         "enable",
                         "clear",
                         "unchanged",
@@ -92,13 +113,29 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
                     .into_iter()
                     .find(|k| *k == id)
                 {
-                    if matches!(act, "update" | "via") {
-                        panel.sources()
-                    }
                     panel.action(act, cx)
                 }
             }
         }
+    }
+    // A check item toggles before the action runs. Reflect only successful transitions.
+    if let Some(tray) = &panel._tray {
+        let current = panel.proxy_action();
+        for (id, item) in &tray.modes {
+            let selected = Some(*id) == current;
+            if item.is_checked() != selected {
+                item.set_checked(selected);
+            }
+        }
+    }
+}
+#[test]
+fn proxy_checks_exclude_actions() {
+    for (_, id) in &hotkeys::ACTIONS[1..] {
+        assert!(proxy_mode(id));
+    }
+    for id in ["restore", "paste", "scan", "subupdateall", "exit"] {
+        assert!(!proxy_mode(id));
     }
 }
 

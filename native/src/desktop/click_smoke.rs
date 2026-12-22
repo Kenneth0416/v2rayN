@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 98] = [
+const STEPS: [&str; 112] = [
     "row-zero",
     "layout",
     "nodes",
@@ -102,6 +102,20 @@ const STEPS: [&str; 98] = [
     "menu-options",
     "clear-usage",
     "escape",
+    "nodes",
+    "custom",
+    "escape",
+    "nodes",
+    "outbound",
+    "escape",
+    "more",
+    "moveto",
+    "close",
+    "menu-options",
+    "templates",
+    "ctrl-tab",
+    "ctrl-tab",
+    "escape",
 ];
 
 thread_local! {
@@ -171,7 +185,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
         let id = STEPS[step];
         let keyboard = matches!(
             id,
-            "ctrl-a" | "ctrl-d" | "escape" | "ctrl-j" | "ctrl-f" | "q" | "enter"
+            "ctrl-a" | "ctrl-d" | "escape" | "ctrl-j" | "ctrl-tab" | "ctrl-f" | "q" | "enter"
         );
         if keyboard {
             let keystroke = gpui::Keystroke::parse(id).unwrap();
@@ -246,14 +260,16 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             assert_eq!(
                 s.popup,
                 match step {
-                    2 => "servers",
+                    2 | 98 | 101 => "servers",
+                    104 => "more",
+                    105 => "move-group",
                     n if (52..88).contains(&n) && id == "nodes" => "servers",
                     4 => "sysproxy",
                     6 => "quick-routes",
                     11 => "groups",
                     36 => "qr",
                     16 | 40 => "menu-feeds",
-                    21 | 88 | 91 | 95 => "menu-options",
+                    21 | 88 | 91 | 95 | 107 => "menu-options",
                     96 => "clear-usage",
                     33 => "menu-help",
                     _ => "",
@@ -277,6 +293,8 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     23..=27 | 92..=93 => "network",
                     28..=33 | 89 => "rules",
                     34 => "help",
+                    108..=110 => "templates",
+                    111 => "network",
                     _ => "nodes",
                 },
                 "page after {id} step {step}"
@@ -315,6 +333,14 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     (s.split.size(true, width) - expected).abs() < 0.1,
                     "monitor width after drag/reset"
                 );
+            }
+            assert_eq!(
+                s.custom.is_some(),
+                matches!(step, 99 | 102),
+                "custom editor after {id}"
+            );
+            if step >= 108 {
+                assert_eq!(s.templates.core, usize::from(step == 109));
             }
             assert!(s.keys.is_none());
             assert!(s.session.is_none() && s.active.is_none());

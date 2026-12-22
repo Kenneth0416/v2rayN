@@ -25,9 +25,13 @@ Mark AddServerWindow 'txtEchConfigList txtVerifyPeerCertByName txtCertSha256Pinn
 Mark AddServerWindow 'btnFetchCert btnFetchCertChain' editor '取得憑證鏈' '使用平台信任根驗證 TLS，載入葉憑證或伺服器傳送的鏈及指紋'
 Mark AddServerWindow 'txtHy2RealmUrl' editor 'Realm URL' '雙核心 Hysteria2 Realm、重複 STUN 參數、分享與匯入，須與節點位址相符'
 Mark MainWindow 'menuAddCustomServer menuAddCustomOutboundServer' custom '自訂出站' '信任確認後保存 JSON 快照，限 Xray 和 sing-box'
-Mark AddServer2Window 'btnSave btnCancel txtRemarks txtAddress btnBrowse btnEdit cmbCoreType' custom '重新載入' '選取和編輯 JSON 副本，儲存前使用所選核心檢查'
+Mark AddServer2Window 'txtRemarks btnCancel' custom '請填寫節點名稱' '初始焦點在名稱，必填，取消或 Esc 放棄副本' $true
+Mark AddServer2Window 'btnSave' custom '請先檢視設定並確認信任來源' '確定、Ctrl+S 或 Ctrl+Enter 儲存副本。交給核心驗證前需確認來源'
+Mark AddServer2Window 'txtAddress btnBrowse' custom 'load_from' '可輸入本機路徑或瀏覽，失敗保留草稿，僅支援 JSON'
+Mark AddServer2Window 'btnEdit' custom '重新載入' '內嵌副本編輯、復原、重做、語法檢查與格式化，未開啟外部編輯器'
+Mark AddServer2Window 'cmbCoreType' custom '核心 ▾' '下拉選擇 Xray 或 sing-box，未支援其餘自訂核心'
 Mark AddServer2Window 'togDisplayLog txtPreSocksPort' custom '前置 SOCKS 埠' '本機 SOCKS 入站、日誌和隨工作階段關閉的前置服務'
-Mark AddServer2Window 'togSingBoxEndpoint' custom 'Endpoint' '自訂出站可改為 sing-box Endpoint'
+Mark AddServer2Window 'togSingBoxEndpoint' custom 'Endpoint' '自訂出站可改為 sing-box Endpoint，切回 Xray 自動清除' $true
 Mark ProfilesView 'menuExport2InnerUri' actions 'inner_uri' 'v2rayn:// v4 出站、節點、代理鏈與自動測速群組；不輸出完整設定'
 Mark ProfilesView 'menuUdpTestServer' diagnostic 'probe::udp' '透過 SOCKS5 UDP ASSOCIATE 驗證 NTP、DNS 或 STUN 回覆'
 Mark ProfilesView 'colIpInfo' diagnostic 'probe::ip' '依要求經核心查詢出口 IP、國別和城市'

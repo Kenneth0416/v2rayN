@@ -21,15 +21,37 @@ pub const KEYS: [(&str, &str, &str); 19] = [
     ("b", "移到最下", "bottom"),
     ("escape", "停止測試", "cancel"),
 ];
-fn proxy_command(port: u16) -> String {
-    format!("set ALL_PROXY=socks5h://127.0.0.1:{port}")
+fn proxy_command(socks: u16, http: u16) -> String {
+    let mut output = String::new();
+    let addresses = [
+        ("http_proxy", format!("http://127.0.0.1:{http}")),
+        ("https_proxy", format!("http://127.0.0.1:{http}")),
+        ("all_proxy", format!("socks5://127.0.0.1:{socks}")),
+    ];
+    for case in 0..3 {
+        if case != 0 {
+            output.push_str("\r\n");
+        }
+        for (name, value) in &addresses {
+            output.push_str(&match case {
+                0 => format!("set {name}={value}\r\n"),
+                1 => format!("set {}={value}\r\n", name.to_ascii_uppercase()),
+                _ => format!("$env:{name}=\"{value}\"\r\n"),
+            });
+        }
+    }
+    output
 }
 #[test]
 fn shell_command_uses_loopback() {
-    assert_eq!(
-        proxy_command(19090),
-        "set ALL_PROXY=socks5h://127.0.0.1:19090"
-    )
+    let text = proxy_command(19090, 19091);
+    let lines: Vec<_> = text.split_terminator("\r\n").collect();
+    assert_eq!(lines.len(), 11);
+    assert_eq!(lines[0], "set http_proxy=http://127.0.0.1:19091");
+    assert_eq!(lines[5], "set HTTPS_PROXY=http://127.0.0.1:19091");
+    assert_eq!(lines[6], "set ALL_PROXY=socks5://127.0.0.1:19090");
+    assert_eq!(lines[10], r#"$env:all_proxy="socks5://127.0.0.1:19090""#);
+    assert!(proxy_command(18080, 18080).ends_with("\r\n"));
 }
 fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
     let key = if ctrl {
@@ -97,10 +119,8 @@ impl Panel {
             && self.editor.is_none()
             && self.popup.is_empty()
         {
-            if ev.keystroke.key == "escape" {
-                self.page = "network";
-                cx.notify()
-            }
+            templates::key(self, ev, cx);
+            cx.notify();
             return;
         }
         if self.custom.is_some() {
@@ -361,6 +381,7 @@ impl Panel {
                 self.page = act
             }
             "templates" => {
+                self.status = "編輯配置範本，儲存後於下次啟動核心時套用".into();
                 self.templates.draft = self.templates.active.clone();
                 self.page = "templates"
             }
@@ -477,7 +498,7 @@ impl Panel {
                     }
                 }
             }
-            "moveto" if i.is_some() => picker::open(self, true),
+            "moveto" => self.open_move_group(&ids),
             "genall" | "genregion" => picker::generate(self, act == "genregion"),
             "chain" => group::open(self, 0, None),
             "urltest" => group::open(self, 1, None),
@@ -727,8 +748,13 @@ impl Panel {
             "proxycmd" => {
                 cx.write_to_clipboard(gpui::ClipboardItem::new_string(proxy_command(
                     self.options.port(),
+                    self.policy()["http_port"]
+                        .as_u64()
+                        .and_then(|v| u16::try_from(v).ok())
+                        .filter(|p| *p != 0)
+                        .unwrap_or(self.options.port()),
                 )));
-                self.status = "已複製 Windows CMD 代理設定".into()
+                self.status = "已複製 CMD 與 PowerShell 代理設定".into()
             }
             "close" => self.qr.clear(),
             _ => self.service_action(act, cx),

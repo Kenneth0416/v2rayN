@@ -14,6 +14,7 @@ enum Field {
     Body,
 }
 use Field::*;
+mod draft;
 
 pub(super) struct Custom {
     source: Profile,
@@ -22,6 +23,9 @@ pub(super) struct Custom {
     display: bool,
     endpoint: bool,
     trusted: bool,
+    history: draft::History,
+    core_menu: bool,
+    syntax: Option<String>,
     path: String,
     port: String,
     body: String,
@@ -51,7 +55,12 @@ impl Custom {
             endpoint: source.extra["endpoint"] == true,
             path: source.extra["path"]
                 .as_str()
-                .unwrap_or(&source.host)
+                .or_else(|| {
+                    std::path::Path::new(&source.host)
+                        .is_absolute()
+                        .then_some(source.host.as_str())
+                })
+                .unwrap_or_default()
                 .to_owned(),
             port: source.extra["prePort"]
                 .as_u64()
@@ -66,6 +75,9 @@ impl Custom {
             source,
             outbound,
             trusted: false,
+            history: Default::default(),
+            core_menu: false,
+            syntax: None,
             focus: Name,
             cursor: 0,
             selected: true,
@@ -83,6 +95,7 @@ impl Custom {
         }
     }
     fn focus(&mut self, f: Field) {
+        self.core_menu = false;
         self.focus = f;
         self.cursor = self.value(f).len();
         self.selected = true;
@@ -109,7 +122,16 @@ impl Custom {
         self.selected = false;
     }
     fn load(&mut self) -> Result<(), &'static str> {
-        let path = std::path::Path::new(self.path.trim());
+        self.load_from(self.path.clone())
+    }
+    fn load_from(&mut self, candidate: String) -> Result<(), &'static str> {
+        self.trusted = false;
+        let path = std::path::Path::new(candidate.trim());
+        #[cfg(windows)]
+        if !matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))
+        {
+            return Err("請選擇本機磁碟上的設定檔");
+        }
         if !path.is_absolute()
             || !path
                 .extension()
@@ -118,13 +140,15 @@ impl Custom {
             return Err("請選擇本機 JSON 設定檔");
         }
         let data = read_file(path)?;
-        if self.source.name.is_empty() {
+        self.remember();
+        if self.source.name.trim().is_empty() {
             self.source.name = path
                 .file_stem()
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into_owned()
         }
+        self.path = candidate.trim().to_owned();
         self.body = data;
         self.trusted = false;
         self.focus(Body);
@@ -196,6 +220,7 @@ impl Custom {
         }
         if !range.is_empty() || !insertion.is_empty() {
             cursor = range.start + insertion.len();
+            self.remember();
             let value = match f {
                 Name => &mut self.source.name,
                 Path => &mut self.path,
@@ -215,6 +240,12 @@ impl Custom {
     fn profile(&self, local: u16) -> Result<Profile, &'static str> {
         if !self.trusted {
             return Err("請先檢視設定並確認信任來源");
+        }
+        if self.source.name.trim().is_empty() {
+            return Err("請填寫節點名稱");
+        }
+        if self.body.trim().is_empty() {
+            return Err("請載入設定檔或輸入 JSON");
         }
         if self.body.len() > LIMIT {
             return Err("設定檔大於 2 MiB");
@@ -247,9 +278,7 @@ impl Custom {
         .into();
         node.port = if self.outbound { 0 } else { local.into() };
         node.network = self.engine.name().into();
-        if node.name.trim().is_empty() {
-            node.name = node.protocol()
-        }
+        node.name = node.name.trim().into();
         node.extra = json!({"trusted":true,"engine":self.engine.name(),"snapshot":snapshot,"path":self.path,"prePort":pre,"endpoint":self.outbound && self.endpoint});
         if self.display && !self.outbound {
             let log = options::log_path(self.engine).ok_or("無法取得日誌路徑")?;
@@ -289,6 +318,17 @@ fn action(s: &mut Panel, id: &str) {
             s.custom = None;
             s.editing = None
         }
+        "確定" if ed.source.name.trim().is_empty() => {
+            ed.focus(Name);
+            ed.warning = Some("請填寫節點名稱")
+        }
+        "確定" if ed.body.trim().is_empty() && !ed.path.trim().is_empty() => {
+            if let Err(e) = ed.load() {
+                ed.warning = Some(e)
+            } else {
+                ed.warning = Some("已載入副本，請檢查後再確認信任")
+            }
+        }
         "確定" => match ed.profile(s.options.port()) {
             Ok(node) => {
                 s.engine = ed.engine;
@@ -305,24 +345,35 @@ fn action(s: &mut Panel, id: &str) {
                 else {
                     return;
                 };
-                ed.path = file.to_string_lossy().into_owned();
-                ed.body.clear();
-                ed.trusted = false;
-                ed.focus(Path);
-            }
-            if let Err(e) = ed.load() {
+                if let Err(e) = ed.load_from(file.to_string_lossy().into_owned()) {
+                    ed.warning = Some(e)
+                }
+            } else if let Err(e) = ed.load() {
                 ed.warning = Some(e)
             }
         }
         "上頁" | "下頁" => ed.move_page(id == "下頁"),
         "編輯" => {
+            if ed.body.is_empty()
+                && !ed.path.trim().is_empty()
+                && let Err(e) = ed.load()
+            {
+                ed.warning = Some(e);
+                return;
+            }
             ed.focus(Body);
+            ed.cursor = 0;
             ed.selected = false
         }
+        "復原" => ed.undo(false),
+        "重做" => ed.undo(true),
+        "檢查 JSON" => ed.inspect(),
+        "核心 ▾" => ed.core_menu = !ed.core_menu,
         "格式化" => match serde_json::from_str::<Value>(&ed.body) {
             Ok(value) => {
                 let text = serde_json::to_string_pretty(&value).unwrap();
                 if text.len() <= LIMIT {
+                    ed.remember();
                     ed.body = text;
                     ed.focus(Body);
                     ed.trusted = false
@@ -333,6 +384,7 @@ fn action(s: &mut Panel, id: &str) {
             Err(_) => ed.warning = Some("JSON 語法錯誤"),
         },
         "Xray" | "sing-box" => {
+            ed.core_menu = false;
             ed.engine = if id == "Xray" {
                 ed.endpoint = false;
                 Engine::Xray
@@ -358,10 +410,25 @@ pub(super) fn key(s: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     let k = &ev.keystroke;
     let ctrl = k.modifiers.control || k.modifiers.platform;
     match k.key.as_str() {
+        "escape" | "enter" if ed.core_menu => ed.core_menu = false,
+        "up" | "down" if ed.core_menu => {
+            let target = if matches!(ed.engine, Engine::Sing) {
+                "Xray"
+            } else {
+                "sing-box"
+            };
+            action(s, target);
+        }
         "escape" => action(s, "取消"),
+        "o" if ctrl => action(s, "瀏覽"),
+        "s" if ctrl => action(s, "確定"),
+        "z" if ctrl => ed.undo(k.modifiers.shift),
+        "y" if ctrl => ed.undo(true),
+        "f4" => ed.core_menu = !ed.core_menu,
         "enter" if ctrl => action(s, "確定"),
         "enter" if ed.focus == Body => ed.edit("", "\n"),
         "enter" if ed.focus == Path => action(s, "重新載入"),
+        "enter" => action(s, "確定"),
         "tab" => {
             let fields = if ed.outbound {
                 vec![Name, Path, Body]
@@ -390,6 +457,12 @@ pub(super) fn key(s: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
             if let Some(t) = cx.read_from_clipboard().and_then(|v| v.text()) {
                 ed.edit("", &t.replace("\r\n", "\n"))
             }
+        }
+        "x" if ctrl && ed.selected => {
+            cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                ed.value(ed.focus).to_owned(),
+            ));
+            ed.edit("delete", "");
         }
         "c" if ctrl && ed.selected => cx.write_to_clipboard(gpui::ClipboardItem::new_string(
             ed.value(ed.focus).to_owned(),
@@ -484,8 +557,8 @@ pub(super) fn render(s: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         .flex()
         .items_center()
         .gap_2()
-        .child(chip("Xray", !sing, cx))
-        .child(chip("sing-box", sing, cx));
+        .child(chip("核心 ▾", ed.core_menu, cx))
+        .child(ed.engine.name().to_owned());
     if !ed.outbound {
         tools = tools.child(chip("顯示日誌", ed.display, cx))
     }
@@ -496,14 +569,16 @@ pub(super) fn render(s: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
     if !ed.outbound {
         names = names.child(input(ed, Port, "前置 SOCKS 埠（選填）", cx))
     }
-    let card=div().w(px(750.)).max_w_full().max_h_full().rounded_xl().shadow_xl().bg(rgb(0xffffff)).p_5().flex().flex_col().gap_3()
+    let card=div().id("custom-edit-card").overflow_y_scroll().w(px(750.)).max_w_full().max_h_full().rounded_xl().shadow_xl().bg(rgb(0xffffff)).p_5().flex().flex_col().gap_3()
  .child(div().flex().items_center().justify_between().child(div().text_xl().font_weight(gpui::FontWeight::BOLD).child(if ed.outbound{"自訂出站"}else{"自訂核心設定"})).child(tools))
+ .when(ed.core_menu,|v|v.child(div().flex().gap_2().child(chip("Xray",!sing,cx)).child(chip("sing-box",sing,cx))))
  .child(names)
  .child(div().flex().items_end().gap_2().child(input(ed,Path,"來源檔案 · 儲存時保留副本，不修改原檔",cx)).child(chip("瀏覽",false,cx)).child(chip("重新載入",false,cx)))
- .child(div().flex().items_center().gap_2().child(chip("編輯",ed.focus==Body,cx)).child(chip("格式化",false,cx)).when(ed.body.len()>PAGE,|v|v.child(chip("上頁",false,cx)).child(format!("{} / {}",ed.page()+1,ed.body.len().div_ceil(PAGE))).child(chip("下頁",false,cx))).child(div().text_xs().child("Ctrl+A 全選　Ctrl+V 貼上　Ctrl+Enter 儲存")))
+ .child(div().flex().flex_wrap().items_center().gap_2().child(chip("復原",false,cx)).child(chip("重做",false,cx)).child(chip("檢查 JSON",false,cx)).child(chip("編輯",ed.focus==Body,cx)).child(chip("格式化",false,cx)).when(ed.body.len()>PAGE,|v|v.child(chip("上頁",false,cx)).child(format!("{} / {}",ed.page()+1,ed.body.len().div_ceil(PAGE))).child(chip("下頁",false,cx))).child(div().text_xs().child("Ctrl+O 開啟　Ctrl+S 儲存")))
  .child(input(ed,Body,"JSON 設定",cx))
  .child(div().rounded_md().p_2().bg(rgb(0xfff5df)).text_color(rgb(0x835313)).text_xs().child("自訂設定可讀寫本機檔案、開啟網路服務或改變流量路徑。請先確認來源和內容。完整設定的 SOCKS 入站須監聽 127.0.0.1，埠與本機或前置埠一致。"))
  .child(div().flex().items_center().justify_between().child(chip("我已檢查並信任此設定",ed.trusted,cx)).child(div().flex().gap_2().child(chip("取消",false,cx)).child(chip("確定",true,cx))))
+ .when_some(ed.syntax.clone(),|v,status|v.child(div().text_xs().child(status)))
  .when_some(ed.warning,|v,err|v.child(div().text_color(rgb(0xb52939)).child(err)));
     div()
         .absolute()
@@ -562,6 +637,7 @@ mod tests {
         use std::net::TcpListener;
         for e in [Engine::Xray, Engine::Sing] {
             let mut ed = Custom::new(None, true);
+            ed.source.name = "local demo".into();
             ed.engine = e;
             ed.trusted = true;
             ed.body = match e {

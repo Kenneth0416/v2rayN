@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 41 | 3 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 78 | 65 | 0 | 143 |
-| 設定與操作 | 128 | 254 | 0 | 382 |
+| 選單 | 83 | 60 | 0 | 143 |
+| 設定與操作 | 146 | 236 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -183,11 +183,11 @@
 | [menuOptionSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L194) | 參數設定 | 已接上 | [view](src/desktop/view.rs) · 設定選單直接開啟 DNS 或參數設定，細項另列 |
 | [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 已接上 | [rules](src/desktop/rules.rs) · 設定選單直接進入路由規則與預設出口 |
 | [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 已接上 | [view](src/desktop/view.rs) · 設定選單直接開啟 DNS 或參數設定，細項另列 |
-| [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 已接上 | [actions](src/desktop/actions.rs) · 可從網路設定開啟 |
+| [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 已接上 | [actions](src/desktop/actions.rs) · 可從頂欄設定或網路設定開啟 |
 | [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 五組自訂熱鍵，支援錄製及保存 |
 | [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 部分 | [system](src/desktop/system.rs) · 確認後透過 Windows UAC 啟動同一程式，重新載入已保存工作區，不保留 CLI 參數 |
 | [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 部分 | [system](src/desktop/system.rs) · 確認套件系列名稱後透過 Windows CheckNetIsolation 加入或撤銷豁免 |
-| [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 部分 | [options](src/desktop/options.rs) · 常用設定中可二次確認清除本機節點用量 |
+| [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 部分 | [actions](src/desktop/actions.rs) · 設定選單可確認清除本機節點用量，執行核心時不清除 |
 | [menuRegionalPresets](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L228) | 區域預置設定 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuRegionalPresetsDefault](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L229) | 預設區域 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuRegionalPresetsRussia](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L233) | 俄羅斯 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
@@ -232,8 +232,8 @@
 | [menuUdpTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L166) | 測試 UDP 延遲（多選） | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 透過 SOCKS5 UDP ASSOCIATE 驗證 NTP、DNS 或 STUN 回覆 |
 | [menuSpeedServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L170) | 測試速度 (多選) · Ctrl+T | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
 | [menuSortServerResult](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L175) | 按測試結果排序 | 部分 | [actions](src/desktop/actions.rs) · 按 TCP 延遲排序 |
-| [menuMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L180) | 移至訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
-| [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L184) | SelectedMoveToGroup | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
+| [menuMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L180) | 移至訂閱分組 | 已接上 | [tools/subgroups](src/desktop/tools/subgroups.rs) · 單選或多選後直接點選目的分組，支援空組與移出分組，維持目前檢視 |
+| [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L184) | SelectedMoveToGroup | 已接上 | [tools/subgroups](src/desktop/tools/subgroups.rs) · 單選或多選後直接點選目的分組，支援空組與移出分組，維持目前檢視 |
 | [menuMoveTo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L198) | 移至上下 | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuMoveTop](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L199) | 上移至頂部 · T | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuMoveUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L204) | 上移 · U | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
@@ -284,8 +284,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuSystemProxyClear](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L113) | 清除系統代理 | 部分 | [tray](src/desktop/tray.rs) · 狀態列與托盤可清除系統代理，另有還原備份，待真機驗證 |
-| [menuSystemProxyClear2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L119) | BlSystemProxyClear | 部分 | [tray](src/desktop/tray.rs) · 狀態列與托盤可清除系統代理，另有還原備份，待真機驗證 |
+| [menuSystemProxyClear](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L113) | 清除系統代理 | 部分 | [tray](src/desktop/tray.rs) · 狀態列與托盤清除、還原及四模式勾選同步，待真機驗證 |
+| [menuSystemProxyClear2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L119) | BlSystemProxyClear | 部分 | [tray](src/desktop/tray.rs) · 狀態列與托盤清除、還原及四模式勾選同步，待真機驗證 |
 | [menuSystemProxySet](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L128) | 自動設定系統代理 | 部分 | [tools](src/desktop/tools.rs) · 狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證 |
 | [menuSystemProxySet2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L134) | BlSystemProxySet | 部分 | [tools](src/desktop/tools.rs) · 狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證 |
 | [menuSystemProxyNothing](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L143) | 不改變系統代理 | 部分 | [tools](src/desktop/tools.rs) · 保持目前設定，停止核心時還原由此程式啟用的代理 |
@@ -294,9 +294,9 @@
 | [menuSystemProxyPac2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L164) | BlSystemProxyPac | 部分 | [tools](src/desktop/tools.rs) · 本機 PAC 及 WinINet 還原，尚待真機驗證 |
 | [menuAddServerViaClipboard2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L174) | 從剪貼簿匯入分享連結 | 部分 | [tray](src/desktop/tray.rs) · 托盤貼上與螢幕 QR 掃描 |
 | [menuAddServerViaScan2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L178) | 掃描螢幕上的二維碼 | 部分 | [tray](src/desktop/tray.rs) · 托盤貼上與螢幕 QR 掃描 |
-| [menuSubUpdate2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L182) | 更新全部訂閱 (不透過代理) | 部分 | [tray](src/desktop/tray.rs) · 更新選取的訂閱 |
-| [menuSubUpdateViaProxy2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L186) | 更新全部訂閱 (透過代理) | 部分 | [tray](src/desktop/tray.rs) · 更新選取的訂閱 |
-| [menuCopyProxyCmdToClipboard](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L191) | 複製終端代理指令至剪貼簿 | 部分 | [actions](src/desktop/actions.rs) · Windows CMD ALL_PROXY |
+| [menuSubUpdate2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L182) | 更新全部訂閱 (不透過代理) | 已接上 | [tray](src/desktop/tray.rs) · 托盤直接或透過代理更新全部啟用訂閱 |
+| [menuSubUpdateViaProxy2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L186) | 更新全部訂閱 (透過代理) | 已接上 | [tray](src/desktop/tray.rs) · 托盤直接或透過代理更新全部啟用訂閱 |
+| [menuCopyProxyCmdToClipboard](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L191) | 複製終端代理指令至剪貼簿 | 已接上 | [actions](src/desktop/actions.rs) · 依原版產生 CMD 與 PowerShell 的 HTTP、HTTPS、ALL_PROXY，獨立 HTTP 入口使用自身埠 |
 | [menuExit](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L196) | 退出 | 已接上 | [tray](src/desktop/tray.rs) · 托盤結束 |
 
 ### [SubSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml)
@@ -333,16 +333,16 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L26) | 確定 | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L32) | 取消 | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
-| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L77) | SelectedSource.Remarks | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
-| [txtAddress](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L94) | SelectedSource.Address | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
-| [btnBrowse](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L109) | 瀏覽 | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
-| [btnEdit](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L114) | 編輯 | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
-| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L128) | CoreType | 部分 | [custom](src/desktop/custom.rs) · 選取和編輯 JSON 副本，儲存前使用所選核心檢查 |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L26) | 確定 | 部分 | [custom](src/desktop/custom.rs) · 確定、Ctrl+S 或 Ctrl+Enter 儲存副本。交給核心驗證前需確認來源 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L32) | 取消 | 已接上 | [custom](src/desktop/custom.rs) · 初始焦點在名稱，必填，取消或 Esc 放棄副本 |
+| [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L77) | SelectedSource.Remarks | 已接上 | [custom](src/desktop/custom.rs) · 初始焦點在名稱，必填，取消或 Esc 放棄副本 |
+| [txtAddress](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L94) | SelectedSource.Address | 部分 | [custom](src/desktop/custom.rs) · 可輸入本機路徑或瀏覽，失敗保留草稿，僅支援 JSON |
+| [btnBrowse](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L109) | 瀏覽 | 部分 | [custom](src/desktop/custom.rs) · 可輸入本機路徑或瀏覽，失敗保留草稿，僅支援 JSON |
+| [btnEdit](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L114) | 編輯 | 部分 | [custom](src/desktop/custom.rs) · 內嵌副本編輯、復原、重做、語法檢查與格式化，未開啟外部編輯器 |
+| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L128) | CoreType | 部分 | [custom](src/desktop/custom.rs) · 下拉選擇 Xray 或 sing-box，未支援其餘自訂核心 |
 | [togDisplayLog](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L173) | SelectedSource.DisplayLog | 部分 | [custom](src/desktop/custom.rs) · 本機 SOCKS 入站、日誌和隨工作階段關閉的前置服務 |
 | [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L188) | SelectedSource.PreSocksPort | 部分 | [custom](src/desktop/custom.rs) · 本機 SOCKS 入站、日誌和隨工作階段關閉的前置服務 |
-| [togSingBoxEndpoint](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L241) | IsSingboxEndpoint | 部分 | [custom](src/desktop/custom.rs) · 自訂出站可改為 sing-box Endpoint |
+| [togSingBoxEndpoint](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L241) | IsSingboxEndpoint | 已接上 | [custom](src/desktop/custom.rs) · 自訂出站可改為 sing-box Endpoint，切回 Xray 自動清除 |
 
 ### [AddServerWindow.xaml](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml)
 
@@ -538,18 +538,18 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L26) | 確定 | 部分 | [templates](src/desktop/templates.rs) · 驗證樣本後套用，本次執行有效 |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L32) | 取消 | 部分 | [templates](src/desktop/templates.rs) · 驗證樣本後套用，本次執行有效 |
-| [rayFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L76) | EnableFullConfigTemplate4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [togAddProxyProtocolOutboundOnly4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L90) | AddProxyOnly4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [txtProxyDetour4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L102) | ProxyDetour4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [rayFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L117) | FullConfigTemplate4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [rayFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L130) | FullTunConfigTemplate4Ray | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [sbFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L177) | EnableFullConfigTemplate4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [togAddProxyProtocolOutboundOnly4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L191) | AddProxyOnly4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [txtProxyDetour4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L203) | ProxyDetour4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [sbFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L218) | FullConfigTemplate4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
-| [sbFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L231) | FullTunConfigTemplate4Singbox | 部分 | [templates](src/desktop/templates.rs) · 雙核心 JSON、僅代理出站及上游，限本次啟動及匯出。TUN 目前只支援 sing-box |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L26) | 確定 | 已接上 | [templates](src/desktop/templates.rs) · 確認後核對兩核心設定，以 Windows DPAPI 加密保存；取消與 Esc 還原草稿 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L32) | 取消 | 已接上 | [templates](src/desktop/templates.rs) · 確認後核對兩核心設定，以 Windows DPAPI 加密保存；取消與 Esc 還原草稿 |
+| [rayFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L76) | EnableFullConfigTemplate4Ray | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [togAddProxyProtocolOutboundOnly4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L90) | AddProxyOnly4Ray | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [txtProxyDetour4Ray](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L102) | ProxyDetour4Ray | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [rayFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L117) | FullConfigTemplate4Ray | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [rayFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L130) | FullTunConfigTemplate4Ray | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [sbFullConfigTemplateEnable](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L177) | EnableFullConfigTemplate4Singbox | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [togAddProxyProtocolOutboundOnly4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L191) | AddProxyOnly4Singbox | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [txtProxyDetour4Singbox](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L203) | ProxyDetour4Singbox | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [sbFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L218) | FullConfigTemplate4Singbox | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
+| [sbFullTunConfigTemplate](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml#L231) | FullTunConfigTemplate4Singbox | 已接上 | [templates](src/desktop/templates.rs) · Xray 與 sing-box 分頁可各編輯一般及 TUN JSON、啟用、僅代理出站和上游標籤 |
 
 ### [GlobalHotkeySettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml)
 
@@ -681,14 +681,14 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 部分 | [view](src/desktop/view.rs) · 分組列與選單直接切換，顯示節點數 |
-| [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 部分 | [tools](src/desktop/tools.rs) · 跳到目前訂閱組編輯 |
+| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 已接上 | [tools/subgroups](src/desktop/tools/subgroups.rs) · 按排序列出空組與本機分組，點選切換，雙擊編輯訂閱分組 |
+| [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 已接上 | [tools](src/desktop/tools.rs) · 直接編輯目前訂閱分組，儲存或取消後返回節點頁 |
 | [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 已接上 | [actions](src/desktop/actions.rs) · 加號直接開啟新增訂閱草稿，取消不建立來源 |
 | [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L60) | 過濾器，按 Enter 執行 | 已接上 | [actions](src/desktop/actions.rs) · 文字篩選 |
 | [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 部分 | [options](src/desktop/options.rs) · 點擊位址欄標題切換自適應寬度 |
 | [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 針對目前可見清單執行真實延遲測試 |
 | [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 分組列與選單直接切換，顯示節點數 |
-| [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
+| [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 已接上 | [tools/subgroups](src/desktop/tools/subgroups.rs) · 單選或多選後直接點選目的分組，支援空組與移出分組，維持目前檢視 |
 | [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟核心統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，sing-box 包含直連，取樣間隔約一秒 |
 | [colIpInfo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L355) | IP 資訊 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 依要求經核心查詢出口 IP、國別和城市 |
 | [colTodayDown](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L362) | 今日下載 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟核心統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，sing-box 包含直連，取樣間隔約一秒 |
