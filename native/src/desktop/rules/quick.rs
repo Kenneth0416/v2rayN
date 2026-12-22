@@ -35,6 +35,7 @@ fn choices(path: &Path) -> Result<Vec<Bundle>> {
                 srs_dir: String::new(),
                 region: "default".into(),
                 icon: String::new(),
+                icon_path: String::new(),
                 domain_strategy: "AsIs".into(),
                 resolve_strategy: "auto".into(),
             });
@@ -98,6 +99,13 @@ fn transient() -> bool {
     )
 }
 
+fn preferred(items: Vec<Bundle>, name: Option<&str>, policy: Option<&Value>) -> Option<Bundle> {
+    items.into_iter().find(|b| match name {
+        Some(n) => n == b.remarks,
+        None => b.original_active && policy.is_some_and(|v| matches_policy(b, v)),
+    })
+}
+
 pub(in crate::desktop) fn resume_quick(p: &mut Panel) {
     if transient() {
         return;
@@ -108,18 +116,7 @@ pub(in crate::desktop) fn resume_quick(p: &mut Panel) {
         if name.is_none() && p.tools.policy.is_none() {
             return Ok(None);
         }
-        let selected = choices(&path)?.into_iter().find(|b| {
-            name.as_ref().map_or_else(
-                || {
-                    b.original_active
-                        && p.tools
-                            .policy
-                            .as_ref()
-                            .is_some_and(|policy| matches_policy(b, policy))
-                },
-                |n| n == &b.remarks,
-            )
-        });
+        let selected = preferred(choices(&path)?, name.as_deref(), p.tools.policy.as_ref());
         if let Some(b) = selected {
             let policy = merge(p.policy(), &b, &p.rows)?;
             Ok(Some((b, policy)))
@@ -195,6 +192,10 @@ fn select(p: &mut Panel, i: usize) -> Result<()> {
         .get(i)
         .ok_or("請重新選擇路由")?
         .clone();
+    apply_bundle(p, b)
+}
+
+pub(super) fn apply_bundle(p: &mut Panel, b: Bundle) -> Result<()> {
     if p.rules
         .quick
         .current
@@ -205,6 +206,7 @@ fn select(p: &mut Panel, i: usize) -> Result<()> {
             .as_ref()
             .is_some_and(|v| matches_policy(&b, v))
     {
+        remember(p, b, p.session.is_some());
         return Ok(());
     }
     let next = merge(p.policy(), &b, &p.rows)?;
@@ -250,6 +252,11 @@ fn select(p: &mut Panel, i: usize) -> Result<()> {
             }
         }
     }
+    remember(p, b, running);
+    Ok(())
+}
+
+fn remember(p: &mut Panel, b: Bundle, running: bool) {
     let saved = !transient()
         && library::location()
             .and_then(|path| save_name(&path.with_file_name("active-route.json"), &b.remarks))
@@ -258,7 +265,7 @@ fn select(p: &mut Panel, i: usize) -> Result<()> {
         "{} · {} · {}",
         b.remarks,
         if running {
-            "核心已重新載入"
+            "核心已使用此路由"
         } else {
             "下次啟動核心生效"
         },
@@ -269,7 +276,6 @@ fn select(p: &mut Panel, i: usize) -> Result<()> {
         }
     );
     p.rules.quick.current = Some(b);
-    Ok(())
 }
 
 pub(in crate::desktop) fn quick_view(p: &Panel, cx: &Context<Panel>) -> Div {
@@ -358,6 +364,30 @@ mod tests {
                 validate_route(e, &cfg).unwrap();
             }
         }
+    }
+    #[test]
+    fn saved_route_supersedes_original_selection_without_silent_fallback() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("active-route.json");
+        let mut items = choices(&dir.path().join("routes.json")).unwrap();
+        items[0].original_active = true;
+        let policy = merge(Value::Null, &items[0], &[]).unwrap();
+        assert_eq!(
+            preferred(items.clone(), None, Some(&policy))
+                .unwrap()
+                .remarks,
+            items[0].remarks
+        );
+        save_name(&path, &items[1].remarks).unwrap();
+        let name = selected_name(&path).unwrap();
+        assert_eq!(
+            preferred(items.clone(), name.as_deref(), Some(&policy))
+                .unwrap()
+                .remarks,
+            items[1].remarks
+        );
+        items.remove(1);
+        assert!(preferred(items, name.as_deref(), Some(&policy)).is_none());
     }
     #[test]
     fn roundtrip_selection() {

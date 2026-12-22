@@ -39,6 +39,44 @@ fn lookup(key: &str, ctrl: bool) -> Option<&'static str> {
     };
     KEYS.iter().find(|x| x.0 == key).map(|x| x.2)
 }
+fn probe_targets<'a>(action: &str, visible: &'a [usize], selected: &'a [usize]) -> &'a [usize] {
+    if matches!(action, "mixed" | "fast") {
+        visible
+    } else {
+        selected
+    }
+}
+
+// ProfilesViewModel.Export2ShareUrlAsync skips unshareable rows, using
+// StringBuilder.AppendLine for each successful Windows clipboard entry.
+fn share_lines(
+    items: impl IntoIterator<Item = Result<String, &'static str>>,
+) -> Result<(String, usize), &'static str> {
+    let mut out = String::new();
+    let mut count = 0;
+    let mut failure = "沒有可分享的節點";
+    for item in items {
+        match item {
+            Ok(link) if !link.is_empty() => {
+                out.push_str(&link);
+                out.push_str("\r\n");
+                count += 1;
+            }
+            Err(msg) => failure = msg,
+            _ => {}
+        }
+    }
+    if count == 0 {
+        Err(failure)
+    } else {
+        Ok((out, count))
+    }
+}
+
+fn refresh_filter(key: &str, query: &str) -> bool {
+    key == "enter" || query.is_empty()
+}
+
 impl Panel {
     pub(super) fn key(&mut self, ev: &gpui::KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         #[cfg(windows)]
@@ -110,7 +148,8 @@ impl Panel {
         }
         if self.typing {
             match key {
-                "escape" | "enter" => self.typing = false,
+                "escape" => self.typing = false,
+                "enter" => {}
                 "backspace" => {
                     self.query.pop();
                 }
@@ -129,7 +168,9 @@ impl Panel {
                     }
                 }
             }
-            self.refresh();
+            if refresh_filter(key, &self.query) {
+                self.refresh();
+            }
             cx.notify();
             return;
         }
@@ -569,56 +610,48 @@ impl Panel {
                 }
                 Err(e) => self.status = e.into(),
             },
-            "copy" | "base64" | "qr" => {
-                let list = if act == "qr" { vec![i.unwrap()] } else { ids };
-                match list
-                    .iter()
-                    .map(|i| crate::protocols::share(&self.rows[*i]))
-                    .collect::<Result<Vec<_>, _>>()
-                {
-                    Ok(v) => {
-                        let mut text = v.join("\n");
-                        if act == "qr" {
-                            if qrcode::QrCode::new(&text).is_ok() {
-                                self.qr = text;
-                                self.popup = "qr"
-                            } else {
-                                self.status = "分享內容過長".into()
-                            }
-                        } else {
-                            if act == "base64" {
-                                text = base64::engine::general_purpose::STANDARD.encode(text)
-                            }
-                            cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
-                            self.status = format!("已複製 {} 個節點，含憑證", v.len())
+            "qr" => match crate::protocols::share(&self.rows[i.unwrap()]) {
+                Ok(text) if qrcode::QrCode::new(&text).is_ok() => {
+                    self.qr = text;
+                    self.popup = "qr";
+                }
+                Ok(_) => self.status = "分享內容過長".into(),
+                Err(e) => self.status = e.into(),
+            },
+            "copy" | "base64" => {
+                match share_lines(ids.iter().map(|i| crate::protocols::share(&self.rows[*i]))) {
+                    Ok((mut text, count)) => {
+                        if act == "base64" {
+                            text = base64::engine::general_purpose::STANDARD.encode(text)
+                        }
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                        self.status = format!("已複製 {count} 個節點，含憑證");
+                        if count < ids.len() {
+                            self.status.push_str(&format!(
+                                "，略過 {} 個無法分享的節點",
+                                ids.len() - count
+                            ));
                         }
                     }
                     Err(e) => self.status = e.into(),
                 }
             }
+            "tcp" | "real" | "speed" | "mixed" | "udp" | "ipinfo" | "fast"
+                if probe_targets(act, &self.visible, &ids).is_empty() =>
+            {
+                self.status = "請先選取節點".into();
+            }
             "tcp" => {
                 self.test = None;
-                self.batch = None;
-                let list = if ids.is_empty() {
-                    self.visible.clone()
-                } else {
-                    ids
-                };
-                self.batch = Some(batch::Batch::start(&self.rows, &list));
+                self.batch = Some(batch::Batch::start(&self.rows, &ids));
                 self.status = "TCP 測試中".into()
             }
             "real" | "speed" | "mixed" | "udp" | "ipinfo" | "fast" => {
                 self.batch = None;
-                let list = if act == "fast" || ids.is_empty() {
-                    self.visible.clone()
-                } else {
-                    ids
-                };
+                let list = probe_targets(act, &self.visible, &ids);
                 self.results.clear();
                 self.test = Some(diagnostic::background(
-                    list.into_iter()
-                        .map(|n| (n, self.rows[n].clone()))
-                        .collect(),
+                    list.iter().map(|&n| (n, self.rows[n].clone())).collect(),
                     self.engine,
                     act,
                 ));
@@ -843,4 +876,37 @@ fn column_sort_is_numeric_stable_and_filtered() {
         column_order(&rows, &[0, 2, 3], "by-name", true).unwrap(),
         [3, 2, 0]
     );
+}
+
+#[test]
+fn shortcut_test_scope_matches_profiles_viewmodel() {
+    let visible = [2, 5, 6];
+    for key in ["o", "r", "t"] {
+        let act = lookup(key, true).unwrap();
+        assert!(probe_targets(act, &visible, &[]).is_empty());
+        assert_eq!(probe_targets(act, &visible, &[2, 6]), [2, 6]);
+    }
+    for act in [lookup("e", true).unwrap(), "fast"] {
+        assert_eq!(probe_targets(act, &visible, &[2]), visible);
+        assert_eq!(probe_targets(act, &visible, &[]), visible);
+    }
+}
+#[test]
+fn shortcut_copy_skips_unsupported_preserving_order() {
+    let (text, count) = share_lines([
+        Ok("first".into()),
+        Err("unsupported"),
+        Ok(String::new()),
+        Ok("last".into()),
+    ])
+    .unwrap();
+    assert_eq!(text, "first\r\nlast\r\n");
+    assert_eq!(count, 2);
+    assert_eq!(share_lines([Err("unsupported")]), Err("unsupported"));
+}
+#[test]
+fn filter_submission_matches_profiles_view() {
+    assert!(!refresh_filter("a", "a"));
+    assert!(refresh_filter("enter", "a"));
+    assert!(refresh_filter("backspace", ""));
 }

@@ -20,6 +20,8 @@ pub(super) struct Bundle {
     pub(super) region: String,
     #[serde(default)]
     pub(super) icon: String,
+    #[serde(default)]
+    pub(super) icon_path: String,
     #[serde(default = "as_is")]
     pub(super) domain_strategy: String,
     #[serde(default = "automatic")]
@@ -39,6 +41,7 @@ pub(super) struct Library {
     pub(super) name: String,
     pub(super) sort: String,
     pub(super) icon: String,
+    pub(super) icon_path: String,
 }
 const MAX: u64 = 8 * 1024 * 1024;
 pub(super) fn location() -> Result<PathBuf> {
@@ -182,6 +185,7 @@ pub(super) fn import_original(db: &rusqlite::Connection, dir: &Path) -> Result<u
                 resolve_strategy,
                 srs_dir: String::new(),
                 icon: String::new(),
+                icon_path: String::new(),
                 region: String::new(),
             })
         };
@@ -262,6 +266,7 @@ impl Library {
         }
         self.name = item.remarks.clone();
         self.icon = item.icon.clone();
+        self.icon_path = item.icon_path.clone();
         self.sort = item.sort.to_string();
     }
 }
@@ -279,12 +284,17 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
     s.field = "";
     match k {
         "sets" => {
-            let previous = l.one().ok().map(|i| l.items[i].remarks.clone());
+            let previous = l
+                .one()
+                .ok()
+                .map(|i| l.items[i].remarks.clone())
+                .or_else(|| s.quick.current.as_ref().map(|v| v.remarks.clone()));
             l.items = load(&location()?)?;
             l.visible = true;
             l.selected.clear();
             l.name.clear();
             l.icon.clear();
+            l.icon_path.clear();
             l.sort = ((l.items.len() + 1) * 10).to_string();
             if let Some(i) = l.items.iter().position(|v| {
                 previous
@@ -296,40 +306,27 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
         }
         "sets-icon" => {
             let Some(path) = rfd::FileDialog::new()
-                .add_filter("PNG", &["png"])
+                .add_filter("PNG / ICO", &["png", "ico"])
                 .pick_file()
             else {
                 return Ok(());
             };
-            let mut data = vec![];
-            std::fs::File::open(path)
-                .and_then(|f| f.take(1048577).read_to_end(&mut data))
-                .map_err(|_| "無法讀取此 PNG 檔案")?;
-            l.icon = thumbnail(&data)?;
+            let icon = read_icon(&path)?;
+            l.icon_path = path.to_str().ok_or("圖示路徑無效")?.into();
+            l.icon = icon;
         }
-        "sets-clear-icon" => l.icon.clear(),
+        "sets-clear-icon" => {
+            l.icon.clear();
+            l.icon_path.clear();
+        }
         "sets-back" => l.visible = false,
         "sets-all" => l.selected = (0..l.items.len()).collect(),
         "sets-load" | "sets-use" => {
             let item = &l.items[l.one()?];
             if k == "sets-use" {
-                if p.session.is_some() {
-                    return Err("請先停止核心");
-                }
-                let item = &p.rules.library.items[p.rules.library.one()?];
-                let policy = quick::merge(p.policy(), item, &p.rows)?;
-                let cfg =
-                    p.engine
-                        .configured(&crate::Profile::demo(6), p.options.port(), &policy)?;
-                if has_regions(&item.rules) {
-                    p.engine
-                        .validate(&cfg)
-                        .map_err(|_| "地區規則驗證失敗，請更新 geoip.dat、geosite.dat 或 .srs")?
-                }
-                p.rules.quick.current = Some(item.clone());
-                p.tools.policy = Some(policy);
+                let item = item.clone();
+                quick::apply_bundle(p, item)?;
                 open(p);
-                p.status = "已設為本次活動規則，下次啟動核心生效".into();
             } else {
                 s.rows = item.rules.clone();
                 s.final_tag = item.final_tag.clone();
@@ -375,6 +372,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                             srs_dir: s.srs_dir.clone(),
                             region: s.region.code.clone(),
                             icon: String::new(),
+                            icon_path: String::new(),
                         })
                     }
                     for (label, tag) in [
@@ -392,6 +390,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                                 srs_dir: String::new(),
                                 region: String::new(),
                                 icon: String::new(),
+                                icon_path: String::new(),
                                 domain_strategy: as_is(),
                                 resolve_strategy: automatic(),
                             });
@@ -405,7 +404,12 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                         sort: l.sort.trim().parse().map_err(|_| "排序須為整數")?,
                         rules: s.rows.clone(),
                         final_tag: s.final_tag.clone(),
-                        icon: l.icon.clone(),
+                        icon: if l.icon_path.is_empty() || !l.icon.is_empty() {
+                            l.icon.clone()
+                        } else {
+                            read_icon(Path::new(&l.icon_path))?
+                        },
+                        icon_path: l.icon_path.clone(),
                         srs_dir: s.srs_dir.clone(),
                         region: s.region.code.clone(),
                         domain_strategy: s.domain_strategy.clone(),
@@ -463,7 +467,13 @@ pub(super) fn list(s: &Rules, cx: &Context<Panel>) -> impl IntoElement + 'static
                 .child(format!(
                     "{:03} {}",
                     item.sort,
-                    if item.original_active {
+                    if s.quick
+                        .current
+                        .as_ref()
+                        .is_some_and(|v| v.remarks == item.remarks)
+                    {
+                        "使用中"
+                    } else if item.original_active {
                         "原使用中"
                     } else {
                         ""
@@ -503,11 +513,13 @@ mod tests {
             srs_dir: String::new(),
             region: String::new(),
             icon: String::new(),
+            icon_path: String::new(),
             domain_strategy: as_is(),
             resolve_strategy: automatic(),
         };
         let b = Bundle {
             remarks: "B".into(),
+            icon_path: "example.ico".into(),
             sort: 10,
             ..a.clone()
         };
@@ -515,6 +527,7 @@ mod tests {
         assert!(persist(&path, &[a.clone(), a]).is_err());
         let items = load(&path).unwrap();
         assert_eq!(items[0].remarks, "B");
+        assert_eq!(items[0].icon_path, "example.ico");
         assert_eq!(items[1].rules[0]["network"], "udp");
         persist(&path, &[]).unwrap();
         assert!(load(&path).unwrap().is_empty());
@@ -576,17 +589,27 @@ fn upstream_templates() {
 fn png_reader(data: &[u8]) -> image::ImageReader<std::io::Cursor<&[u8]>> {
     image::ImageReader::with_format(std::io::Cursor::new(data), image::ImageFormat::Png)
 }
+fn read_icon(path: &Path) -> Result<String> {
+    let mut data = vec![];
+    std::fs::File::open(path)
+        .and_then(|f| f.take(1048577).read_to_end(&mut data))
+        .map_err(|_| "無法讀取圖示")?;
+    thumbnail(&data)
+}
 fn thumbnail(data: &[u8]) -> Result<String> {
     if data.len() > 1_048_576 {
-        return Err("圖示 PNG 超過 1 MiB");
+        return Err("圖示超過 1 MiB");
     }
-    let (w, h) = png_reader(data)
-        .into_dimensions()
-        .map_err(|_| "圖示必須為 PNG")?;
+    let format = match image::guess_format(data) {
+        Ok(f @ (image::ImageFormat::Png | image::ImageFormat::Ico)) => f,
+        _ => return Err("圖示必須為 PNG 或 ICO"),
+    };
+    let reader = || image::ImageReader::with_format(std::io::Cursor::new(data), format);
+    let (w, h) = reader().into_dimensions().map_err(|_| "圖示格式錯誤")?;
     if !(1..=1024).contains(&w) || !(1..=1024).contains(&h) {
         return Err("圖示不可超過 1024 × 1024");
     }
-    let source = png_reader(data).decode().map_err(|_| "無法解析 PNG")?;
+    let source = reader().decode().map_err(|_| "無法解析圖示")?;
     let mut out = std::io::Cursor::new(vec![]);
     source
         .thumbnail(32, 32)
@@ -613,13 +636,18 @@ pub(super) fn icon(encoded: &str) -> Div {
     )
 }
 #[test]
-fn png_only_thumbnail() {
+fn png_and_ico_thumbnail() {
     let mut out = std::io::Cursor::new(vec![]);
     image::DynamicImage::new_rgba8(192, 96)
         .write_to(&mut out, image::ImageFormat::Png)
         .unwrap();
     let data = STANDARD.decode(thumbnail(out.get_ref()).unwrap()).unwrap();
     assert_eq!(png_reader(&data).into_dimensions().unwrap(), (32, 16));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("route.ico");
+    image::DynamicImage::new_rgba8(64, 64).save(&path).unwrap();
+    let icon = STANDARD.decode(read_icon(&path).unwrap()).unwrap();
+    assert_eq!(png_reader(&icon).into_dimensions().unwrap(), (32, 32));
     assert!(thumbnail(b"not png").is_err());
     assert!(thumbnail(&vec![0; 1048577]).is_err());
 }

@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 23] = [
+const STEPS: [&str; 29] = [
     "row-zero",
     "layout",
     "nodes",
@@ -21,9 +21,15 @@ const STEPS: [&str; 23] = [
     "by-name",
     "logs",
     "feeds",
+    "subadd",
+    "subcancel",
     "feeds-back",
     "options",
     "network",
+    "hot",
+    "hot0",
+    "ctrl-j",
+    "hotcancel",
     "rules",
     "help",
     "nodes",
@@ -89,7 +95,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             return;
         }
         let id = STEPS[step];
-        let keyboard = matches!(id, "ctrl-a" | "ctrl-d" | "escape");
+        let keyboard = matches!(id, "ctrl-a" | "ctrl-d" | "escape" | "ctrl-j");
         if keyboard {
             let keystroke = gpui::Keystroke::parse(id).unwrap();
             window.dispatch_smoke_event(
@@ -162,15 +168,29 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 s.page,
                 match step {
                     15 => "logs",
-                    16 => "feeds",
-                    18 => "options",
-                    19 => "network",
-                    20 => "rules",
-                    21 => "help",
+                    16..=18 => "feeds",
+                    20 => "options",
+                    21..=25 => "network",
+                    26 => "rules",
+                    27 => "help",
                     _ => "nodes",
                 },
                 "page after {id} step {step}"
             );
+            assert_eq!(
+                s.editing_feed(),
+                step == 17,
+                "subscription draft after {id}"
+            );
+            assert_eq!(
+                s.hot_editing(),
+                matches!(step, 22..=24),
+                "hotkey editor after {id}"
+            );
+            if id == "ctrl-j" {
+                assert_eq!(s.status, "按儲存套用熱鍵");
+            }
+            assert!(s.keys.is_none());
             assert!(s.session.is_none() && s.active.is_none());
             if keyboard {
                 println!("GPUI key OK · {step} · {id}");

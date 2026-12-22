@@ -34,7 +34,7 @@
 | [按下執行中伺服器或資訊文字](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml.cs#L15) → TestServerAvailability | [狀態文字](src/desktop/view.rs#L637) 未見相應按下事件。清單另有測速 | 選中 A、執行 B 時按狀態文字，確認目標是 B，核對結果位置與重複觸發 |
 | [主視窗 Ctrl+V、Ctrl+S、F5](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L213) | [同鍵](src/desktop/actions.rs#L4)，[頁面與輸入焦點](src/desktop/actions.rs#L107) 限制不同 | 在清單、搜尋框、設定頁、彈窗分別執行。文字框貼上不得建立節點，核對 F5 的實際作用對象 |
 | [清單鍵盤](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L223) → Ctrl+A/C/D/F、Ctrl+O/R/T/E、Enter、Delete、Backspace、T/U/D/B、Esc | [對應鍵表](src/desktop/actions.rs#L3) 有全選、複製、編輯、分享、四項測試、啟用、刪除、移動、停止 | 單選、多選、無選取、非清單焦點各跑一輪，核對剪貼簿、確認框、測試範圍、重複按鍵及中止結果 |
-| [全域熱鍵 ShowForm](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L182) 切換主視窗，另四鍵切換代理 | [顯示主視窗](src/desktop.rs#L360) 切換顯示與隱藏，另四鍵已派送。 [註冊](src/desktop/hotkeys.rs) 支援保存，一般工作區啟動時還原 | 重開後測註冊是否保留、衝突提示、重設、連按兩次顯示鍵、與系統代理選單狀態同步 |
+| [全域熱鍵 ShowForm](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L182) 切換主視窗，另四鍵切換代理 | [顯示主視窗](src/desktop.rs#L360) 切換顯示與隱藏，另四鍵已派送。 [註冊](src/desktop/hotkeys.rs) 支援保存，工作區啟動時還原已確認的設定。原版匯入先讀取草稿，儲存後才註冊 | 重開後測註冊是否保留、衝突提示、重設、連按兩次顯示鍵、與系統代理選單狀態同步 |
 
 ## 驗收方式
 

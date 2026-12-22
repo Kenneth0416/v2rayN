@@ -232,6 +232,9 @@ impl Rules {
         if k == "source-url" {
             return self.remote.url.clone();
         }
+        if k == "bundle-icon" {
+            return self.library.icon_path.clone();
+        }
         if k == "bundle-name" {
             return self.library.name.clone();
         }
@@ -267,6 +270,11 @@ impl Rules {
         }
         if self.field == "source-url" {
             self.remote.url = s;
+            return;
+        }
+        if self.field == "bundle-icon" {
+            self.library.icon_path = s;
+            self.library.icon.clear();
             return;
         }
         if self.field == "bundle-name" {
@@ -1045,13 +1053,14 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .child(
                 strategy_row()
                     .child(library::icon(&s.library.icon))
-                    .child(b("sets-icon", "選擇 PNG"))
+                    .child(field("bundle-icon", "圖示路徑").flex_1())
+                    .child(b("sets-icon", "瀏覽 PNG / ICO"))
                     .child(b("sets-clear-icon", "清除圖示")),
             )
             .child(library::list(s, cx))
             .child(
                 row()
-                    .child(button(cx, "sets-use", "設為本次活動規則 Enter", true))
+                    .child(button(cx, "sets-use", "設為活動規則 Enter", true))
                     .child(b("sets-back", "返回草稿")),
             );
     }

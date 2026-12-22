@@ -235,17 +235,130 @@ fn activate(spec: &[String; 5]) -> Result<Option<Hotkeys>, &'static str> {
     }
 }
 
+// WPF serializes System.Windows.Input.Key ordinals, not Win32 virtual keys.
+fn wpf_key(n: u64) -> Option<String> {
+    match n {
+        34..=43 => Some((n - 34).to_string()),
+        44..=69 => Some(char::from(b'A' + (n - 44) as u8).to_string()),
+        90..=113 => Some(format!("F{}", n - 89)),
+        _ => None,
+    }
+}
+
+pub(super) fn stage_import(
+    config: &serde_json::Value,
+    dir: &std::path::Path,
+) -> Result<(usize, usize), &'static str> {
+    let mut spec: [String; 5] = Default::default();
+    let mut used = std::collections::HashSet::new();
+    let mut skipped = 0;
+    let Some(items) = config
+        .get("GlobalHotkeys")
+        .or_else(|| config.get("globalHotkeys"))
+        .and_then(|v| v.as_array())
+    else {
+        return Ok((0, 0));
+    };
+    for item in items {
+        let field = |a: &str, b: &str| item.get(a).unwrap_or(&item[b]);
+        let key = field("KeyCode", "keyCode");
+        if key.is_null() || key == 0 {
+            continue;
+        }
+        let decode = || {
+            let action = field("EGlobalHotkey", "eGlobalHotkey");
+            let i = action
+                .as_u64()
+                .and_then(|n| usize::try_from(n).ok())
+                .or_else(|| {
+                    [
+                        "ShowForm",
+                        "SystemProxyClear",
+                        "SystemProxySet",
+                        "SystemProxyUnchanged",
+                        "SystemProxyPac",
+                    ]
+                    .iter()
+                    .position(|s| action == *s)
+                })?;
+            let mut text = String::new();
+            for (a, b, prefix) in [
+                ("Control", "control", "Ctrl+"),
+                ("Shift", "shift", "Shift+"),
+                ("Alt", "alt", "Alt+"),
+            ] {
+                let v = field(a, b);
+                if !v.is_null() && v.as_bool()? {
+                    text.push_str(prefix);
+                }
+            }
+            text.push_str(&wpf_key(key.as_u64()?)?);
+            Some((i, text))
+        };
+        if let Some((i, text)) = decode()
+            && let Some(slot) = spec.get_mut(i)
+            && slot.is_empty()
+            && let Some(pair) = parse(&text)
+            && used.insert(pair)
+        {
+            *slot = text;
+        } else {
+            skipped += 1;
+        }
+    }
+    if !used.is_empty() {
+        save_to(&dir.join("hotkeys.json"), &spec)?
+    }
+    Ok((used.len(), skipped))
+}
+
+// Existing imports have a draft. Only an explicit Save writes an active profile.
+fn active_file(path: &std::path::Path) -> std::path::PathBuf {
+    if path.with_file_name("original.dpapi").exists() {
+        path.with_file_name("hotkeys-enabled.json")
+    } else {
+        path.to_owned()
+    }
+}
+fn startup(path: &std::path::Path) -> Result<([String; 5], bool), &'static str> {
+    let active = active_file(path);
+    if active != path && !active.try_exists().map_err(|_| "無法檢查已啟用的熱鍵")? {
+        return Ok((load_from(path)?, false));
+    }
+    Ok((load_from(&active)?, true))
+}
+#[test]
+fn migration_is_inert_until_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("hotkeys.json");
+    std::fs::write(dir.path().join("original.dpapi"), []).unwrap();
+    let cfg = serde_json::json!({"globalHotkeys":[
+        {"eGlobalHotkey":2,"keyCode":59,"control":true},
+        {"EGlobalHotkey":"ShowForm","KeyCode":65,"Alt":true},
+        {"EGlobalHotkey":1,"KeyCode":34,"Control":true},
+        {"EGlobalHotkey":3,"KeyCode":90,"Alt":true},
+        {"EGlobalHotkey":4,"KeyCode":113,"Alt":true},
+        {"EGlobalHotkey":6,"KeyCode":70,"Alt":true},
+        {"EGlobalHotkey":3,"KeyCode":101,"Alt":true},
+        {"EGlobalHotkey":4,"KeyCode":null}
+    ]});
+    assert_eq!(stage_import(&cfg, dir.path()).unwrap(), (5, 2));
+    let (spec, enabled) = startup(&path).unwrap();
+    assert!(!enabled);
+    assert_eq!(spec, ["Alt+V", "Ctrl+0", "Ctrl+P", "Alt+F1", "Alt+F24"]);
+    save_to(&active_file(&path), &spec).unwrap();
+    assert_eq!(startup(&path).unwrap(), (spec, true));
+    save_to(&active_file(&path), &Default::default()).unwrap();
+    assert_eq!(startup(&path).unwrap(), (Default::default(), true));
+}
+
 pub fn restore() -> Result<([String; 5], Option<Hotkeys>), &'static str> {
     if demo() {
         return Ok((Default::default(), None));
     }
     let path = path()?;
-    let spec = load_from(&path)?;
-    let keys = if path.with_file_name("original.dpapi").exists() {
-        None
-    } else {
-        activate(&spec)?
-    };
+    let (spec, enabled) = startup(&path)?;
+    let keys = if enabled { activate(&spec)? } else { None };
     Ok((spec, keys))
 }
 
@@ -257,7 +370,7 @@ pub fn apply(keys: &mut Option<Hotkeys>, spec: &[String; 5]) -> Result<(), &'sta
     let path = path()?;
     let previous = keys.take().map(|k| k.spec.clone());
     match activate(spec).and_then(|next| {
-        save_to(&path, spec)?;
+        save_to(&active_file(&path), spec)?;
         Ok(next)
     }) {
         Ok(next) => {

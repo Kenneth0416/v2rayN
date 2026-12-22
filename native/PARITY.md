@@ -10,10 +10,10 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 32 | 12 | 0 | 44 |
+| 快捷鍵 | 38 | 6 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 39 | 104 | 0 | 143 |
-| 設定與操作 | 88 | 294 | 0 | 382 |
+| 選單 | 47 | 96 | 0 | 143 |
+| 設定與操作 | 90 | 292 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -57,13 +57,13 @@
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
 | [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L227) | LstProfiles_PreviewKeyDown · menuSelectAll_Click(null, null) | 已接上 | [actions](src/desktop/actions.rs) · 全選 |
-| [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L231) | LstProfiles_PreviewKeyDown · Export2ShareUrlAsync(false) | 部分 | [actions](src/desktop/actions.rs) · 複製分享連結 |
+| [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L231) | LstProfiles_PreviewKeyDown · Export2ShareUrlAsync(false) | 已接上 | [actions](src/desktop/actions.rs) · 依清單順序複製可分享的選取項，略過無法轉換者，使用 Windows 換行 |
 | [ctrl-d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L235) | LstProfiles_PreviewKeyDown · EditServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 編輯節點 |
 | [ctrl-f (Key.F)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L239) | LstProfiles_PreviewKeyDown · ShareServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 分享 QR 碼 |
-| [ctrl-o (Key.O)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L243) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Tcping) | 已接上 | [actions](src/desktop/actions.rs) · TCP 延遲 |
-| [ctrl-r (Key.R)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L247) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Realping) | 部分 | [actions](src/desktop/actions.rs) · 真實延遲 |
-| [ctrl-t (Key.T)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L251) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Speedtest) | 部分 | [actions](src/desktop/actions.rs) · 下載測速 |
-| [ctrl-e (Key.E)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L255) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Mixedtest) | 部分 | [actions](src/desktop/actions.rs) · 綜合測試 |
+| [ctrl-o (Key.O)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L243) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Tcping) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
+| [ctrl-r (Key.R)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L247) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Realping) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
+| [ctrl-t (Key.T)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L251) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Speedtest) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
+| [ctrl-e (Key.E)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L255) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Mixedtest) | 已接上 | [actions](src/desktop/actions.rs) · 綜合測試使用所有可見節點，排程差異見選單 |
 | [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L264) | LstProfiles_PreviewKeyDown · SetDefaultServer() | 已接上 | [actions](src/desktop/actions.rs) · 設為使用中 |
 | [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L269) | LstProfiles_PreviewKeyDown · RemoveServerAsync() | 已接上 | [actions](src/desktop/actions.rs) · 刪除 |
 | [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L270) | LstProfiles_PreviewKeyDown · RemoveServerAsync() | 已接上 | [actions](src/desktop/actions.rs) · 刪除 |
@@ -72,7 +72,7 @@
 | [d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L282) | LstProfiles_PreviewKeyDown · MoveServer(EMove.Down) | 已接上 | [actions](src/desktop/actions.rs) · 向下移動 |
 | [b (Key.B)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L286) | LstProfiles_PreviewKeyDown · MoveServer(EMove.Bottom) | 已接上 | [actions](src/desktop/actions.rs) · 移到最下 |
 | [escape (Key.Escape)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L290) | LstProfiles_PreviewKeyDown · ServerSpeedtestStop() | 已接上 | [actions](src/desktop/actions.rs) · 停止測試 |
-| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L319) | TxtServerFilter_PreviewKeyDown · RefreshServers() | 部分 | [actions](src/desktop/actions.rs) · 即時篩選，Enter 結束輸入 |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L319) | TxtServerFilter_PreviewKeyDown · RefreshServers() | 已接上 | [actions](src/desktop/actions.rs) · 清空或按 Enter 刷新清單並保留輸入焦點 |
 
 ### [RoutingRuleSettingWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml.cs)
 
@@ -92,7 +92,7 @@
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
 | [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L58) | RoutingSettingWindow_PreviewKeyDown · lstRoutings.SelectAll() | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
-| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L67) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedSetDefault() | 部分 | [rules](src/desktop/rules.rs) · 設為本次活動規則，未跨重啟自動啟用 |
+| [enter (Key.Enter)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L67) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedSetDefault() | 已接上 | [rules](src/desktop/rules.rs) · 與底部選單共用驗證、重載及記住活動規則，完整自訂設定及相容橋接需先停止核心 |
 | [delete (Key.Delete)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L72) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedRemoveAsync() | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 | [backspace (Key.Back)](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml.cs#L73) | RoutingSettingWindow_PreviewKeyDown · RoutingAdvancedRemoveAsync() | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 
@@ -102,11 +102,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
-| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
-| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
-| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
-| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
+| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
+| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
+| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
+| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
 
 ## 選單
 
@@ -244,8 +244,8 @@
 | [menuExportConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L231) | 匯出 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
 | [menuExport2ClientConfig](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L232) | 匯出所選完整設定 | 已接上 | [actions](src/desktop/actions.rs) · 另存所選核心 JSON，以新檔寫入 |
 | [menuExport2ClientConfigClipboard](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L236) | 匯出所選完整設定至剪貼簿 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
-| [menuExport2ShareUrl](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L241) | 匯出分享連結至剪貼簿 (多選) · Ctrl+C | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
-| [menuExport2ShareUrlBase64](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L246) | 匯出分享連結至剪貼簿 (多選) Base64 編碼 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuExport2ShareUrl](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L241) | 匯出分享連結至剪貼簿 (多選) · Ctrl+C | 部分 | [actions](src/desktop/actions.rs) · 僅匯出可轉換節點，支援混合選取及 Windows 換行 |
+| [menuExport2ShareUrlBase64](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L246) | 匯出分享連結至剪貼簿 (多選) Base64 編碼 | 部分 | [actions](src/desktop/actions.rs) · 僅匯出可轉換節點，支援混合選取及 Windows 換行 |
 | [menuExport2InnerUri](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L250) | 匯出 v2rayN 內部分享連結至剪貼簿（多選） | 部分 | [actions](src/desktop/actions.rs) · v2rayn:// v4 出站、節點、代理鏈與自動測速群組；不輸出完整設定 |
 | [menuGenGroupServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L256) | 生成策略組 | 部分 | [picker](src/desktop/picker.rs) · 依上游 17 組地區過濾或整組生成 sing-box 快照 |
 | [menuGenGroupAllServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L257) | 所有配置項 | 部分 | [picker](src/desktop/picker.rs) · 依上游 17 組地區過濾或整組生成 sing-box 快照 |
@@ -277,7 +277,7 @@
 | [menuRoutingAdvancedAdd](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L120) | 新增規則集 | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 | [menuRoutingAdvancedRemove](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L124) | 移除所選規則 · Back | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
 | [menuRoutingAdvancedSelectAll](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L129) | 全選 · Ctrl+A | 已接上 | [rules](src/desktop/rules.rs) · 本機具名規則集，支援多選、載入、刪除與更新 |
-| [menuRoutingAdvancedSetDefault](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L134) | 設為活動規則 · Enter | 部分 | [rules](src/desktop/rules.rs) · 設為本次活動規則，未跨重啟自動啟用 |
+| [menuRoutingAdvancedSetDefault](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L134) | 設為活動規則 · Enter | 已接上 | [rules](src/desktop/rules.rs) · 與底部選單共用驗證、重載及記住活動規則，完整自訂設定及相容橋接需先停止核心 |
 | [menuRoutingAdvancedImportRules](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml#L140) | 一鍵匯入規則集 | 部分 | [rules](src/desktop/rules.rs) · 本機匯入上游 V4 三組及基本範本，區域分類取決於本機檔案 |
 
 ### [StatusBarView.xaml](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml)
@@ -303,15 +303,15 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuSubAdd](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L33) | SubAddCmd | 部分 | [tools](src/desktop/tools.rs) · 從剪貼簿新增 HTTPS 來源 |
-| [menuSubDelete](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L43) | SubDeleteCmd | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
-| [menuSubEdit](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L53) | SubEditCmd | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
-| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回、列表選取及雙擊編輯，空清單只提供匯入與返回 |
-| [menuClose](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L72) | Button | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回、列表選取及雙擊編輯，空清單只提供匯入與返回 |
-| [menuSubAdd2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L98) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 從剪貼簿新增 HTTPS 來源 |
-| [menuSubDelete2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L102) | 刪除 | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
-| [menuSubEdit2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L106) | 編輯 | 部分 | [tools](src/desktop/tools.rs) · 更換網址及移除訂閱來源 |
-| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回、列表選取及雙擊編輯，空清單只提供匯入與返回 |
+| [menuSubAdd](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L33) | SubAddCmd | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS |
+| [menuSubDelete](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L43) | SubDeleteCmd | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 單選或 Ctrl 多選後確認刪除，保留節點 |
+| [menuSubEdit](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L53) | SubEditCmd | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS |
+| [menuSubShare](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L63) | SubShareCmd | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵複製原始訂閱網址，未顯示分享視窗 |
+| [menuClose](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L72) | Button | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 返回節點清單 |
+| [menuSubAdd2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L98) | 新增 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS |
+| [menuSubDelete2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L102) | 刪除 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 單選或 Ctrl 多選後確認刪除，保留節點 |
+| [menuSubEdit2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L106) | 編輯 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS |
+| [menuSubShare2](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L110) | 分享 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 工具列或右鍵複製原始訂閱網址，未顯示分享視窗 |
 
 ## 設定與操作
 
@@ -733,8 +733,8 @@
 | [cmbdomainStrategy](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L153) | SelectedRouting.DomainStrategy | 部分 | [rules](src/desktop/rules.rs) · 具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS |
 | [cmbdomainStrategy4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L163) | SelectedRouting.DomainStrategy4Singbox | 部分 | [rules](src/desktop/rules.rs) · 具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS |
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L177) | SelectedRouting.Url | 部分 | [rules](src/desktop/rules.rs) · 本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加 |
-| [txtCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L195) | SelectedRouting.CustomIcon | 部分 | [rules](src/desktop/rules.rs) · 選擇本機 PNG，將 32 px 縮圖存入規則集並顯示於清單 |
-| [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 部分 | [rules](src/desktop/rules.rs) · 選擇本機 PNG，將 32 px 縮圖存入規則集並顯示於清單 |
+| [txtCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L195) | SelectedRouting.CustomIcon | 已接上 | [rules](src/desktop/rules.rs) · 輸入路徑或瀏覽 PNG 及 ICO，保存路徑與縮圖並在清單顯示 |
+| [btnBrowseCustomIcon](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L205) | 瀏覽 | 已接上 | [rules](src/desktop/rules.rs) · 輸入路徑或瀏覽 PNG 及 ICO，保存路徑與縮圖並在清單顯示 |
 | [txtCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L224) | SelectedRouting.CustomRulesetPath4Singbox | 部分 | [rules](src/desktop/rules.rs) · sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄 |
 | [btnBrowseCustomRulesetPath4Singbox](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L234) | 瀏覽 | 部分 | [rules](src/desktop/rules.rs) · sing-box 本機二進位 geoip-*.srs、geosite-*.srs 目錄 |
 | [cmbFinalOutboundTag](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml#L253) | FinalOutboundTag | 部分 | [rules](src/desktop/rules.rs) · 本次套用或重設草稿，支援 proxy / direct / block |
@@ -770,7 +770,7 @@
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L39) | 取消 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L80) | SelectedSource.Remarks | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [cmbSubItemType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L97) | SubItemType | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
-| [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools](src/desktop/tools.rs) · HTTPS 來源與固定更新週期 |
+| [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 按鈕貼上 HTTPS 網址，僅顯示主機 |
 | [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
 | [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 來源偏好加密儲存 |
 | [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
@@ -806,7 +806,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 複製原始網址、返回、列表選取及雙擊編輯，空清單只提供匯入與返回 |
+| [lstSubscription](../v2rayN/v2rayN.Windows/Views/SubSettingWindow.xaml#L84) | SelectedSource | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 單選、Ctrl 多選、右鍵選單及雙擊編輯，未支援 Shift 範圍 |
 
 ### [ThemeSettingView.xaml](../v2rayN/v2rayN.Windows/Views/ThemeSettingView.xaml)
 

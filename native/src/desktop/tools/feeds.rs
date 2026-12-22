@@ -149,12 +149,56 @@ pub(super) fn run(
     }
     Ok((url, list))
 }
+fn stage_source(
+    t: &mut Tools,
+    pref: Prefs,
+    save: impl FnOnce(&[String], &HashMap<String, Prefs>) -> Result<(), &'static str>,
+) -> Result<(), &'static str> {
+    let url = &t.draft_url;
+    if !valid(url) {
+        return Err("請貼上有效的 HTTPS 訂閱網址");
+    }
+    pref.check()?;
+    pref.convert(url)?;
+    let mut sources = t.sources.clone();
+    let mut prefs = t.prefs.clone();
+    let index = if let Some((i, old)) = &t.draft_origin {
+        if sources.get(*i) != Some(old) {
+            return Err("訂閱已變更，請重新編輯");
+        }
+        prefs.remove(old);
+        *i
+    } else {
+        sources.len()
+    };
+    if sources
+        .iter()
+        .enumerate()
+        .any(|(i, s)| i != index && s == url)
+    {
+        return Err("訂閱網址重複");
+    }
+    if index == sources.len() {
+        sources.push(url.clone())
+    } else {
+        sources[index] = url.clone()
+    }
+    prefs.insert(url.clone(), pref);
+    save(&sources, &prefs)?;
+    t.sources = sources;
+    t.prefs = prefs;
+    t.index = index;
+    t.feed_selection.clear();
+    t.draft = None;
+    t.draft_origin = None;
+    t.draft_url.clear();
+    t.next = None;
+    Ok(())
+}
+
 pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
     let t = &mut s.tools;
-    let Some(url) = t.sources.get(t.index).filter(|u| !u.is_empty()).cloned() else {
-        s.status = "請先加入來源".into();
-        return;
-    };
+    let act = act.strip_suffix("-menu").unwrap_or(act);
     if t.feed.is_some() {
         s.status = "請等候更新完成".into();
         return;
@@ -166,9 +210,75 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
             .trim()
             .to_string()
     };
+    t.feed_menu = false;
+    if act != "subconfirm" {
+        t.pending_delete.clear();
+    }
     match act {
-        "subedit" => t.draft = Some(t.prefs.get(&url).cloned().unwrap_or_default()),
-        "subcancel" => t.draft = None,
+        "subdismiss" => return,
+        "subcancel" => {
+            t.draft = None;
+            t.draft_origin = None;
+            t.draft_url.clear();
+            return;
+        }
+        "subadd" => {
+            t.draft = Some(Prefs::default());
+            t.draft_origin = None;
+            t.draft_url.clear();
+            t.next = None;
+            return;
+        }
+        "suburl" => {
+            let value = clip();
+            if valid(&value) {
+                t.draft_url = value;
+            } else {
+                s.status = "剪貼簿沒有有效的 HTTPS 訂閱網址".into()
+            }
+            return;
+        }
+        "subsave" => {
+            if let Some(pref) = t.draft.clone() {
+                s.status = stage_source(t, pref, save_sources)
+                    .err()
+                    .unwrap_or("已儲存訂閱，請手動更新")
+                    .into();
+            }
+            return;
+        }
+        _ => {}
+    }
+    let url = t.sources.get(t.index).cloned().unwrap_or_default();
+    if url.is_empty() && t.draft.is_none() {
+        s.status = "請先加入來源".into();
+        return;
+    }
+    match act {
+        "subedit" => {
+            t.draft = Some(t.prefs.get(&url).cloned().unwrap_or_default());
+            t.draft_url = url.clone();
+            t.draft_origin = Some((t.index, url));
+            t.next = None;
+        }
+        "subdelete" => {
+            let ids = if t.feed_selection.contains(&t.index) {
+                t.feed_selection.clone()
+            } else {
+                vec![t.index]
+            };
+            t.pending_delete = ids
+                .into_iter()
+                .filter_map(|i| {
+                    t.sources
+                        .get(i)
+                        .filter(|s| !s.is_empty())
+                        .map(|s| (i, s.clone()))
+                })
+                .collect();
+            t.next = None;
+        }
+        "subconfirm" if !t.pending_delete.is_empty() => s.service_action("forget", cx),
         "subshare" => {
             cx.write_to_clipboard(gpui::ClipboardItem::new_string(url));
             s.status = "已複製含憑證的訂閱網址".into()
@@ -193,24 +303,6 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
         "subrun" => {
             let f = t.flow;
             s.feed_work(url, f.via, f)
-        }
-        "subsave" => {
-            if let Some(p) = t.draft.clone() {
-                if let Err(e) = p.check().and_then(|_| p.convert(&url).map(|_| ())) {
-                    s.status = e.into();
-                    return;
-                }
-                let mut prefs = t.prefs.clone();
-                prefs.insert(url, p);
-                if save_sources(&t.sources, &prefs).is_ok() {
-                    t.prefs = prefs;
-                    t.draft = None;
-                    t.next = None;
-                    s.status = "來源選項已儲存，排程已停止".into()
-                } else {
-                    s.status = "儲存失敗".into()
-                }
-            }
         }
         _ => {
             if let Some(p) = &mut t.draft {
@@ -299,6 +391,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .gap_2();
     if let Some(p) = &t.draft {
         return div().flex().flex_col().min_h_0().flex_1().child(div().id("feed-edit").overflow_y_scroll().flex_1().min_h_0().child(div().flex().flex_col().gap_2()
+.child(row().child(btn("suburl","貼上訂閱網址",true,cx)).child(url::Url::parse(&t.draft_url).ok().and_then(|u|u.host_str().map(String::from)).unwrap_or_else(||"尚未設定".into())))
 .child(row().child(btn("subtype",if p.local{"本地組 · 停止同步"}else{"訂閱組"},p.local,cx)).child(btn("subcore",format!("核心 · {}",if p.core.is_empty(){"自動"}else{&p.core}),false,cx)).child(btn("subresolve","用系統 DNS 預解析主機",p.resolve,cx)))
 .child("啟用轉換會把私密訂閱網址交給指定服務。請只填入自己信任的服務。")
 .child(row().child(btn("subconvert",if p.converter.is_empty(){"貼上 HTTPS 轉換服務"}else{"已設定服務 · 點擊更換"},false,cx)).child(btn("subtarget",format!("轉換 · {}",if p.target.is_empty(){"關閉"}else{&p.target}),!p.target.is_empty(),cx)))
@@ -329,9 +422,9 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                         .child(btn(k, l, false, cx))
                         .child(v.chars().take(70).collect::<String>())
                 }),
-            )
+            )))
             .child(
-                row()
+                row().flex_none().pt_2()
                     .child(btn(
                         "subenable",
                         if p.disabled||p.local { "已停用" } else { "已啟用" },
@@ -340,7 +433,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     ))
                     .child(btn("subsave", "儲存", true, cx))
                     .child(btn("subcancel", "取消", false, cx)),
-            )));
+            );
     }
     let mut ids = (0..t.sources.len())
         .filter(|i| !t.sources[*i].is_empty())
@@ -369,6 +462,16 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 ))
                 .child(btn("feeds-back", "返回", false, cx)),
         )
+        .when(t.feed_menu, |v| {
+            v.child(
+                row()
+                    .child(btn("subadd-menu", "新增", false, cx))
+                    .child(btn("subdelete-menu", "刪除", false, cx))
+                    .child(btn("subedit-menu", "編輯", false, cx))
+                    .child(btn("subshare-menu", "分享", false, cx))
+                    .child(btn("subdismiss", "關閉", false, cx)),
+            )
+        })
         .when(t.flow_open, |v| {
             v.child(
                 row()
@@ -406,7 +509,11 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .text_sm()
                 .flex_none()
                 .cursor_pointer()
-                .bg(rgb(if i == t.index { 0xdceaff } else { 0xf6f9fe }))
+                .bg(rgb(if i == t.index || t.feed_selection.contains(&i) {
+                    0xdceaff
+                } else {
+                    0xf6f9fe
+                }))
                 .child(div().flex_1().truncate().child(if p.title.is_empty() {
                     format!("訂閱 {}", i + 1)
                 } else {
@@ -421,7 +528,40 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .child(div().w(px(96.)).truncate().child(interval))
                 .child(div().flex_1().truncate().child(p.ua))
                 .child(div().w(px(56.)).child(p.order.to_string()))
+                .on_mouse_down(
+                    gpui::MouseButton::Right,
+                    cx.listener(move |s, _, _, cx| {
+                        if !s.tools.feed_selection.contains(&i) {
+                            s.tools.feed_selection.clear();
+                        }
+                        if s.tools.index != i {
+                            s.tools.index = i;
+                            s.tools.next = None;
+                        }
+                        s.tools.feed_menu = true;
+                        cx.notify();
+                    }),
+                )
                 .on_click(cx.listener(move |s, ev: &gpui::ClickEvent, _, cx| {
+                    s.tools.feed_menu = false;
+                    let t = &mut s.tools;
+                    if ev.modifiers().control && ev.click_count() != 2 {
+                        if t.feed_selection.is_empty() {
+                            t.feed_selection.push(t.index);
+                        }
+                        if t.feed_selection.contains(&i) && t.feed_selection.len() > 1 {
+                            t.feed_selection.retain(|id| *id != i);
+                            t.index = t.feed_selection[0];
+                            t.next = None;
+                            cx.notify();
+                            return;
+                        }
+                        if !t.feed_selection.contains(&i) {
+                            t.feed_selection.push(i);
+                        }
+                    } else {
+                        t.feed_selection.clear();
+                    }
                     if s.tools.index != i {
                         s.tools.index = i;
                         s.tools.next = None;
@@ -566,4 +706,75 @@ fn chain_and_converter() {
     assert!(p.chain(b, &[a.clone(), a]).is_err());
     p.converter = "http://example.invalid".into();
     assert!(p.convert("https://test.invalid").is_err())
+}
+
+#[test]
+fn subscription_draft_atomic_update() {
+    let mut t = Tools {
+        draft_url: "https://one.invalid".into(),
+        ..Default::default()
+    };
+    let pref = Prefs {
+        title: "demo".into(),
+        ..Default::default()
+    };
+    stage_source(&mut t, pref.clone(), |_, _| Ok(())).unwrap();
+    assert_eq!(t.sources.len(), 1);
+    t.draft_url = t.sources[0].clone();
+    assert!(stage_source(&mut t, pref.clone(), |_, _| panic!()).is_err());
+    t.draft_origin = Some((0, t.sources[0].clone()));
+    t.draft_url = "https://two.invalid".into();
+    assert!(stage_source(&mut t, pref.clone(), |_, _| Err("failure")).is_err());
+    assert_eq!(t.sources[0], "https://one.invalid");
+    stage_source(&mut t, pref, |_, _| Ok(())).unwrap();
+    assert_eq!(t.sources, ["https://two.invalid"]);
+    assert_eq!(t.prefs.len(), 1);
+    assert_eq!(t.prefs[&t.sources[0]].title, "demo");
+}
+
+pub(super) fn remove_selected(
+    t: &mut Tools,
+    save: impl FnOnce(&[String], &HashMap<String, Prefs>) -> Result<(), &'static str>,
+) -> Result<(), &'static str> {
+    let pending = std::mem::take(&mut t.pending_delete);
+    if pending.is_empty()
+        || pending
+            .iter()
+            .any(|(i, url)| url.is_empty() || t.sources.get(*i) != Some(url))
+    {
+        return Err("來源已變更，未刪除");
+    }
+    let mut sources = t.sources.clone();
+    let mut prefs = t.prefs.clone();
+    for (i, url) in pending {
+        sources[i].clear();
+        prefs.remove(&url);
+    }
+    save(&sources, &prefs)?;
+    t.sources = sources;
+    t.prefs = prefs;
+    t.feed_selection.clear();
+    t.index = t
+        .sources
+        .iter()
+        .position(|s| !s.is_empty())
+        .unwrap_or_default();
+    t.next = None;
+    Ok(())
+}
+
+#[test]
+fn multi_delete_preserves_slots() {
+    let mut t = Tools {
+        sources: vec!["a".into(), "b".into(), "c".into()],
+        ..Default::default()
+    };
+    let pending = vec![(0, "a".to_owned()), (2, "c".to_owned())];
+    t.pending_delete = pending.clone();
+    assert!(remove_selected(&mut t, |_, _| Err("failure")).is_err());
+    assert_eq!(t.sources, ["a", "b", "c"]);
+    t.pending_delete = pending;
+    remove_selected(&mut t, |_, _| Ok(())).unwrap();
+    assert_eq!(t.sources, ["", "b", ""]);
+    assert_eq!(t.index, 1);
 }

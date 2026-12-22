@@ -28,6 +28,11 @@ pub(super) struct Tools {
     sources: Vec<String>,
     prefs: HashMap<String, feeds::Prefs>,
     draft: Option<feeds::Prefs>,
+    draft_url: String,
+    draft_origin: Option<(usize, String)>,
+    feed_menu: bool,
+    pending_delete: Vec<(usize, String)>,
+    feed_selection: Vec<usize>,
     flow: feeds::Flow,
     flow_open: bool,
     index: usize,
@@ -172,6 +177,9 @@ fn fetch(url: String, proxied: bool, port: u16, p: &feeds::Prefs) -> FeedResult 
     Ok((url, list))
 }
 impl Panel {
+    pub(super) fn editing_feed(&self) -> bool {
+        self.tools.draft.is_some()
+    }
     pub(super) fn proxy_action(&self) -> Option<&'static str> {
         if self.tools.unchanged {
             Some("unchanged")
@@ -343,6 +351,7 @@ impl Panel {
                     }
                     self.tools.sources = sources;
                     self.tools.draft = None;
+                    self.tools.feed_selection.clear();
                     self.tools.index = n - 1;
                     for p in &mut list {
                         p.manual = false;
@@ -473,17 +482,10 @@ impl Panel {
                 .into()
             }
             "forget" if self.tools.feed.is_none() => {
-                if let Some(source) = self.tools.sources.get_mut(self.tools.index) {
-                    let old = std::mem::take(source);
-                    if save_sources(&self.tools.sources, &self.tools.prefs).is_ok() {
-                        self.tools.next = None;
-                        self.status = "已移除來源並保留原有節點".into();
-                        self.service_action("cycle", cx)
-                    } else {
-                        self.tools.sources[self.tools.index] = old;
-                        self.status = "無法儲存變更".into()
-                    }
-                }
+                self.status = feeds::remove_selected(&mut self.tools, save_sources)
+                    .err()
+                    .unwrap_or("已刪除訂閱，保留原有節點")
+                    .into();
             }
             "changefeed" if self.tools.feed.is_none() => {
                 let value = cx
@@ -495,8 +497,13 @@ impl Panel {
                 if !valid(&value) || self.tools.sources.contains(&value) {
                     self.status = "請複製有效且未重複的 HTTPS 網址".into()
                 } else if let Some(source) = self.tools.sources.get_mut(self.tools.index) {
-                    let old = std::mem::replace(source, value);
-                    if save_sources(&self.tools.sources, &self.tools.prefs).is_ok() {
+                    let old = std::mem::replace(source, value.clone());
+                    let mut prefs = self.tools.prefs.clone();
+                    if let Some(pref) = prefs.remove(&old) {
+                        prefs.insert(value, pref);
+                    }
+                    if save_sources(&self.tools.sources, &prefs).is_ok() {
+                        self.tools.prefs = prefs;
                         self.tools.next = None;
                         self.status = "已更換來源，請手動更新".into()
                     } else {
@@ -564,6 +571,7 @@ impl Panel {
                 self.tools.next = None;
                 if !self.tools.sources.is_empty() {
                     let n = self.tools.sources.len();
+                    self.tools.feed_selection.clear();
                     self.tools.index = (1..=n)
                         .map(|v| (v + self.tools.index) % n)
                         .find(|i| !self.tools.sources[*i].is_empty())
@@ -709,6 +717,18 @@ impl Panel {
             if self.tools.draft.is_some() {
                 return feeds::render(self, cx);
             }
+            if !self.tools.pending_delete.is_empty() {
+                return body
+                    .child(format!(
+                        "確定刪除 {} 個訂閱？已匯入的節點會保留。",
+                        self.tools.pending_delete.len()
+                    ))
+                    .child(
+                        row()
+                            .child(btn("subconfirm", "確定刪除", true, cx))
+                            .child(btn("subdismiss", "取消", false, cx)),
+                    );
+            }
             let label = self
                 .tools
                 .sources
@@ -726,7 +746,8 @@ impl Panel {
                 .child("複製 HTTPS 訂閱網址後加入。來源會以 Windows 帳號加密儲存。")
                 .child(
                     row()
-                        .child(btn("subscribe", "從剪貼簿加入", true, cx))
+                        .child(btn("subadd", "新增", true, cx))
+                        .child(btn("subscribe", "從剪貼簿加入", false, cx))
                         .child(btn("file", "匯入訂閱檔", false, cx)),
                 )
                 .child(label);
@@ -736,7 +757,7 @@ impl Panel {
             body.child(
                 row()
                     .child(btn("changefeed", "用剪貼簿更換網址", false, cx))
-                    .child(btn("forget", "移除此來源", false, cx)),
+                    .child(btn("subdelete", "刪除", false, cx)),
             )
             .child(
                 row()
@@ -845,7 +866,13 @@ impl Panel {
                 .into_iter()
                 .map(|p| p.password)
                 .map(|u| if valid(&u) { u } else { String::new() })
-                .collect()
+                .collect();
+            self.tools.index = self
+                .tools
+                .sources
+                .iter()
+                .position(|s| !s.is_empty())
+                .unwrap_or_default();
         }
     }
 }

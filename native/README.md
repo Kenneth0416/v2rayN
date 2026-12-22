@@ -8,6 +8,7 @@
 
 - [Windows 控制項與按鍵](PARITY.md) · [操作驗收步驟](WORKFLOWS.md) · [畫面設計與 DPI](DESIGN.md) · [核心服務及 WebAPI](SERVICES.md)
 - 在 native 目錄執行 pwsh -File scripts/parity.ps1，再用 Python 3.10 以上執行 python scripts/inventory.py。CI 會檢查產物、畫面清單和 HTTP 端點差異。上游改動後要重新核對每個動作的實際處理與驗收結果。
+- 原版 Windows 的全域熱鍵會匯入為草稿。請在「網路」的「設定全域熱鍵」確認後儲存，之後開啟此工作區會自動註冊。支援 Ctrl 或 Alt 搭配英數字或 F1 至 F24（F12 除外），可加 Shift，重複組合僅保留第一項。
 - 這批修改把全域熱鍵的第二、三個位置調整為清除、自動設定。若沿用舊版的逗號分隔快捷鍵清單，請交換這兩個位置以保留原鍵位的功能。
 
 ## 0.4.0 操作與限制

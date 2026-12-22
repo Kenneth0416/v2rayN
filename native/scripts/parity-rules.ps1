@@ -9,7 +9,7 @@ Mark DNSSettingWindow 'btnSave btnCancel cmbRemoteDNS cmbRemoteDNSStrategy' rule
 Mark DNSSettingWindow 'txtHosts' rules 'clearhosts' '貼上 Hosts 精確網域對應，無萬用字元'
 Mark DNSSettingWindow 'togBlockBindingQuery togBlockAAAAQuery' rules 'block_binding' 'sing-box 核心查詢類型封鎖'
 Mark RoutingSettingWindow 'menuRoutingAdvancedAdd2 menuRoutingAdvancedAdd menuRoutingAdvancedRemove menuRoutingAdvancedSelectAll lstRoutings ctrl-a delete backspace' rules 'sets-delete' '本機具名規則集，支援多選、載入、刪除與更新' $true
-Mark RoutingSettingWindow 'menuRoutingAdvancedSetDefault enter' rules 'sets-use' '設為本次活動規則，未跨重啟自動啟用'
+Mark RoutingSettingWindow 'menuRoutingAdvancedSetDefault enter' rules 'sets-use' '與底部選單共用驗證、重載及記住活動規則，完整自訂設定及相容橋接需先停止核心' $true
 Mark RoutingSettingWindow 'menuRoutingAdvancedImportRules menuRoutingAdvancedImportRules2' rules 'sets-import' '本機匯入上游 V4 三組及基本範本，區域分類取決於本機檔案'
 Mark RoutingRuleSettingWindow 'txtRemarks txtSort' rules 'bundle-sort' '本機規則集名稱及排序' $true
 Mark RoutingRuleDetailsWindow 'chkAutoSort' rules 'autosort' '儲存時排序與去除重複網域和 IP' $true
@@ -33,7 +33,7 @@ Mark DNSSettingWindow 'cmbDirectDNS' rules 'direct-dns' '依網域區分 UDP 直
 Mark DNSSettingWindow 'togParallelQuery cmbDirectExpectedIPs' rules 'parallel' 'Xray 平行查詢與本機 geoip 直連區域檢查'
 Mark DNSSettingWindow 'togServeStale' rules 'stale' 'Xray serveStale 與 sing-box optimistic' $true
 Mark RoutingRuleDetailsWindow 'cmbRuleType' rules 'rule-kind' '路由、DNS 或兩者，僅 DNS 限網域及直連或代理解析器'
-Mark RoutingRuleSettingWindow 'txtCustomIcon btnBrowseCustomIcon' rules 'sets-icon' '選擇本機 PNG，將 32 px 縮圖存入規則集並顯示於清單'
+Mark RoutingRuleSettingWindow 'txtCustomIcon btnBrowseCustomIcon' rules 'sets-icon' '輸入路徑或瀏覽 PNG 及 ICO，保存路徑與縮圖並在清單顯示' $true
 Mark RoutingRuleDetailsWindow 'btnSelectProfile' rules 'choose-node' '選擇唯一名稱節點，套用時建立本次快照，規則集不儲存憑證'
 Mark BackupAndRestoreView 'menuWebDavCheck menuRemoteBackup menuRemoteRestore' dav 'fn transfer' 'HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認'
 Mark BackupAndRestoreView 'txtMsg txtWebDavUrl txtWebDavUserName txtWebDavPassword txtWebDavDirName' dav 'fn render' '既有 HTTPS 目錄、Basic 認證，僅本次填寫，認證經 stdin 傳送'

@@ -132,7 +132,7 @@ foreach($file in Get-ChildItem "$views/*.xaml.cs" | Sort-Object Name){
         $state=$null
         if($file.Name -in 'MainWindow.xaml.cs','ProfilesView.xaml.cs'){
             if($method -like '*Filter*'){
-                $state=@('部分','[actions](src/desktop/actions.rs) · 即時篩選，Enter 結束輸入')
+                $state=@('已接上','[actions](src/desktop/actions.rs) · 清空或按 Enter 刷新清單並保留輸入焦點')
             }elseif($keys.ContainsKey($key)){
                 $level=if($key -in 'ctrl-v','ctrl-s','ctrl-c','ctrl-d','ctrl-f','ctrl-r','ctrl-t','ctrl-e'){'部分'}else{'已接上'}
                 $state=@($level,"[actions](src/desktop/actions.rs) · $($keys[$key])")
@@ -146,7 +146,7 @@ foreach($s in Get-Content "$up/ServiceLib/Enums/EGlobalHotkey.cs"){
     $ln++
     if($s -match '^\s*(\w+)\s*=\s*\d+'){
         $binding=$null
-        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵可錄製及儲存，匯入工作區不自動註冊。按原版順序顯示、清除、自動設定、不變更及 PAC')}
+        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合')}
         AddRow '全域熱鍵' 'ServiceLib/Enums/EGlobalHotkey.cs' $ln $Matches[1] 'EGlobalHotkey' $binding
     }
 }

@@ -162,6 +162,7 @@ pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
     settings
         .save_import(&dir.join("options.json"))
         .map_err(|_| "設定儲存失敗")?;
+    let (draft_keys, skipped_keys) = hotkeys::stage_import(&json, &dir)?;
     let path = dir.join("workspace.v2vault");
     let engine = selected.map_or(Engine::Xray, |i| {
         settings.preferred(rows[i].kind, Engine::Xray)
@@ -175,7 +176,7 @@ pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
         return Err("匯入驗證失敗");
     }
     let mut report = format!(
-        "profiles={} selected={} subscriptions={n} routes={routes} srs={srs}",
+        "profiles={} selected={} subscriptions={n} routes={routes} srs={srs} hotkeys_pending={draft_keys} hotkeys_skipped={skipped_keys}",
         rows.len(),
         selected.is_some()
     );
