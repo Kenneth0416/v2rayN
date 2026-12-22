@@ -4,12 +4,18 @@ pub(super) enum Choice {
     Network,
     Security,
     Cipher,
+    Core,
+    Flow,
     Input(Field),
 }
 impl Choice {
     pub(super) fn values(self, ed: &Editor) -> &'static [&'static str] {
         let n = &ed.node;
         match self {
+            Self::Flow if n.kind == 5 && n.network == "tcp" && n.security != "none" => {
+                &["", "xtls-rprx-vision", "xtls-rprx-vision-udp443"]
+            }
+            Self::Core if matches!(n.kind, 1 | 3 | 5 | 6 | 7 | 9 | 10) => &["", "Xray", "sing-box"],
             Self::Cipher if n.kind == 1 => {
                 &["aes-128-gcm", "chacha20-poly1305", "auto", "none", "zero"]
             }
@@ -67,6 +73,8 @@ impl Choice {
     }
     fn current(self, ed: &Editor) -> &str {
         match self {
+            Self::Core => ed.node.extra["engine"].as_str().unwrap_or_default(),
+            Self::Flow => ed.node.extra["flow"].as_str().unwrap_or_default(),
             Self::Network => &ed.node.network,
             Self::Cipher => ed.node.extra["method"].as_str().unwrap_or_default(),
             Self::Security => &ed.node.security,
@@ -81,6 +89,13 @@ impl Choice {
         ed.fetch = None;
         match self {
             Self::Cipher => ed.node.extra["method"] = json!(name),
+            Self::Core => ed.node.extra["engine"] = json!(name),
+            Self::Flow => {
+                ed.node.extra["flow"] = json!(name);
+                if !name.is_empty() {
+                    ed.node.extra["mux"] = Value::Null;
+                }
+            }
             Self::Network => {
                 if ed.node.network == name {
                     return;
@@ -196,6 +211,8 @@ impl Editor {
         let choice = match key {
             "n" if alt => Choice::Network,
             "m" if alt => Choice::Cipher,
+            "c" if alt => Choice::Core,
+            "f" if alt => Choice::Flow,
             "s" if alt => Choice::Security,
             "f4" => Choice::Input(self.focus),
             "down" if alt => Choice::Input(self.focus),
@@ -227,6 +244,8 @@ pub(super) fn trigger(
     };
     let id = match c {
         Choice::Network => "node-network",
+        Choice::Core => "node-core",
+        Choice::Flow => "node-flow",
         Choice::Cipher => "node-cipher",
         Choice::Security => "node-security",
         Choice::Input(f) => f.key(),
@@ -305,6 +324,54 @@ mod tests {
             ed.choice_key(k, k == "s");
         }
         assert!(ed.node.extra["pbk"].is_null());
+    }
+    #[test]
+    fn flow_and_core_dropdowns() {
+        let p = crate::protocols::samples().remove(0);
+        let mut ed = Editor::new(Some(&p));
+        for k in ["f", "end", "enter", "c", "end", "enter"] {
+            ed.choice_key(k, matches!(k, "f" | "c"));
+        }
+        let p = ed.profile().unwrap();
+        assert_eq!(p.extra["engine"], "sing-box");
+        assert_eq!(
+            Engine::Xray.outbound(&p).unwrap()["settings"]["vnext"][0]["users"][0]["flow"],
+            "xtls-rprx-vision-udp443"
+        );
+        assert_eq!(
+            Engine::Sing.outbound(&p).unwrap()["flow"],
+            "xtls-rprx-vision"
+        );
+        let link = crate::protocols::inner_uri(&p).unwrap();
+        assert_eq!(
+            crate::protocols::parse(&link)[0].extra["engine"],
+            "sing-box"
+        );
+    }
+    #[test]
+    #[ignore = "requires installed cores via V2RAYN_TEST_CORES"]
+    fn multiplex_and_udp_flow_validate() {
+        for mut p in crate::protocols::samples() {
+            for e in [Engine::Xray, Engine::Sing] {
+                if p.kind == 5 {
+                    p.extra["flow"] = json!("xtls-rprx-vision-udp443");
+                    e.validate(&e.configured(&p, 17808, &Value::Null).unwrap())
+                        .unwrap();
+                    p.extra["flow"] = Value::Null;
+                }
+            }
+            p.extra["mux"] = json!("1");
+            for e in [Engine::Xray, Engine::Sing] {
+                let cfg = e.configured(&p, 17808, &Value::Null).unwrap();
+                let key = if matches!(e, Engine::Sing) {
+                    "multiplex"
+                } else {
+                    "mux"
+                };
+                assert_eq!(cfg["outbounds"][0][key]["enabled"], true);
+                e.validate(&cfg).unwrap();
+            }
+        }
     }
     #[test]
     fn editable_presets_and_empty_value() {

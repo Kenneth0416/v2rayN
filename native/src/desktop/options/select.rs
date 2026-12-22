@@ -9,6 +9,7 @@ pub(super) struct Menu {
 // Keep persisted indices stable while presenting the WPF order.
 const DOWNLOAD_ORDER: [usize; 7] = [4, 5, 1, 2, 0, 3, 6];
 const PING_ORDER: [usize; 6] = [1, 2, 4, 0, 3, 5];
+const CORE_ORDER: [usize; 3] = [1, 2, 0];
 const TIMEOUTS: [u64; 9] = [10, 15, 20, 25, 30, 3, 5, 60, 120];
 
 fn strings<const N: usize>(items: [&str; N]) -> Vec<String> {
@@ -70,7 +71,10 @@ impl Menu {
             ),
             _ => {
                 let (i, _, _) = KINDS.iter().find(|(_, k, _)| *k == id)?;
-                (d.cores[*i], strings(CORES))
+                (
+                    CORE_ORDER.iter().position(|n| *n == d.core_index(*i))?,
+                    strings(CORE_ORDER.map(|n| CORES[n])),
+                )
             }
         };
         if id == "timeout" && !TIMEOUTS.contains(&d.timeout) {
@@ -140,7 +144,7 @@ impl Menu {
             }
             _ => {
                 if let Some((kind, _, _)) = KINDS.iter().find(|(_, k, _)| *k == self.id) {
-                    d.cores[*kind] = i;
+                    d.set_core_index(*kind, CORE_ORDER[i]);
                 }
             }
         }

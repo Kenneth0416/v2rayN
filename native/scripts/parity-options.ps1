@@ -10,7 +10,7 @@ Mark OptionSettingWindow 'togEnableIPv6Address cmbMtu' options 'MTUS' 'Xray、si
 Mark OptionSettingWindow 'cmbdefUserAgent' options 'AGENTS' 'WS / HTTP Upgrade 可選原版五種 User-Agent，保留節點明確指定的值'
 Mark OptionSettingWindow 'txtmux4RayConcurrency txtmux4RayXudpConcurrency cmbmux4RayXudpProxyUDP443 cmbmux4SboxProtocol' options 'xudpConcurrency' '全域 Mux 與 XUDP 參數，部分協定且不套用 Vision'
 Mark OptionSettingWindow 'togKeepOlderDedupl' options 'keep_older' '手動去重可保留首筆或末筆'
-Mark OptionSettingWindow 'cmbCoreType1 cmbCoreType3 cmbCoreType4 cmbCoreType5 cmbCoreType6 cmbCoreType7' options 'fn preferred' '按節點協定指定啟動核心，支援 Xray 和 sing-box'
+Mark OptionSettingWindow 'cmbCoreType1 cmbCoreType3 cmbCoreType4 cmbCoreType5 cmbCoreType6 cmbCoreType7' options 'fn preferred' '依原版下拉選取 Xray、sing_box，支援數字及文字偏好匯入，節點啟動與測試套用' $true
 Mark OptionSettingWindow 'txtUpMbps txtDownMbps' options 'brutalUp' 'Hysteria2 預設速率，保留節點自訂值，提供常見選項'
 Mark OptionSettingWindow 'togenableCacheFile4Sbox' options 'cache_file' 'sing-box 快取儲存於使用者設定目錄' $true
 Mark OptionSettingWindow 'cmbIcmpRoutingPolicy' options 'ICMP' 'sing-box TUN 支援全部五種 ICMP 路由策略' $true
@@ -33,11 +33,11 @@ Mark OptionSettingWindow 'cmbUdpTestTarget cmbIPAPIUrl' options 'fn udp_target' 
 Mark OptionSettingWindow 'tognotProxyLocalAddress cmbsystemProxyAdvancedProtocol txtsystemProxyExceptions' options 'fn proxy_args' 'Windows 系統代理支援四種協定組合、略過本機名稱及自訂例外，空白保留原例外，僅模擬驗證'
 Mark OptionSettingWindow 'togAutoRun' 'options/startup' 'fn transaction' 'Windows 登入時啟動，可在儲存設定時更新本人登錄值，僅 mock 驗證'
 Mark OptionSettingWindow 'togAutoHideStartup' options 'fn hide_startup' 'Windows 啟動時隱藏至系統匣，需系統匣可用'
-Mark OptionSettingWindow 'cmbCoreType2' options 'core2' '新增自訂完整設定可指定預設核心，既有設定沿用原核心'
+Mark OptionSettingWindow 'cmbCoreType2' options 'core2' 'Custom Pre 可選 Xray 或 sing-box，新增自訂完整設定沿用選擇，既有設定沿用原核心'
 Mark StatusBarView 'txtSpeedProxyDisplay txtSpeedDirectDisplay' 'options/xstats' 'fn label' 'Xray 代理與直連分開顯示，sing-box 顯示混合計數；只支援預設出站標記'
-Mark OptionSettingWindow 'cmbCoreType9' options 'core9' 'WireGuard 支援 Xray 與 sing-box，指定遠端 DNS 仍需 Xray'
+Mark OptionSettingWindow 'cmbCoreType9' options 'core9' '下拉及偏好匯入支援 Xray 與 sing-box，指定遠端 DNS 仍需 Xray'
 Mark OptionSettingWindow 'txtautoUpdateInterval cmbGetFilesSourceUrl cmbSrsFilesSourceUrl cmbRoutingRulesSourceUrl' 'options/sources' 'fn update' '手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用'
 Mark OptionSettingWindow 'cmbIpv4Address cmbIpv6Address' options 'V4' '雙核心 TUN 可各自選用原版八個 IPv4 和 IPv6 網段' $true
 Mark OptionSettingWindow 'togEnableLegacyProtect' 'options/legacy' 'fn start_legacy' 'Xray 一般節點可透過本機驗證 SOCKS 與 sing-box TUN 橋接，尚未實際啟用虛擬網卡驗證'
-Mark OptionSettingWindow 'cmbCoreType14' options 'masque_follow' 'MASQUE 可選自動使用 Xray 或跟隨目前核心。不支援時拒絕啟動'
+Mark OptionSettingWindow 'cmbCoreType14' options 'masque_follow' '可選 Xray、sing-box 或跟隨目前核心。內附 sing-box 不支援 masque-client，啟動時提示並保留偏好'
 Mark OptionSettingWindow 'togEnableHWA' options 'software_rendering' '硬體加速或 Windows WARP，重啟後生效' $true

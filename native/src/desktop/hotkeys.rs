@@ -39,6 +39,27 @@ impl Drop for Hotkeys {
         }
     }
 }
+// WindowsBase System.Windows.Input.Key ordinals and corresponding Win32 virtual keys.
+const SPECIAL: &[(u64, &str, u16)] = &[
+    (2, "Backspace", VK_BACK),
+    (3, "Tab", VK_TAB),
+    (6, "Enter", VK_RETURN),
+    (7, "Pause", VK_PAUSE),
+    (8, "CapsLock", VK_CAPITAL),
+    (13, "Escape", VK_ESCAPE),
+    (18, "Space", VK_SPACE),
+    (19, "PageUp", VK_PRIOR),
+    (20, "PageDown", VK_NEXT),
+    (21, "End", VK_END),
+    (22, "Home", VK_HOME),
+    (23, "Left", VK_LEFT),
+    (24, "Up", VK_UP),
+    (25, "Right", VK_RIGHT),
+    (26, "Down", VK_DOWN),
+    (30, "PrintScreen", VK_SNAPSHOT),
+    (31, "Insert", VK_INSERT),
+    (32, "Delete", VK_DELETE),
+];
 fn parse(s: &str) -> Option<(u32, u32)> {
     let mut mods = MOD_NOREPEAT;
     let mut key = None;
@@ -57,23 +78,41 @@ fn parse(s: &str) -> Option<(u32, u32)> {
             k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() && key.is_none() => {
                 key = Some(k.as_bytes()[0].to_ascii_uppercase() as u32)
             }
+            k if key.is_none() => {
+                key = Some(u32::from(
+                    SPECIAL
+                        .iter()
+                        .find(|(_, label, _)| label.eq_ignore_ascii_case(k))?
+                        .2,
+                ))
+            }
             _ => return None,
         }
     }
-    if mods & (MOD_ALT | MOD_CONTROL) == 0 {
+    let key = key?;
+    if mods & (MOD_ALT | MOD_CONTROL) == 0 && !(u32::from(VK_F1)..=u32::from(VK_F24)).contains(&key)
+    {
         return None;
     }
-    Some((mods, key?))
+    Some((mods, key))
+}
+// One WM_HOTKEY registration for each distinct chord. A bit per original action
+// preserves dispatch order and prevents the same key being registered twice.
+type Registration = (i32, (u32, u32));
+fn registrations(text: &str) -> Result<Vec<Registration>, &'static str> {
+    let spec = parse_list(text)?;
+    let mut map = std::collections::BTreeMap::new();
+    for (i, key) in spec.iter().enumerate().filter(|(_, k)| !k.is_empty()) {
+        let pair = parse(key).ok_or("熱鍵組合無效")?;
+        *map.entry(pair).or_insert(0_i32) |= 1 << i;
+    }
+    Ok(map.into_iter().map(|(pair, mask)| (mask, pair)).collect())
+}
+pub(super) fn actions(mask: usize) -> impl Iterator<Item = usize> {
+    (0..ACTIONS.len()).filter(move |i| mask & (1 << i) != 0)
 }
 pub fn register(text: &str) -> Result<Hotkeys, &'static str> {
-    let pairs = text
-        .split(',')
-        .enumerate()
-        .filter(|(_, s)| !s.trim().is_empty())
-        .map(|(i, s)| Some((i as i32 + 1, parse(s)?)))
-        .collect::<Option<Vec<_>>>()
-        .filter(|v| !v.is_empty() && matches!(text.split(',').count(), 3 | 5))
-        .ok_or("需要三組或五組以逗號隔開的熱鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")?;
+    let pairs = registrations(text)?;
     let (tx, events) = mpsc::sync_channel(8);
     let (stop, rx) = mpsc::channel();
     let (ready, ok) = mpsc::sync_channel(1);
@@ -126,6 +165,27 @@ pub fn register(text: &str) -> Result<Hotkeys, &'static str> {
     })
 }
 #[test]
+fn combined_bindings_and_navigation_keys() {
+    let keys = registrations("Alt+V,Alt+v,Ctrl+Home,,F8").unwrap();
+    assert_eq!(keys.len(), 3);
+    let mask = keys
+        .iter()
+        .find(|p| p.1 == parse("alt+v").unwrap())
+        .unwrap()
+        .0;
+    assert_eq!(actions(mask as usize).collect::<Vec<_>>(), [0, 1]);
+    assert_eq!(actions(31).collect::<Vec<_>>(), [0, 1, 2, 3, 4]);
+    assert_eq!(wpf_key(19).as_deref(), Some("PageUp"));
+    for (n, _, key) in SPECIAL {
+        assert_eq!(
+            parse(&format!("Ctrl+{}", wpf_key(*n).unwrap())).unwrap().1,
+            u32::from(*key)
+        );
+    }
+    assert!(parse("Shift+F5").is_some());
+    assert!(parse("F12").is_none());
+}
+#[test]
 fn only_explicit_chords() {
     assert!(parse("alt+ctrl+x").is_some());
     assert!(parse("X").is_none());
@@ -152,20 +212,16 @@ fn chord(key: &str, mods: gpui::Modifiers) -> Result<String, &'static str> {
         text.push_str("Alt+")
     }
     text.push_str(&key.to_ascii_uppercase());
-    parse(&text).ok_or("請搭配 Ctrl 或 Alt，使用英數字或 F1 至 F24（F12 除外）")?;
+    parse(&text).ok_or("請使用 Ctrl 或 Alt 組合鍵，或 F1 至 F24（F12 除外）")?;
     Ok(text)
 }
 
 fn validate(spec: &[String; 5]) -> Result<(), &'static str> {
-    let mut used = std::collections::HashSet::new();
     for field in spec.iter().filter(|f| !f.is_empty()) {
         if field.len() > 48 {
             return Err("熱鍵格式過長");
         }
-        let pair = parse(field).ok_or("熱鍵組合無效")?;
-        if !used.insert(pair) {
-            return Err("同一組熱鍵不可指派給多個動作");
-        }
+        parse(field).ok_or("熱鍵組合無效")?;
     }
     Ok(())
 }
@@ -241,7 +297,10 @@ fn wpf_key(n: u64) -> Option<String> {
         34..=43 => Some((n - 34).to_string()),
         44..=69 => Some(char::from(b'A' + (n - 44) as u8).to_string()),
         90..=113 => Some(format!("F{}", n - 89)),
-        _ => None,
+        _ => SPECIAL
+            .iter()
+            .find(|(id, _, _)| *id == n)
+            .map(|(_, key, _)| key.to_string()),
     }
 }
 
@@ -298,8 +357,8 @@ pub(super) fn stage_import(
         if let Some((i, text)) = decode()
             && let Some(slot) = spec.get_mut(i)
             && slot.is_empty()
-            && let Some(pair) = parse(&text)
-            && used.insert(pair)
+            && parse(&text).is_some()
+            && used.insert(i)
         {
             *slot = text;
         } else {
@@ -314,7 +373,9 @@ pub(super) fn stage_import(
 
 // Existing imports have a draft. Only an explicit Save writes an active profile.
 fn active_file(path: &std::path::Path) -> std::path::PathBuf {
-    if path.with_file_name("original.dpapi").exists() {
+    if path.with_file_name("original.dpapi").exists()
+        || path.with_file_name("restored-workspace").exists()
+    {
         path.with_file_name("hotkeys-enabled.json")
     } else {
         path.to_owned()
@@ -352,14 +413,15 @@ fn migration_is_inert_until_saved() {
     assert_eq!(startup(&path).unwrap(), (Default::default(), true));
 }
 
-pub fn restore() -> Result<([String; 5], Option<Hotkeys>), &'static str> {
+pub fn restore(saved: &mut [String; 5]) -> Result<Option<Hotkeys>, &'static str> {
     if demo() {
-        return Ok((Default::default(), None));
+        return Ok(None);
     }
     let path = path()?;
     let (spec, enabled) = startup(&path)?;
-    let keys = if enabled { activate(&spec)? } else { None };
-    Ok((spec, keys))
+    // Preserve the editable assignments even when another process owns a chord.
+    *saved = spec;
+    if enabled { activate(saved) } else { Ok(None) }
 }
 
 pub fn apply(keys: &mut Option<Hotkeys>, spec: &[String; 5]) -> Result<(), &'static str> {
@@ -386,6 +448,17 @@ pub fn apply(keys: &mut Option<Hotkeys>, spec: &[String; 5]) -> Result<(), &'sta
     }
 }
 #[test]
+fn restored_backups_require_explicit_activation() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("hotkeys.json");
+    std::fs::write(dir.path().join("restored-workspace"), b"").unwrap();
+    let spec = parse_list("Ctrl+F7,Ctrl+F7,Ctrl+Home,,").unwrap();
+    save_to(&path, &spec).unwrap();
+    assert_eq!(startup(&path).unwrap(), (spec.clone(), false));
+    save_to(&active_file(&path), &spec).unwrap();
+    assert_eq!(startup(&path).unwrap(), (spec, true));
+}
+#[test]
 fn recording_and_storage() {
     let mods = gpui::Modifiers {
         control: true,
@@ -395,7 +468,7 @@ fn recording_and_storage() {
     assert_eq!(chord("f11", mods).unwrap(), "Ctrl+Shift+F11");
     assert!(chord("f12", mods).is_err());
     assert_eq!(chord("backspace", Default::default()).unwrap(), "");
-    assert!(parse_list("alt+x,ALT+X,Ctrl+Y").is_err());
+    assert!(parse_list("alt+x,ALT+X,Ctrl+Y").is_ok());
     assert!(parse_list("ctrl+ctrl+q,,").is_err());
     let spec = parse_list("Ctrl+Alt+Q,Ctrl+Alt+Y,Ctrl+Alt+U").unwrap();
     assert_eq!(spec[3], "");
@@ -403,7 +476,7 @@ fn recording_and_storage() {
     let file = dir.path().join("hotkeys.json");
     save_to(&file, &spec).unwrap();
     assert_eq!(load_from(&file).unwrap(), spec);
-    let duplicate = std::array::from_fn(|_| "Ctrl+X".to_owned());
+    let duplicate = std::array::from_fn(|_| "Ctrl+Ctrl+X".to_owned());
     assert!(save_to(&file, &duplicate).is_err());
     assert_eq!(load_from(&file).unwrap(), spec);
     save_to(&file, &Default::default()).unwrap();

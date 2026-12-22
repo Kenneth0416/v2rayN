@@ -78,7 +78,7 @@ fn measure(
     prefs: &options::Settings,
 ) -> Option<String> {
     let addr = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?;
-    let e = if matches!(p.kind, 2 | 13 | 101 | 102) && p.extra["engine"].is_string() {
+    let e = if matches!(p.extra["engine"].as_str(), Some("Xray" | "sing-box")) {
         if p.extra["engine"] == "sing-box" {
             Engine::Sing
         } else {

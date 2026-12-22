@@ -9,6 +9,7 @@ use std::{
     process::{Command, Stdio},
 };
 
+mod local;
 type Result<T> = std::result::Result<T, &'static str>;
 type Snapshot = (Vec<Profile>, u8, Engine);
 const MAX: usize = 32 * 1024 * 1024;
@@ -41,6 +42,7 @@ pub(super) struct Dav {
     active: Option<usize>,
     message: String,
     busy: bool,
+    local: Option<local::Pending>,
     confirm: Option<Method>,
     preview: Option<Snapshot>,
 }
@@ -250,6 +252,7 @@ fn run(p: &mut Panel, key: &str, cx: &mut Context<Panel>) -> Result<()> {
     }
     p.dav.active = None;
     match key {
+        "local-save" | "local-open" | "local-apply" => return local::action(p, key, cx),
         "check" | "backup" | "restore" => {
             let method = match key {
                 "check" => Method::Check,
@@ -265,6 +268,7 @@ fn run(p: &mut Panel, key: &str, cx: &mut Context<Panel>) -> Result<()> {
         }
         "confirm" => launch(p, cx)?,
         "cancel" => {
+            p.dav.local = None;
             p.dav.confirm = None;
             p.dav.preview = None;
             p.dav.message = "已取消".into()
@@ -306,7 +310,7 @@ pub(super) fn key(p: &mut Panel, event: &KeyDownEvent, cx: &mut Context<Panel>) 
         return;
     }
     if k.key == "escape" {
-        let action = if d.confirm.is_some() || d.preview.is_some() {
+        let action = if d.confirm.is_some() || d.preview.is_some() || d.local.is_some() {
             "cancel"
         } else {
             "leave"
@@ -314,7 +318,7 @@ pub(super) fn key(p: &mut Panel, event: &KeyDownEvent, cx: &mut Context<Panel>) 
         act(p, action, cx);
         return;
     }
-    if d.confirm.is_some() || d.preview.is_some() {
+    if d.confirm.is_some() || d.preview.is_some() || d.local.is_some() {
         return;
     }
     if k.key == "tab" {
@@ -366,10 +370,30 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             .on_click(cx.listener(move |p, _, _, cx| act(p, k, cx)))
     };
     let row = || div().flex().gap_2().items_center();
-    let page=div().p_4().size_full().flex().flex_col().gap_3().rounded_lg().bg(rgb(0xffffff))
-        .child("WebDAV  ·  工作區備份與還原")
-        .child("僅限 HTTPS 直接連線。加密副本包含節點、版面及核心，需要原 Windows 帳號與 DPAPI 金鑰才能還原。")
-        .child(div().rounded_md().bg(rgb(0xeaf3ff)).p_3().child(d.message.clone()));
+    let page = div()
+        .p_3()
+        .size_full()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .rounded_lg()
+        .bg(rgb(0xffffff))
+        .child(
+            div()
+                .rounded_md()
+                .bg(rgb(0xeaf3ff))
+                .p_2()
+                .child(d.message.clone()),
+        );
+    if d.local.is_some() {
+        return page
+            .child("請使用相同 Windows 帳號及 DPAPI 金鑰。還原不會覆寫既有資料。")
+            .child(
+                row()
+                    .child(button("local-apply", "確認還原並另開視窗", true))
+                    .child(button("cancel", "取消", false)),
+            );
+    }
     if d.busy {
         return page;
     }
@@ -403,7 +427,16 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                     .child(button("cancel", "取消", false)),
             );
     }
-    page.children(
+    page.child(
+        row()
+            .child(button("local-save", "備份到本地", true))
+            .child(button("local-open", "從本地恢復", false)),
+    )
+    .child(
+        "同一 Windows 帳號的加密備份，包含節點、設定、訂閱、路由與本機規則集。只還原至新工作區。",
+    )
+    .child("WebDAV · HTTPS 直接連線。遠端副本僅包含節點、版面與核心。")
+    .children(
         [
             "WebDAV 網址",
             "使用者名稱",

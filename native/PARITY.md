@@ -13,7 +13,7 @@
 | 快捷鍵 | 41 | 3 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 83 | 60 | 0 | 143 |
-| 設定與操作 | 163 | 219 | 0 | 382 |
+| 設定與操作 | 181 | 201 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -102,11 +102,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
-| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
-| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
-| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
-| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合 |
+| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。支援導覽及功能鍵，同組合依動作順序派送，未支援無修飾字母或保留的 F12 |
+| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。支援導覽及功能鍵，同組合依動作順序派送，未支援無修飾字母或保留的 F12 |
+| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。支援導覽及功能鍵，同組合依動作順序派送，未支援無修飾字母或保留的 F12 |
+| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。支援導覽及功能鍵，同組合依動作順序派送，未支援無修飾字母或保留的 F12 |
+| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。支援導覽及功能鍵，同組合依動作順序派送，未支援無修飾字母或保留的 F12 |
 
 ## 選單
 
@@ -126,8 +126,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuLocalBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L66) | 備份到本地 | 部分 | [actions](src/desktop/actions.rs) · 僅加密節點清單 |
-| [menuLocalRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L87) | 從本地恢復 | 部分 | [actions](src/desktop/actions.rs) · 僅加密節點清單 |
+| [menuLocalBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L66) | 備份到本地 | 部分 | [dav/local](src/desktop/dav/local.rs) · 同帳戶 DPAPI 工作區備份，還原需預覽確認並另開新工作區，不覆寫既有資料，不支援原版壓縮檔 |
+| [menuLocalRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L87) | 從本地恢復 | 部分 | [dav/local](src/desktop/dav/local.rs) · 同帳戶 DPAPI 工作區備份，還原需預覽確認並另開新工作區，不覆寫既有資料，不支援原版壓縮檔 |
 | [menuWebDavCheck](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L206) | WebDav 可用檢查 | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
 | [menuRemoteBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L226) | 備份到遠端 (WebDAV) | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
 | [menuRemoteRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L246) | 從遠端恢復 (WebDAV) | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
@@ -350,7 +350,7 @@
 |---|---|---|---|
 | [btnSave](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L34) | 確定 | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L40) | 取消 | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L90) | Core 類型 | 部分 | [actions](src/desktop/actions.rs) · 全域切換核心 |
+| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L90) | Core 類型 | 部分 | [editor/choices](src/desktop/editor/choices.rs) · 可設為跟隨預設、Xray 或 sing-box，節點啟動與測試使用保存的偏好。部分協定限制核心 |
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L105) | SelectedSource.Remarks | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtAddress](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L120) | SelectedSource.Address | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtPort](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L135) | SelectedSource.Port | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
@@ -358,21 +358,21 @@
 | [btnGUID](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L181) | 生成 | 已接上 | [editor](src/desktop/editor.rs) · 以 UUID v4 產生 ID |
 | [txtAlterId](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L196) | AlterId | 部分 | [editor](src/desktop/editor.rs) · VMess 連結與雙核心 Alter ID |
 | [cmbSecurity](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L212) | VmessSecurity | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · VMess 依原版順序選擇五種加密方法，Alt+M 開啟 |
-| [togmuxEnabled](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L227) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
+| [togmuxEnabled](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L227) | MuxEnabled | 已接上 | [editor](src/desktop/editor.rs) · VMess、VLESS、Trojan 支援兩核心多工，與 Vision 互斥 |
 | [txtId3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L257) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbSecurity3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L272) | SsMethod | 部分 | [editor/choices](src/desktop/editor/choices.rs) · Shadowsocks 僅列出已支援的三種加密方法 |
 | [togUotEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L287) | Uot | 已接上 | [editor](src/desktop/editor.rs) · Shadowsocks 雙核心 UDP over TCP |
-| [togmuxEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L301) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Shadowsocks 多工，限 Xray |
+| [togmuxEnabled3](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L301) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Shadowsocks 支援兩核心多工，搭配 UDP over TCP 時限 Xray |
 | [txtSecurity4](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L330) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtId4](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L345) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtHttpHeadersJson](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L362) | 自訂 HTTP 出站請求頭，請輸入值為字串或字串陣列的 JSON 物件。 | 部分 | [editor](src/desktop/editor.rs) · JSON 字串與字串陣列，Xray 合併為逗號分隔字串 |
 | [txtId5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L402) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [btnGUID5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L409) | 生成 | 已接上 | [editor](src/desktop/editor.rs) · 以 UUID v4 產生 ID |
-| [cmbFlow5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L424) | Flow | 部分 | [editor](src/desktop/editor.rs) · 限定可通過設定驗證的選項 |
+| [cmbFlow5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L424) | Flow | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · VLESS TCP 的 TLS 和 Reality 提供空白、Vision 與 Vision UDP443，sing-box 依原版下發 Vision |
 | [txtSecurity5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L439) | VlessEncryption | 部分 | [editor](src/desktop/editor.rs) · Xray VLESS 原生 encryption |
-| [togmuxEnabled5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L455) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
+| [togmuxEnabled5](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L455) | MuxEnabled | 已接上 | [editor](src/desktop/editor.rs) · VMess、VLESS、Trojan 支援兩核心多工，與 Vision 互斥 |
 | [txtId6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L485) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [togmuxEnabled6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L500) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
+| [togmuxEnabled6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L500) | MuxEnabled | 已接上 | [editor](src/desktop/editor.rs) · VMess、VLESS、Trojan 支援兩核心多工，與 Vision 互斥 |
 | [txtId7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L533) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtPath7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L553) | SalamanderPass | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 混淆密碼、Gecko 封包範圍與跳埠清單下發雙核心，兩端填零使用 Salamander |
 | [txtMinGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L564) | GeckoMinPacketSize | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 混淆密碼、Gecko 封包範圍與跳埠清單下發雙核心，兩端填零使用 Salamander |
@@ -555,14 +555,14 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnReset](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L26) | 重設 | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
-| [btnSave](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L32) | 確定 | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L38) | 取消 | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
-| [txtGlobalHotkey0](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L85) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
-| [txtGlobalHotkey1](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L102) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
-| [txtGlobalHotkey2](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L119) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
-| [txtGlobalHotkey3](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L135) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
-| [txtGlobalHotkey4](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L151) | TextBox | 部分 | [tools](src/desktop/tools.rs) · 五項直接錄製及持久化，匯入工作區不自動註冊 |
+| [btnReset](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L26) | 重設 | 已接上 | [tools](src/desktop/tools.rs) · 五項錄製及持久化，支援相同組合依順序觸發，匯入後先顯示草稿 |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L32) | 確定 | 已接上 | [tools](src/desktop/tools.rs) · 五項錄製及持久化，支援相同組合依順序觸發，匯入後先顯示草稿 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L38) | 取消 | 已接上 | [tools](src/desktop/tools.rs) · 五項錄製及持久化，支援相同組合依順序觸發，匯入後先顯示草稿 |
+| [txtGlobalHotkey0](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L85) | TextBox | 已接上 | [tools](src/desktop/tools.rs) · 五項錄製及持久化，支援相同組合依順序觸發，匯入後先顯示草稿 |
+| [txtGlobalHotkey1](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L102) | TextBox | 已接上 | [tools](src/desktop/tools.rs) · 五項錄製及持久化，支援相同組合依順序觸發，匯入後先顯示草稿 |
+| [txtGlobalHotkey2](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L119) | TextBox | 已接上 | [tools](src/desktop/tools.rs) · 五項錄製及持久化，支援相同組合依順序觸發，匯入後先顯示草稿 |
+| [txtGlobalHotkey3](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L135) | TextBox | 已接上 | [tools](src/desktop/tools.rs) · 五項錄製及持久化，支援相同組合依順序觸發，匯入後先顯示草稿 |
+| [txtGlobalHotkey4](../v2rayN/v2rayN.Windows/Views/GlobalHotkeySettingWindow.xaml#L151) | TextBox | 已接上 | [tools](src/desktop/tools.rs) · 五項錄製及持久化，支援相同組合依順序觸發，匯入後先顯示草稿 |
 
 ### [MainWindow.xaml](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml)
 
@@ -656,15 +656,15 @@
 | [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 已接上 | [options](src/desktop/options.rs) · 雙核心 TUN 可各自選用原版八個 IPv4 和 IPv6 網段 |
 | [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 已接上 | [options](src/desktop/options.rs) · 雙核心 TUN 可各自選用原版八個 IPv4 和 IPv6 網段 |
 | [cmbDnsMode](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1362) | TunDnsMode | 已接上 | [options](src/desktop/options.rs) · TUN DNS 模式支援預設、disabled、native 及 hijack |
-| [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
-| [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 部分 | [options](src/desktop/options.rs) · 新增自訂完整設定可指定預設核心，既有設定沿用原核心 |
-| [cmbCoreType3](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1429) | CoreType3 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
-| [cmbCoreType4](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1444) | CoreType4 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
-| [cmbCoreType5](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1459) | CoreType5 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
-| [cmbCoreType6](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1474) | CoreType6 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
-| [cmbCoreType7](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1489) | CoreType7 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
-| [cmbCoreType9](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1504) | CoreType9 | 部分 | [options](src/desktop/options.rs) · WireGuard 支援 Xray 與 sing-box，指定遠端 DNS 仍需 Xray |
-| [cmbCoreType14](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1519) | CoreType14 | 部分 | [options](src/desktop/options.rs) · MASQUE 可選自動使用 Xray 或跟隨目前核心。不支援時拒絕啟動 |
+| [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 已接上 | [options](src/desktop/options.rs) · 依原版下拉選取 Xray、sing_box，支援數字及文字偏好匯入，節點啟動與測試套用 |
+| [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 部分 | [options](src/desktop/options.rs) · Custom Pre 可選 Xray 或 sing-box，新增自訂完整設定沿用選擇，既有設定沿用原核心 |
+| [cmbCoreType3](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1429) | CoreType3 | 已接上 | [options](src/desktop/options.rs) · 依原版下拉選取 Xray、sing_box，支援數字及文字偏好匯入，節點啟動與測試套用 |
+| [cmbCoreType4](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1444) | CoreType4 | 已接上 | [options](src/desktop/options.rs) · 依原版下拉選取 Xray、sing_box，支援數字及文字偏好匯入，節點啟動與測試套用 |
+| [cmbCoreType5](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1459) | CoreType5 | 已接上 | [options](src/desktop/options.rs) · 依原版下拉選取 Xray、sing_box，支援數字及文字偏好匯入，節點啟動與測試套用 |
+| [cmbCoreType6](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1474) | CoreType6 | 已接上 | [options](src/desktop/options.rs) · 依原版下拉選取 Xray、sing_box，支援數字及文字偏好匯入，節點啟動與測試套用 |
+| [cmbCoreType7](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1489) | CoreType7 | 已接上 | [options](src/desktop/options.rs) · 依原版下拉選取 Xray、sing_box，支援數字及文字偏好匯入，節點啟動與測試套用 |
+| [cmbCoreType9](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1504) | CoreType9 | 部分 | [options](src/desktop/options.rs) · 下拉及偏好匯入支援 Xray 與 sing-box，指定遠端 DNS 仍需 Xray |
+| [cmbCoreType14](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1519) | CoreType14 | 部分 | [options](src/desktop/options.rs) · 可選 Xray、sing-box 或跟隨目前核心。內附 sing-box 不支援 masque-client，啟動時提示並保留偏好 |
 
 ### [ProfilesSelectWindow.xaml](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml)
 

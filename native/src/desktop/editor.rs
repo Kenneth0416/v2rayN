@@ -533,6 +533,7 @@ impl Editor {
         }
         if n.kind == 4
             || (n.kind == 10
+                && n.extra["engine"].as_str().is_none_or(str::is_empty)
                 && n.extra["httpHeaders"]
                     .as_str()
                     .unwrap_or_default()
@@ -562,6 +563,7 @@ impl Editor {
                 "headerType",
                 "seed",
                 "mtu",
+                "engine",
                 "mux",
                 "uot",
                 "quic",
@@ -615,6 +617,9 @@ impl Editor {
                 extra["obfs"] = json!("salamander");
             }
             n.extra = extra;
+        }
+        if n.extra["engine"] == "sing-box" && crate::protocols::xray_only(&n) {
+            return Err("此設定需要 Xray，請調整節點核心");
         }
         for e in [Engine::Sing, Engine::Xray] {
             if (crate::protocols::xray_only(&n) && matches!(e, Engine::Sing))
@@ -773,7 +778,9 @@ pub fn key(panel: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
                         .unwrap_or(text)
                 } else if ed.focus == Cert {
                     text.lines().collect::<Vec<_>>().join("\\n")
-                } else if ed.focus == MasqueHeaders && text.contains(['\n', '\r']) {
+                } else if matches!(ed.focus, MasqueHeaders | HttpHeaders)
+                    && text.contains(['\n', '\r'])
+                {
                     match crate::protocols::header_json(&text) {
                         Ok(value) => value,
                         Err(e) => {
@@ -911,6 +918,9 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
         )))
     }
     let mut options = div().flex().items_center().gap_2().flex_wrap();
+    if !Choice::Core.values(ed).is_empty() {
+        options = options.child(choices::trigger(ed, Choice::Core, "核心", cx));
+    }
     if matches!(n.kind, 1 | 5 | 6) {
         options = options.child(choices::trigger(ed, Choice::Network, "傳輸", cx));
         if n.network == "xdrive" {
@@ -958,19 +968,7 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
             }
         }
         if n.kind == 5 && n.network == "tcp" && n.security != "none" {
-            let vision = n.extra["flow"] == "xtls-rprx-vision";
-            options = options.child(chip("Vision", vision).on_click(cx.listener(
-                move |s, _, _, cx| {
-                    if let Some(ed) = s.editor.as_mut() {
-                        ed.node.extra["flow"] = if vision {
-                            Value::Null
-                        } else {
-                            json!("xtls-rprx-vision")
-                        };
-                        cx.notify()
-                    }
-                },
-            )))
+            options = options.child(choices::trigger(ed, Choice::Flow, "Flow", cx));
         }
     }
     if matches!(n.kind, 1 | 5) {
@@ -1016,8 +1014,16 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
     }
     if matches!(n.kind, 1 | 3 | 5 | 6) {
         options = options.child(
-            chip("Mux · Xray", n.extra["mux"] == "1").on_click(cx.listener(|s, _, _, cx| {
+            chip("Mux · 多工", n.extra["mux"] == "1").on_click(cx.listener(|s, _, _, cx| {
                 if let Some(ed) = s.editor.as_mut() {
+                    if ed.node.extra["flow"]
+                        .as_str()
+                        .is_some_and(|v| !v.is_empty())
+                    {
+                        ed.warning = Some("Vision 不支援多工，請先清空 Flow");
+                        cx.notify();
+                        return;
+                    }
                     ed.node.extra["mux"] = if ed.node.extra["mux"] == "1" {
                         Value::Null
                     } else {
@@ -1103,11 +1109,18 @@ pub fn render(panel: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'sta
                     .child("此協定限定 sing-box，已啟用 TLS。"),
             );
         }
-        if matches!(n.kind, 1 | 3 | 5 | 6 | 12) {
+        if matches!(n.kind, 1 | 3 | 5 | 6 | 7 | 9 | 10 | 12) {
             body = body.child(options);
             if matches!(
                 ed.choice,
-                Some((Choice::Network | Choice::Security | Choice::Cipher, _))
+                Some((
+                    Choice::Network
+                        | Choice::Security
+                        | Choice::Cipher
+                        | Choice::Flow
+                        | Choice::Core,
+                    _
+                ))
             ) {
                 body = body.child(choices::menu(ed, cx));
             }

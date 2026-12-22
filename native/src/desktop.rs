@@ -270,7 +270,7 @@ impl Panel {
         self.sources();
         if !tun() {
             let p = &self.rows[i];
-            self.engine = if matches!(p.kind, 2 | 13 | 101 | 102) && p.extra["engine"].is_string() {
+            self.engine = if matches!(p.extra["engine"].as_str(), Some("Xray" | "sing-box")) {
                 if p.extra["engine"] == Engine::Sing.name() {
                     Engine::Sing
                 } else {
@@ -290,7 +290,9 @@ impl Panel {
             };
         }
         if self.rows[i].kind == 14 && matches!(self.engine, Engine::Sing) {
-            self.status = "目前的 MASQUE 設定需要 Xray，請切換核心".into();
+            self.status =
+                "內附 sing-box 不支援 masque-client，請到「設定 → 核心類型 → MASQUE」選擇 Xray"
+                    .into();
             return;
         }
         match self.start_node(i) {
@@ -374,19 +376,21 @@ pub fn run() {
                                     #[cfg(windows)]
                                     tray::poll(s, _window, cx);
                                     #[cfg(windows)]
-                                    if let Some(key) = s
-                                        .keys
-                                        .as_ref()
-                                        .and_then(|h| h.events.try_recv().ok())
-                                        .filter(|_| !s.hot_editing())
+                                    if let Some(mask) =
+                                        s.keys.as_ref().and_then(|h| h.events.try_recv().ok())
                                     {
-                                        match key {
-                                            1 => tray::toggle_visibility(s, _window, cx),
-                                            2..=5 => {
-                                                s.service_action(hotkeys::ACTIONS[key - 1].1, cx)
+                                        if s.hot_editing() {
+                                            if _window.is_window_active() {
+                                                s.record_registered(mask);
                                             }
-
-                                            _ => {}
+                                        } else {
+                                            for idx in hotkeys::actions(mask) {
+                                                if idx == 0 {
+                                                    tray::toggle_visibility(s, _window, cx)
+                                                } else {
+                                                    s.service_action(hotkeys::ACTIONS[idx].1, cx)
+                                                }
+                                            }
                                         }
                                         cx.notify()
                                     }

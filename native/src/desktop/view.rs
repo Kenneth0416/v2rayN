@@ -585,7 +585,7 @@ impl Panel {
                         "feeds" => "訂閱管理",
                         "templates" => "完整配置範本",
                         "updates" => "檢查更新",
-                        "dav" => "WebDAV 備份與還原",
+                        "dav" => "備份與還原",
                         "theme" => "外觀  ·  Appearance",
                         "network" => "網路設定",
                         "options" => "參數設定",

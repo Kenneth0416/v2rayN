@@ -147,7 +147,7 @@ foreach($s in Get-Content "$up/ServiceLib/Enums/EGlobalHotkey.cs"){
     $ln++
     if($s -match '^\s*(\w+)\s*=\s*\d+'){
         $binding=$null
-        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。僅支援 Ctrl 或 Alt 搭配英數或功能鍵，不含 F12 與重複組合')}
+        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · WPF 五種熱鍵匯入為草稿，確認儲存後重開會註冊。支援導覽及功能鍵，同組合依動作順序派送，未支援無修飾字母或保留的 F12')}
         AddRow '全域熱鍵' 'ServiceLib/Enums/EGlobalHotkey.cs' $ln $Matches[1] 'EGlobalHotkey' $binding
     }
 }

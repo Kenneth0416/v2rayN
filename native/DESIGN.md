@@ -38,7 +38,7 @@
 | [RoutingSettingWindow](../v2rayN/v2rayN.Windows/Views/RoutingSettingWindow.xaml) 路由清單、匯入、設預設與策略 | [路由規則集](src/desktop/rules/library.rs) 載入草稿和本次套用為不同動作，原活動路由另有標記 | 切換預設、重啟、比對底列與實際使用規則 |
 | [RoutingRuleSettingWindow](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml) 規則清單、匯入、排序及網域策略 | [路由頁](src/desktop/rules.rs) 與規則集共用工作區 | 分別用檔案、貼上及模擬網址匯入，確認追加、取代及取消順序 |
 | [RoutingRuleDetailsWindow](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml) 出站、節點、協定、入站、網路及埠 | [規則編輯](src/desktop/rules.rs) 內嵌欄位及切換按鈕 | 多選協定與入站，指定節點後返回，檢查空值和停用狀態 |
-| [BackupAndRestoreView](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml) 本機與 WebDAV 同頁、連線欄位、結果訊息 | [說明 → 備份與還原](src/desktop/dav.rs) 採 HTTPS 與加密工作區，本機快照另見[工作區](src/desktop/workspace.rs) | 使用模擬服務核對覆寫或附加提示、密碼清除與還原範圍 |
+| [BackupAndRestoreView](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml) 本機與 WebDAV 同頁、連線欄位、結果訊息 | [設定 → 備份與還原](src/desktop/dav.rs) 提供本機 .v2backup 與 HTTPS WebDAV，本機還原經確認後另開工作區，本機快照另見[工作區](src/desktop/workspace.rs) | 使用模擬服務核對覆寫或附加提示、密碼清除與還原範圍 |
 | [CheckUpdateView](../v2rayN/v2rayN.Windows/Views/CheckUpdateView.xaml) 代理開關、僅檢查、檢查更新、清單與自動刷新 | [說明 → 檢查更新與核心網站](src/desktop/updates.rs) 顯示最近十個版本，頁面內查詢和連結不同於完整安裝流程 | 模擬無更新、可更新、斷線，核對版本選擇、進度及離頁行為 |
 
 ## 共同驗收條件

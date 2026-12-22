@@ -374,7 +374,7 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
     let reality = p.security == "reality";
     let flow = get("flow");
     if !flow.is_empty()
-        && !(flow == "xtls-rprx-vision"
+        && !(matches!(flow, "xtls-rprx-vision" | "xtls-rprx-vision-udp443")
             && p.kind == 5
             && tls
             && matches!(p.network.as_str(), "" | "tcp" | "raw"))
@@ -428,7 +428,7 @@ pub fn outbound(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         _ => return Err("不支援此協定"),
     };
     if !flow.is_empty() {
-        user["flow"] = json!(flow)
+        user["flow"] = json!(if xray { flow } else { "xtls-rprx-vision" })
     }
     let mut out = if xray {
         let settings = if matches!(p.kind, 1 | 5) {

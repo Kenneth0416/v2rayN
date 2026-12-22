@@ -75,15 +75,16 @@ fn tab(id: &str) -> usize {
 const TUN_DNS: [&str; 4] = ["預設", "disabled", "native", "hijack"];
 const CERT: [&str; 3] = ["system", "chrome", "mozilla"];
 const CORES: [&str; 3] = ["跟隨目前核心", "Xray", "sing-box"];
-const KINDS: [(usize, &str, &str); 9] = [
+const KINDS: [(usize, &str, &str); 10] = [
     (1, "core1", "VMess"),
-    (2, "core2", "新增自訂設定"),
+    (2, "core2", "Custom Pre · 新增自訂設定"),
     (3, "core3", "Shadowsocks"),
     (4, "core4", "SOCKS"),
     (5, "core5", "VLESS"),
     (6, "core6", "Trojan"),
     (7, "core7", "Hysteria2"),
     (9, "core9", "WireGuard（無遠端 DNS）"),
+    (14, "core14", "MASQUE（內附 sing-box 不支援）"),
     (10, "core10", "HTTP"),
 ];
 const RATES: [u32; 10] = [0, 5, 10, 20, 50, 100, 200, 300, 500, 1000];
@@ -184,6 +185,7 @@ pub(super) struct Settings {
     dns_mode: usize,
     cores: [usize; 11],
     masque_follow: bool,
+    masque_sing: bool,
     keep_older: bool,
     up: usize,
     down: usize,
@@ -252,6 +254,7 @@ impl Default for Settings {
             dns_mode: 0,
             cores: [0; 11],
             masque_follow: false,
+            masque_sing: false,
             keep_older: true,
             up: 0,
             down: 0,
@@ -307,16 +310,34 @@ impl Settings {
         settings.cache = false;
         apply_saved(&settings, cfg, engine)
     }
-    pub fn preferred(&self, kind: i64, current: Engine) -> Engine {
+    // Older releases persisted an 11-slot array plus a MASQUE follow flag.
+    // Keep that representation readable without shifting any saved indices.
+    fn core_index(&self, kind: usize) -> usize {
         match kind {
-            8 | 11 => Engine::Sing,
-            14 if self.masque_follow => current,
-            14 => Engine::Xray,
-            1..=7 | 9 | 10 => match self.cores[kind as usize] {
-                1 => Engine::Xray,
-                2 => Engine::Sing,
-                _ => current,
-            },
+            14 if self.masque_follow => 0,
+            14 if self.masque_sing => 2,
+            14 => 1,
+            _ => self.cores.get(kind).copied().unwrap_or(0),
+        }
+    }
+    fn set_core_index(&mut self, kind: usize, index: usize) {
+        if kind == 14 {
+            self.masque_follow = index == 0;
+            self.masque_sing = index == 2;
+        } else if let Some(item) = self.cores.get_mut(kind) {
+            *item = index;
+        }
+    }
+    pub fn preferred(&self, kind: i64, current: Engine) -> Engine {
+        if matches!(kind, 8 | 11) {
+            return Engine::Sing;
+        }
+        if !matches!(kind, 1..=7 | 9 | 10 | 14) {
+            return current;
+        }
+        match self.core_index(kind as usize) {
+            1 => Engine::Xray,
+            2 => Engine::Sing,
             _ => current,
         }
     }
@@ -922,7 +943,6 @@ fn change(p: &mut Panel, id: &'static str) {
     }
     let d = &mut o.draft;
     match id {
-        "core14" => d.masque_follow = !d.masque_follow,
         "keep_older" => d.keep_older = !d.keep_older,
         "exclude" => d.exclude_private = !d.exclude_private,
         "modes" => d.modes = !d.modes,
@@ -1395,18 +1415,9 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             .into(),
         ),
     ];
-    fields.push((
-        "core14",
-        "MASQUE（目前限 Xray）",
-        if d.masque_follow {
-            "沿用目前核心，不相容時停止".into()
-        } else {
-            "自動切換為 Xray".into()
-        },
-    ));
     #[cfg(windows)]
     fields.push(("hwa", "硬體加速（重啟後生效）", on(!d.software_rendering)));
-    fields.extend(KINDS.map(|(i, key, label)| (key, label, CORES[d.cores[i]].to_string())));
+    fields.extend(KINDS.map(|(i, key, label)| (key, label, CORES[d.core_index(i)].to_string())));
     div()
         .flex()
         .flex_col()
@@ -2081,6 +2092,52 @@ mod tests {
                 .chain(PING.iter())
                 .all(|v| valid_test_url(v))
         );
+    }
+    #[test]
+    #[ignore = "requires Xray and sing-box binaries"]
+    fn configured_preferences_validate_with_requested_binary() {
+        let mut profiles = crate::protocols::samples();
+        profiles.push(Profile::demo(4));
+        profiles.push(crate::protocols::sing_samples().remove(0));
+        for profile in profiles {
+            for (i, previous) in [(1, Engine::Sing), (2, Engine::Xray)] {
+                let mut s = Settings::default();
+                s.set_core_index(profile.kind as usize, i);
+                let engine = s.preferred(profile.kind, previous);
+                assert_ne!(engine.name(), previous.name());
+                s.check_import(&profile, engine).unwrap();
+            }
+        }
+    }
+    #[test]
+    fn all_wpf_core_selectors_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("options.json");
+        for (kind, key, _) in KINDS {
+            let mut o = isolated_options();
+            for (command, expected) in [("home", 1), ("down", 2), ("end", 0)] {
+                o.dropdown = select::Menu::new(&o.draft, key);
+                select::key(&mut o, command);
+                select::key(&mut o, "enter");
+                assert_eq!(o.draft.core_index(kind), expected);
+                persist(&file, &o.draft).unwrap();
+                let got = load(&file).unwrap();
+                for current in [Engine::Xray, Engine::Sing] {
+                    let e = got.preferred(kind as i64, current);
+                    assert_eq!(
+                        e.name(),
+                        match expected {
+                            1 => Engine::Xray,
+                            2 => Engine::Sing,
+                            _ => current,
+                        }
+                        .name()
+                    );
+                }
+            }
+        }
+        let legacy: Settings = serde_json::from_str(r#"{"masque_follow":true}"#).unwrap();
+        assert!(matches!(legacy.preferred(14, Engine::Sing), Engine::Sing));
     }
     #[test]
     fn core_preferences() {

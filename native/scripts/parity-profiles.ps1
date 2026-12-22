@@ -1,5 +1,5 @@
 Mark AddServerWindow 'btnGUID btnGUID5' editor 'new_v4' '以 UUID v4 產生 ID' $true
-Mark AddServerWindow 'togmuxEnabled togmuxEnabled5 togmuxEnabled6' editor 'Mux · Xray' 'Xray 多工固定 8 條，Vision 不支援'
+Mark AddServerWindow 'togmuxEnabled togmuxEnabled5 togmuxEnabled6' editor 'Mux · 多工' 'VMess、VLESS、Trojan 支援兩核心多工，與 Vision 互斥' $true
 Mark AddServerWindow 'cmbHeaderTypeRaw txtRequestHostRaw txtPathRaw' editor 'TCP 標頭' 'TCP HTTP 標頭、Host、路徑，限 Xray'
 Mark AddServerWindow 'cmbHeaderTypeXhttp txtRequestHostXhttp txtPathXhttp' editor 'XHTTP 模式' 'Xray 的 XHTTP 模式、Host 與路徑'
 Mark AddServerWindow 'cmbHeaderTypeKcp txtKcpMtu txtKcpSeed' editor 'KCP 標頭' 'Xray KCP 的 MTU、Seed 與封包標頭'
@@ -14,7 +14,7 @@ Mark AddServerWindow 'txtSpiderX txtMldsa65Verify' editor 'SpiderX' 'Reality 路
 Mark MainWindow 'menuAddMasqueServer' editor 'MASQUE' '設定檔直接開啟新增表單並驗證類型。由編輯器建立 MASQUE，限 Xray' $true
 Mark AddServerWindow 'txtId14 txtSecurity14 txtPath14 txtHeaders14 txtWarpPrivateKey txtWarpPublicKey txtWarpAddress' editor 'MASQUE 路徑' 'Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR'
 Mark AddServerWindow 'togUotEnabled3' editor 'UDP over TCP' 'Shadowsocks 雙核心 UDP over TCP' $true
-Mark AddServerWindow 'togmuxEnabled3' editor 'Mux · Xray' 'Shadowsocks 多工，限 Xray'
+Mark AddServerWindow 'togmuxEnabled3' editor 'Mux · 多工' 'Shadowsocks 支援兩核心多工，搭配 UDP over TCP 時限 Xray'
 Mark MainWindow 'menuAddNaiveServer' editor 'NaïveProxy' '設定檔直接開啟新增表單並驗證類型。由節點編輯器新增，使用附帶 Cronet 的 sing-box' $true
 Mark AddServerWindow 'txtId12 txtSecurity12 togNaiveQuic12 cmbCongestionControl12 txtInsecureConcurrency12 togUotEnabled12' editor 'Naive 並行連線數' 'sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP'
 Mark AddServerWindow 'txtSecurity5' editor 'VLESS Encryption' 'Xray VLESS 原生 encryption'
@@ -51,3 +51,5 @@ Mark AddServerWindow 'cmbHeaderTypeGrpc cmbHeaderTypeXhttp' editor/choices 'Self
 Mark AddServerWindow 'cmbFingerprint cmbFingerprint2 cmbAlpn' editor/choices 'Self::Input(Fp)' 'TLS 與 Reality 指紋、ALPN 可開啟原版選單或自行輸入，F4 或 Alt+下開啟' $true
 Mark AddServerWindow 'cmbServiceXdrive' editor/choices 'Self::Input(DriveService)' '依原版順序選擇三種 Xdrive 服務' $true
 Mark AddServerWindow 'cmbCongestionControl8 cmbCongestionControl12' editor/choices 'Self::Input(Congestion)' 'TUIC 與 Naive QUIC 依協定選擇擁塞控制' $true
+Mark AddServerWindow 'cmbCoreType' editor/choices 'Self::Core' '可設為跟隨預設、Xray 或 sing-box，節點啟動與測試使用保存的偏好。部分協定限制核心'
+Mark AddServerWindow 'cmbFlow5' editor/choices 'Self::Flow' 'VLESS TCP 的 TLS 和 Reality 提供空白、Vision 與 Vision UDP443，sing-box 依原版下發 Vision' $true

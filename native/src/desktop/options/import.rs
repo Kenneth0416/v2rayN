@@ -266,34 +266,48 @@ impl Settings {
         // Concurrency in v2rayN only applies to nodes with MuxEnabled.
         // Do not turn on multiplexing globally from these defaults.
         s.udp443 = choice(field(section("Mux4RayItem"), "XudpProxyUDP443"), &XUDP);
+        // AppManager.GetCoreType uses the first entry per protocol and Xray
+        // when no explicit preference exists in guiNConfig.json.
+        for (kind, _, _) in KINDS {
+            s.set_core_index(kind, 1);
+        }
+        let mut seen = std::collections::HashSet::new();
         for row in section("CoreTypeItem").as_array().into_iter().flatten() {
-            let kind = field(row, "ConfigType");
-            let core = field(row, "CoreType");
-            let names = [
-                "",
-                "VMess",
-                "Custom",
-                "Shadowsocks",
-                "SOCKS",
-                "VLESS",
-                "Trojan",
-                "Hysteria2",
-                "TUIC",
-                "WireGuard",
-                "HTTP",
-            ];
-            let idx = kind
+            let label = |name: &str| {
+                field(row, name)
+                    .as_str()
+                    .unwrap_or("")
+                    .trim()
+                    .to_ascii_lowercase()
+            };
+            let kind = field(row, "ConfigType")
                 .as_u64()
                 .and_then(|n| usize::try_from(n).ok())
-                .unwrap_or_else(|| choice(kind, &names));
-            if KINDS.iter().any(|&(i, _, _)| i == idx) {
-                s.cores[idx] = if core == 2 || core == "Xray" {
-                    1
-                } else if core == 24 || core == "sing_box" {
-                    2
-                } else {
-                    0
-                };
+                .or_else(|| {
+                    let name = label("ConfigType");
+                    name.parse().ok().or_else(|| match name.as_str() {
+                        "custom" => Some(2),
+                        "wireguard" => Some(9),
+                        "masque" => Some(14),
+                        _ => KINDS
+                            .iter()
+                            .find(|(_, _, v)| v.eq_ignore_ascii_case(&name))
+                            .map(|v| v.0),
+                    })
+                });
+            let Some(kind) = kind.filter(|n| KINDS.iter().any(|(i, _, _)| n == i)) else {
+                continue;
+            };
+            let core = field(row, "CoreType");
+            let index = match label("CoreType").as_str() {
+                "2" | "xray" => 1,
+                "24" | "sing_box" | "sing-box" | "singbox" => 2,
+                _ if core == 2 => 1,
+                _ if core == 24 => 2,
+                _ => continue,
+            };
+            if seen.insert(kind) {
+                s.set_core_index(kind, index);
             }
         }
         if !s.valid() {
@@ -324,6 +338,23 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn core_type_variants_and_first_match() {
+        let items = json!({"CoreTypeItem":[
+            {"ConfigType":"VMess","CoreType":"24"},
+            {"configtype":"CUSTOM","coretype":"sing-box"},
+            {"ConfigType":3,"CoreType":24},{"ConfigType":"4","CoreType":"sing_box"},
+            {"ConfigType":"VLESS","CoreType":"SINGBOX"},{"ConfigType":"trojan","CoreType":24},
+            {"ConfigType":"Hysteria2","CoreType":"sing_box"},
+            {"ConfigType":"Wireguard","CoreType":24},
+            {"ConfigType":"MASQUE","CoreType":24},{"ConfigType":14,"CoreType":2}
+        ]});
+        let s = Settings::from_v2rayn(items.to_string().as_bytes()).unwrap();
+        for kind in [1, 2, 3, 4, 5, 6, 7, 9, 14] {
+            assert!(matches!(s.preferred(kind, Engine::Xray), Engine::Sing));
+        }
+        assert!(matches!(s.preferred(10, Engine::Sing), Engine::Xray));
+    }
     #[test]
     fn imports_speed_targets_and_excludes_private_query() {
         let s=Settings::from_v2rayn(br#"{"SpeedTestItem":{"MixedConcurrencyCount":28,"SpeedPingTestUrl":"https://example.invalid/ok","SpeedTestUrl":"https://example.invalid/file?token=test"}}"#).unwrap();

@@ -12,7 +12,7 @@ pub fn xray_only(p: &Profile) -> bool {
         || p.extra["headerType"] == "http"
         || p.extra["mode"] == "multi"
         || p.extra["authority"].as_str().is_some_and(|s| !s.is_empty())
-        || p.extra["mux"] == "1"
+        || (p.extra["mux"] == "1" && p.extra["uot"] == "1")
 }
 pub fn apply(out: &mut Value, p: &Profile, xray: bool) -> Result<(), &'static str> {
     if !xray && xray_only(p) {
@@ -31,7 +31,11 @@ pub fn apply(out: &mut Value, p: &Profile, xray: bool) -> Result<(), &'static st
         if !get("flow").is_empty() {
             return Err("Vision 不支援多工");
         }
-        out["mux"] = json!({"enabled":true,"concurrency":8})
+        if xray {
+            out["mux"] = json!({"enabled":true,"concurrency":8})
+        } else {
+            out["multiplex"] = json!({"enabled":true,"protocol":"smux"})
+        }
     }
     let net = p.network.as_str();
     if !matches!(net, "tcp" | "raw" | "") && xray {

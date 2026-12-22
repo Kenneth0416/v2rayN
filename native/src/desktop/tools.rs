@@ -451,11 +451,8 @@ impl Panel {
     }
     #[cfg(windows)]
     pub(super) fn restore_hotkeys(&mut self) {
-        match hotkeys::restore() {
-            Ok((saved, keys)) => {
-                self.tools.saved = saved;
-                self.keys = keys;
-            }
+        match hotkeys::restore(&mut self.tools.saved) {
+            Ok(keys) => self.keys = keys,
             Err(e) => self.status = e.into(),
         }
     }
@@ -468,6 +465,20 @@ impl Panel {
             && self.custom.is_none()
     }
     #[cfg(windows)]
+    pub(super) fn hot_draft(&self) -> Option<&[String; 5]> {
+        self.tools.hot.as_ref()
+    }
+    #[cfg(windows)]
+    pub(super) fn record_registered(&mut self, mask: usize) {
+        if let Some(source) = hotkeys::actions(mask).next()
+            && let Some(dst) = self.tools.recording.take()
+            && let Some(draft) = self.tools.hot.as_mut()
+        {
+            draft[dst] = self.tools.saved[source].clone();
+            self.status = "按儲存套用熱鍵".into();
+        }
+    }
+    #[cfg(windows)]
     pub(super) fn record_hotkey(
         &mut self,
         ev: &gpui::KeyDownEvent,
@@ -476,7 +487,7 @@ impl Panel {
         if !self.hot_editing() {
             return false;
         }
-        if ev.keystroke.key == "escape" {
+        if ev.keystroke.key == "escape" && ev.keystroke.modifiers == gpui::Modifiers::default() {
             if self.tools.recording.take().is_none() {
                 self.tools.hot = None;
             }
@@ -917,7 +928,7 @@ impl Panel {
         } else {
             if let Some(h) = &self.tools.hot {
                 return body
-                    .child("點選動作後按下熱鍵，例如 Ctrl+Alt+V。Delete 清空，Esc 取消錄製。")
+                    .child("點選後按組合鍵或功能鍵。Delete 清空，Esc 取消。同一熱鍵會由上而下執行多個動作。")
                     .children(
                         [
                             ("hot0", "顯示視窗"),

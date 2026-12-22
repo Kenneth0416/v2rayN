@@ -88,9 +88,9 @@ fn one(p: &Profile, id: &str) -> Result<String> {
             obj[name] = json!(value)
         }
     }
-    if super::xray_only(p) {
+    if super::xray_only(p) || p.extra["engine"] == "Xray" {
         obj["CoreType"] = json!(2)
-    } else if super::sing_only(p.kind) {
+    } else if super::sing_only(p.kind) || p.extra["engine"] == "sing-box" {
         obj["CoreType"] = json!(24)
     }
     let read = |key: &str| p.extra[key].as_str().filter(|s| !s.is_empty());
@@ -392,6 +392,14 @@ fn entry(obj: &Value, kind: i64) -> Option<Profile> {
             return None;
         }
         p.extra["mux"] = json!("1")
+    }
+    if matches!(kind, 1 | 3 | 5 | 6 | 7 | 9 | 10) && !super::xray_only(&p) {
+        if obj["CoreType"] == 2 {
+            p.extra["engine"] = json!("Xray")
+        }
+        if obj["CoreType"] == 24 {
+            p.extra["engine"] = json!("sing-box")
+        }
     }
     super::supported(&p).then_some(p)
 }

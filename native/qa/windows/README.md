@@ -25,4 +25,4 @@ cargo run --locked -- --ui-smoke --clicks
 Remove-Item Env:V2RAYN_QA_PREVIEW
 ```
 
-測試透過 GPUI 派送滑鼠與鍵盤事件並核對程式狀態。本次兩種渲染模式各通過 22 個畫面、85 個滑鼠步驟（含拖動和雙擊）及 27 個鍵盤步驟。原有 Windows 視窗回報 `failed to activate captured window`。新啟動的測試視窗可啟用，但兩次點擊 sing-box 分頁都被 USBCrossShare 覆蓋層攔截。尚需驗證作業系統焦點、實體滑鼠、全域熱鍵、系統代理和 TUN。以上截圖沒有驗證連線結果。
+測試透過 GPUI 派送滑鼠與鍵盤事件並核對程式狀態。本次兩種渲染模式各通過 22 個畫面、94 個滑鼠步驟（含拖動和雙擊）及 30 個鍵盤步驟。原有 Windows 視窗回報 `failed to activate captured window`。新啟動的測試視窗可啟用，但兩次點擊 sing-box 分頁都被 USBCrossShare 覆蓋層攔截。尚需驗證作業系統焦點、實體滑鼠、全域熱鍵、系統代理和 TUN。以上截圖沒有驗證連線結果。

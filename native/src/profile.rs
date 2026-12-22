@@ -124,9 +124,17 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
     } else {
         "0"
     };
+    let core = if db
+        .prepare("SELECT CoreType FROM ProfileItem LIMIT 0")
+        .is_ok()
+    {
+        "lower(trim(cast(CoreType as text)))"
+    } else {
+        "NULL"
+    };
     let sub = if has_group { "Subid" } else { "''" };
     let sql=format!("SELECT Remarks, ConfigType, Address, Port, Username, Password, Network, StreamSecurity, Sni,
- coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none'), ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify},Finalmask,Cert,CertSha,EchConfigList,VerifyPeerCertByName,{insecure},{mux},{manual}
+ coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none'), ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify},Finalmask,Cert,CertSha,EchConfigList,VerifyPeerCertByName,{insecure},{mux},{manual},{core}
  FROM ProfileItem ORDER BY rowid");
     let mut query = db.prepare(&sql)?;
     query
@@ -218,6 +226,18 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
                     p.advanced = true
                 }
             }
+            if matches!(p.kind, 1 | 3 | 5 | 6 | 7 | 9 | 10)
+                && p.extra.is_object()
+                && !crate::protocols::xray_only(&p)
+            {
+                match s(28)?.as_str() {
+                    "2" | "xray" => p.extra["engine"] = serde_json::json!("Xray"),
+                    "24" | "sing-box" | "sing_box" => {
+                        p.extra["engine"] = serde_json::json!("sing-box")
+                    }
+                    _ => {}
+                }
+            }
             if r.get::<_, bool>(25)?
                 && (p.security == "tls" || matches!(p.kind, 7 | 8 | 11 | 12 | 14))
                 && p.extra.is_object()
@@ -243,6 +263,8 @@ fn readonly() {
     assert_eq!(rows[2].extra["method"], "aes-256-gcm");
     assert_eq!(rows[0].protocol(), "未知 (999)");
     assert_eq!(before, std::fs::read(&p).unwrap());
+    Connection::open(&p).unwrap().execute_batch("ALTER TABLE ProfileItem ADD COLUMN CoreType;UPDATE ProfileItem SET CoreType=24 WHERE ConfigType=3").unwrap();
+    assert_eq!(load(&p).unwrap()[2].extra["engine"], "sing-box");
 }
 
 #[test]

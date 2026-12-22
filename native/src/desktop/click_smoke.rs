@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 112] = [
+const STEPS: [&str; 124] = [
     "row-zero",
     "layout",
     "nodes",
@@ -116,6 +116,18 @@ const STEPS: [&str; 112] = [
     "ctrl-tab",
     "ctrl-tab",
     "escape",
+    "hot",
+    "hot0",
+    "ctrl-j",
+    "hot2",
+    "ctrl-j",
+    "hotreset",
+    "hot3",
+    "f8",
+    "hotcancel",
+    "nodes",
+    "menu-options",
+    "dav",
 ];
 
 thread_local! {
@@ -185,7 +197,15 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
         let id = STEPS[step];
         let keyboard = matches!(
             id,
-            "ctrl-a" | "ctrl-d" | "escape" | "ctrl-j" | "ctrl-tab" | "ctrl-f" | "q" | "enter"
+            "ctrl-a"
+                | "ctrl-d"
+                | "escape"
+                | "ctrl-j"
+                | "f8"
+                | "ctrl-tab"
+                | "ctrl-f"
+                | "q"
+                | "enter"
         );
         if keyboard {
             let keystroke = gpui::Keystroke::parse(id).unwrap();
@@ -269,7 +289,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     11 => "groups",
                     36 => "qr",
                     16 | 40 => "menu-feeds",
-                    21 | 88 | 91 | 95 | 107 => "menu-options",
+                    21 | 88 | 91 | 95 | 107 | 122 => "menu-options",
                     96 => "clear-usage",
                     33 => "menu-help",
                     _ => "",
@@ -294,7 +314,8 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     28..=33 | 89 => "rules",
                     34 => "help",
                     108..=110 => "templates",
-                    111 => "network",
+                    111..=120 => "network",
+                    123 => "dav",
                     _ => "nodes",
                 },
                 "page after {id} step {step}"
@@ -306,7 +327,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             );
             assert_eq!(
                 s.hot_editing(),
-                matches!(step, 24..=26 | 92),
+                matches!(step, 24..=26 | 92 | 112..=119),
                 "hotkey editor after {id}"
             );
             if step == 45 {
@@ -339,6 +360,17 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 matches!(step, 99 | 102),
                 "custom editor after {id}"
             );
+            if step == 116 {
+                let hot = s.hot_draft().unwrap();
+                assert_eq!(hot[0], "Ctrl+J");
+                assert_eq!(hot[0], hot[2]);
+            }
+            if step == 117 {
+                assert!(s.hot_draft().unwrap().iter().all(String::is_empty));
+            }
+            if step == 119 {
+                assert_eq!(s.hot_draft().unwrap()[3], "F8");
+            }
             if step >= 108 {
                 assert_eq!(s.templates.core, usize::from(step == 109));
             }
