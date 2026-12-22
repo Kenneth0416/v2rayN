@@ -16,7 +16,7 @@
 
 ### 替代前的限制
 
-[Windows 原版對照表](https://github.com/Kenneth0416/v2rayN/blob/rust-native/native/PARITY.md) 列出 574 個入口，含重複項。158 個已接上，415 個只支援部分行為，1 個待做。GPUI 0.2.2 未提供切換軟體繪製的公開介面。不能把已接入的入口數視為驗收通過率。
+[Windows 原版對照表](https://github.com/Kenneth0416/v2rayN/blob/rust-native/native/PARITY.md) 列出 574 個入口，含重複項。159 個已接上，415 個只支援部分行為。Windows 版可在設定切換硬體加速，關閉後重啟改用 WARP 軟體繪製。若無法開啟，可用 --demo 以預設繪圖模式啟動。不能把已接入的入口數視為驗收通過率。
 
 實際系統代理、TUN、開機啟動、UWP、UAC 和外部 WebDAV 尚未完成端到端驗收。未驗證使用者的真實節點及訂閱。區域預置的 DNS 只支援部分原版設定，預設區域使用 UDP，俄羅斯預置只取第一個上游。尚未驗證支援所有語言、核心與資料庫版本。
 

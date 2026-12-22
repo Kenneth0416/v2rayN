@@ -57,10 +57,10 @@ const V6: [&str; 9] = [
 ];
 fn tab(id: &str) -> usize {
     match id {
-        "autorun" | "hide-startup" | "layout" | "font" | "autofit" | "drag" | "activation"
-        | "keep_older" | "xstats" | "stats" | "modes" | "history" | "clear-history" | "speed"
-        | "cert" | "geo-source" | "srs-source" | "rules-source" | "rules-via"
-        | "rules-interval" | "rules-update" => 1,
+        "hwa" | "autorun" | "hide-startup" | "layout" | "font" | "autofit" | "drag"
+        | "activation" | "keep_older" | "xstats" | "stats" | "modes" | "history"
+        | "clear-history" | "speed" | "cert" | "geo-source" | "srs-source" | "rules-source"
+        | "rules-via" | "rules-interval" | "rules-update" => 1,
         "workers" | "timeout" | "ping" | "udp-target" | "ip-api" | "download" => 2,
         "protocol" | "bypass" | "exceptions" => 3,
         "stack" | "mtu" | "auto_route" | "strict" | "ipv6" | "ipv4-address" | "ipv6-address"
@@ -142,6 +142,7 @@ pub(super) struct Settings {
     xstats: bool,
     stats: bool,
     speed: bool,
+    software_rendering: bool,
     logs: bool,
     level: usize,
     cert: usize,
@@ -204,6 +205,7 @@ impl Default for Settings {
             xstats: false,
             stats: false,
             speed: true,
+            software_rendering: false,
             logs: false,
             level: 0,
             cert: 0,
@@ -350,6 +352,16 @@ fn active() -> &'static RwLock<Settings> {
 }
 pub(super) fn current() -> Settings {
     active().read().unwrap().clone()
+}
+#[cfg(windows)]
+pub(super) fn software_rendering() -> bool {
+    match std::env::args().nth(1).as_deref() {
+        Some("--ui-smoke") => std::env::var_os("V2RAYN_TEST_WARP").is_some(),
+        Some("--demo") => false,
+        _ => path()
+            .and_then(|p| load(&p))
+            .is_some_and(|s| s.software_rendering),
+    }
 }
 fn path() -> Option<PathBuf> {
     let root = std::env::var_os("LOCALAPPDATA")
@@ -780,6 +792,7 @@ fn change(p: &mut Panel, id: &'static str) {
         "xstats" => d.xstats = !d.xstats,
         "stats" => d.stats = !d.stats,
         "speed" => d.speed = !d.speed,
+        "hwa" => d.software_rendering = !d.software_rendering,
         "logs" => d.logs = !d.logs,
         "level" => d.level = (d.level + 1) % LOG_LEVEL.len(),
         "cert" => d.cert = (d.cert + 1) % CERT.len(),
@@ -1219,6 +1232,8 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             "自動切換為 Xray".into()
         },
     ));
+    #[cfg(windows)]
+    fields.push(("hwa", "硬體加速（重啟後生效）", on(!d.software_rendering)));
     fields.extend(KINDS.map(|(i, key, label)| (key, label, CORES[d.cores[i]].to_string())));
     div()
         .flex()

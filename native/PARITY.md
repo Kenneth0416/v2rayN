@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 39 | 104 | 0 | 143 |
-| 設定與操作 | 87 | 294 | 1 | 382 |
+| 設定與操作 | 88 | 294 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -624,7 +624,7 @@
 | [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 部分 | [options](src/desktop/options.rs) · Windows 啟動時隱藏至系統匣，需系統匣可用 |
 | [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 部分 | [options](src/desktop/options.rs) · 停止核心及測試時可拖放排序單一節點 |
 | [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
-| [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 待做 | — |
+| [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 已接上 | [options](src/desktop/options.rs) · 硬體加速或 Windows WARP，重啟後生效 |
 | [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 部分 | [options](src/desktop/options.rs) · sing-box 支援 system、chrome、mozilla 憑證來源 |
 | [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 部分 | [options](src/desktop/options.rs) · 提供 Windows 字型清單，非全部系統字型 |
 | [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每個來源的 HTTPS 轉換服務 |

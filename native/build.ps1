@@ -42,6 +42,7 @@ $stage=".stage-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory $stage | Out-Null
 Copy-Item "$($meta.target_directory)/$mode/v2rayn-rs.exe" $stage
 Copy-Item README.md,../LICENSE,compatibility.json,network.example.json $stage
+Copy-Item vendor/gpui/LICENSE-APACHE $stage/LICENSE-GPUI-APACHE
 New-Item -ItemType Directory "$stage/scripts" | Out-Null
 Copy-Item scripts/README.md,scripts/network-proxy.ps1,scripts/subscription.ps1 "$stage/scripts/"
 foreach($item in (Get-Content compatibility.json -Raw | ConvertFrom-Json)){

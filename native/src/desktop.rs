@@ -298,6 +298,14 @@ impl Panel {
     }
 }
 pub fn run() {
+    #[cfg(windows)]
+    {
+        let warp = options::software_rendering();
+        gpui::USE_WARP.store(warp, std::sync::atomic::Ordering::Relaxed);
+        if warp {
+            println!("Windows WARP requested")
+        }
+    }
     Application::new().run(|cx: &mut App| {
         cx.on_window_closed(|cx| {
             if cx.windows().is_empty() {
