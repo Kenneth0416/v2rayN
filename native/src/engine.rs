@@ -138,6 +138,9 @@ impl Engine {
         Ok(json!({"inbounds":[inbound],"outbounds":[out]}))
     }
     pub(crate) fn spawn(self, cfg: &Value, check: bool) -> Result<Session> {
+        if !check && has_tun(cfg) && !tun_authorized() {
+            return Err("TUN 需要透過 --network 設定及 --allow-tun 明確授權");
+        }
         let mut cmd = Command::new(self.binary()?);
         #[cfg(feature = "desktop")]
         let prepared = if cfg.get("__region_assets").is_some() {
@@ -234,6 +237,9 @@ impl Engine {
         self.spawn_profile(p, &cfg)
     }
     pub fn spawn_profile(self, p: &Profile, cfg: &Value) -> Result<Session> {
+        if tun_authorized() && !has_tun(cfg) {
+            return Err("要求使用 TUN，但設定沒有 TUN 入站，已中止啟動");
+        }
         let mut companion = None;
         if p.kind == 2 && custom::port(p)? != 0 {
             let port = custom::port(p)?;
@@ -262,6 +268,31 @@ impl Engine {
         session.companion = companion;
         Ok(session)
     }
+}
+fn tun_authorized() -> bool {
+    crate::OPTIONS.get().is_some_and(|o| o["tun"] == true)
+}
+fn has_tun(cfg: &Value) -> bool {
+    cfg["inbounds"].as_array().is_some_and(|ins| {
+        ins.iter().any(|v| {
+            ["type", "protocol"].iter().any(|k| {
+                v[*k]
+                    .as_str()
+                    .is_some_and(|s| s.trim().eq_ignore_ascii_case("tun"))
+            })
+        })
+    })
+}
+#[test]
+fn reject_implicit_tun() {
+    for cfg in [
+        json!({"inbounds":[{"type":"tun"}]}),
+        json!({"inbounds":[{"protocol":"TUN"}]}),
+    ] {
+        assert!(has_tun(&cfg));
+        assert!(!tun_authorized());
+    }
+    assert!(!has_tun(&json!({"inbounds":[{"type":"socks"}]})))
 }
 pub struct Session {
     companion: Option<Box<Session>>,
