@@ -226,13 +226,13 @@ impl Panel {
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("v2vault"))
             {
                 match crate::vault::load(&path) {
-                    Ok(list) => self.append(list),
+                    Ok(list) => self.append_import(list),
                     Err(msg) => self.status = msg.into(),
                 }
                 return;
             }
             match profile::load(&path) {
-                Ok(list) => self.append(list),
+                Ok(list) => self.append_import(list),
                 Err(_) => self.status = "讀取失敗，請確認資料庫版本。原清單保留。".into(),
             }
         }
@@ -272,6 +272,8 @@ impl Panel {
                 }
             } else if p.kind == 101 {
                 Engine::Sing
+            } else if p.kind == 14 {
+                self.options.preferred(14, self.engine)
             } else if crate::protocols::xray_only(p) {
                 Engine::Xray
             } else {
@@ -280,6 +282,10 @@ impl Panel {
                     |pref| pref.core(self.options.preferred(p.kind, self.engine)),
                 )
             };
+        }
+        if self.rows[i].kind == 14 && matches!(self.engine, Engine::Sing) {
+            self.status = "目前的 MASQUE 設定需要 Xray，請切換核心".into();
+            return;
         }
         match self.start_node(i) {
             Ok(session) => {

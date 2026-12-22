@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 39 | 104 | 0 | 143 |
-| 設定與操作 | 87 | 293 | 2 | 382 |
+| 設定與操作 | 87 | 294 | 1 | 382 |
 
 ## 快捷鍵
 
@@ -664,7 +664,7 @@
 | [cmbCoreType6](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1474) | CoreType6 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType7](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1489) | CoreType7 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType9](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1504) | CoreType9 | 部分 | [options](src/desktop/options.rs) · WireGuard 支援 Xray 與 sing-box，指定遠端 DNS 仍需 Xray |
-| [cmbCoreType14](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1519) | CoreType14 | 待做 | — |
+| [cmbCoreType14](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1519) | CoreType14 | 部分 | [options](src/desktop/options.rs) · MASQUE 可選自動使用 Xray 或跟隨目前核心。不支援時拒絕啟動 |
 
 ### [ProfilesSelectWindow.xaml](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml)
 

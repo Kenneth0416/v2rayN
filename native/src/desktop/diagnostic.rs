@@ -84,7 +84,7 @@ fn measure(
         } else {
             Engine::Xray
         }
-    } else if crate::protocols::xray_only(p) {
+    } else if p.kind != 14 && crate::protocols::xray_only(p) {
         Engine::Xray
     } else {
         prefs.preferred(p.kind, e)

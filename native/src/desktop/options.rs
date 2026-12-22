@@ -147,6 +147,7 @@ pub(super) struct Settings {
     cert: usize,
     dns_mode: usize,
     cores: [usize; 11],
+    masque_follow: bool,
     keep_older: bool,
     up: usize,
     down: usize,
@@ -208,6 +209,7 @@ impl Default for Settings {
             cert: 0,
             dns_mode: 0,
             cores: [0; 11],
+            masque_follow: false,
             keep_older: true,
             up: 0,
             down: 0,
@@ -261,6 +263,7 @@ impl Settings {
     pub fn preferred(&self, kind: i64, current: Engine) -> Engine {
         match kind {
             8 | 11 => Engine::Sing,
+            14 if self.masque_follow => current,
             14 => Engine::Xray,
             1..=7 | 9 | 10 => match self.cores[kind as usize] {
                 1 => Engine::Xray,
@@ -749,6 +752,7 @@ fn change(p: &mut Panel, id: &'static str) {
         return;
     }
     match id {
+        "core14" => d.masque_follow = !d.masque_follow,
         "keep_older" => d.keep_older = !d.keep_older,
         "up" => d.up = (d.up + 1) % RATES.len(),
         "down" => d.down = (d.down + 1) % RATES.len(),
@@ -1206,6 +1210,15 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
             .into(),
         ),
     ];
+    fields.push((
+        "core14",
+        "MASQUE（目前限 Xray）",
+        if d.masque_follow {
+            "沿用目前核心，不相容時停止".into()
+        } else {
+            "自動切換為 Xray".into()
+        },
+    ));
     fields.extend(KINDS.map(|(i, key, label)| (key, label, CORES[d.cores[i]].to_string())));
     div()
         .flex()
@@ -1733,6 +1746,9 @@ mod tests {
             replace: false,
         };
         assert!(o.keep_older());
+        assert!(matches!(o.preferred(14, Engine::Sing), Engine::Xray));
+        o.saved.masque_follow = true;
+        assert!(matches!(o.preferred(14, Engine::Sing), Engine::Sing));
         o.saved.cores[9] = 2;
         assert!(matches!(o.preferred(9, Engine::Xray), Engine::Sing));
         o.saved.cores[7] = 1;

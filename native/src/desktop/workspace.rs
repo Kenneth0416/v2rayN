@@ -85,7 +85,11 @@ impl Panel {
                             self.engine = engine
                         }
                     }
-                    self.append(rows);
+                    if previous {
+                        self.append_import(rows)
+                    } else {
+                        self.append(rows)
+                    }
                     self.status = "已開啟工作區快照，尚未啟動核心".into()
                 }
                 Err(e) => self.status = e.into(),

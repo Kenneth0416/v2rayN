@@ -75,7 +75,17 @@ fn save_sources(
     prefs: &HashMap<String, feeds::Prefs>,
 ) -> Result<(), &'static str> {
     let path = location().ok_or("需要 Windows")?;
-    let dir = path.parent().unwrap();
+    persist_sources(&path, urls, prefs)
+}
+fn persist_sources(
+    path: &std::path::Path,
+    urls: &[String],
+    prefs: &HashMap<String, feeds::Prefs>,
+) -> Result<(), &'static str> {
+    if urls.len() > 100000 || read_sources(path)?.len() > urls.len() {
+        return Err("來源清單已變動");
+    }
+    let dir = path.parent().ok_or("無效路徑")?;
     std::fs::create_dir_all(dir).map_err(|_| "目錄無法建立")?;
     let tmp = tempfile::tempdir_in(dir).map_err(|_| "無法寫入")?;
     let file = tmp.path().join("sources");
@@ -231,6 +241,10 @@ impl Panel {
         self.feed_work(url, proxied, feeds::Flow::default())
     }
     fn feed_work(&mut self, url: String, proxied: bool, flow: feeds::Flow) {
+        self.sources();
+        if !self.tools.loaded {
+            return;
+        }
         let prefs = self.tools.prefs.get(&url).cloned().unwrap_or_default();
         let engine = prefs.core(self.engine);
         if self.tools.feed.is_some() {
@@ -272,13 +286,27 @@ impl Panel {
             self.tools.feed = None;
             match res {
                 Ok((url, mut list)) => {
-                    if !self.tools.sources.contains(&url) {
-                        self.tools.sources.push(url.clone())
+                    let mut sources = self.tools.sources.clone();
+                    if !sources.contains(&url) {
+                        sources.push(url.clone())
                     }
+                    let n = sources.iter().position(|x| x == &url).unwrap() + 1;
+                    let old = self
+                        .rows
+                        .iter()
+                        .filter(|p| p.group == n)
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    let saved = backup_group(n, &old)
+                        .and_then(|_| save_sources(&sources, &self.tools.prefs));
+                    if let Err(e) = saved {
+                        self.status = format!("更新取消，原有節點保留 · {e}");
+                        cx.notify();
+                        return;
+                    }
+                    self.tools.sources = sources;
                     self.tools.draft = None;
-                    self.tools.index = self.tools.sources.iter().position(|x| x == &url).unwrap();
-                    let n = self.tools.index + 1;
-
+                    self.tools.index = n - 1;
                     for p in &mut list {
                         p.group = n;
                         if let Some(pref) = self.tools.prefs.get(&url) {
@@ -298,10 +326,12 @@ impl Panel {
                     self.selected = None;
                     self.group = n;
                     self.refresh();
-                    self.status = if save_sources(&self.tools.sources, &self.tools.prefs).is_ok() {
+                    self.status = if old.is_empty() {
                         format!("訂閱 {n} 已更新，共 {count} 筆 · 請儲存清單")
                     } else {
-                        "已載入，來源儲存失敗".into()
+                        format!(
+                            "訂閱 {n} 已更新，共 {count} 筆 · 舊節點已備份至 subscription-{n}.previous.v2vault"
+                        )
                     };
                 }
                 Err(e) => self.status = e.into(),
@@ -676,21 +706,33 @@ impl Panel {
             .child(row().child(btn("hot","設定全域熱鍵",false,cx)).child(btn("keys", "從剪貼簿啟用 ／ 停用", false, cx)))
         }
     }
+    pub(super) fn append_import(&mut self, mut list: Vec<Profile>) {
+        detach_groups(&mut list, &self.rows);
+        self.append(list);
+    }
     pub(super) fn sources(&mut self) {
-        if !self.tools.loaded {
-            self.tools.loaded = true;
-            if let Some(rows) = location().and_then(|p| crate::vault::load(&p).ok()) {
-                for p in &rows {
-                    if let Ok(prefs) = serde_json::from_value(p.extra.clone()) {
-                        self.tools.prefs.insert(p.password.clone(), prefs);
-                    }
+        if self.tools.loaded {
+            return;
+        }
+        if let Some(path) = location() {
+            let rows = match read_sources(&path) {
+                Ok(v) => v,
+                Err(e) => {
+                    self.status = format!("來源庫讀取失敗 · {e}");
+                    return;
                 }
-                self.tools.sources = rows
-                    .into_iter()
-                    .map(|p| p.password)
-                    .map(|u| if valid(&u) { u } else { String::new() })
-                    .collect()
+            };
+            self.tools.loaded = true;
+            for p in &rows {
+                if let Ok(prefs) = serde_json::from_value(p.extra.clone()) {
+                    self.tools.prefs.insert(p.password.clone(), prefs);
+                }
             }
+            self.tools.sources = rows
+                .into_iter()
+                .map(|p| p.password)
+                .map(|u| if valid(&u) { u } else { String::new() })
+                .collect()
         }
     }
 }
@@ -699,4 +741,83 @@ fn feed_url() {
     assert!(valid("https://example.invalid/sub"));
     assert!(!valid("http://example.invalid"));
     assert!(!valid("https://example.invalid/\n"))
+}
+
+fn backup_group(n: usize, old: &[Profile]) -> Result<(), &'static str> {
+    if old.is_empty() {
+        return Ok(());
+    }
+    let path = location()
+        .ok_or("需要 Windows")?
+        .with_file_name(format!("subscription-{n}.previous.v2vault"));
+    let dir = path.parent().ok_or("目錄無效")?;
+    std::fs::create_dir_all(dir).map_err(|_| "無法建立目錄")?;
+    let tmp = tempfile::tempdir_in(dir).map_err(|_| "無法建立暫存檔")?;
+    let file = tmp.path().join("backup");
+    crate::vault::save(&file, old)?;
+    std::fs::rename(file, path).map_err(|_| "無法備份原有節點")
+}
+fn read_sources(path: &std::path::Path) -> Result<Vec<Profile>, &'static str> {
+    if !path.try_exists().map_err(|_| "來源庫無法存取")? {
+        return Ok(vec![]);
+    }
+    let rows = crate::vault::load(path)?;
+    if rows.iter().any(|r| {
+        r.kind != 0
+            || (!r.password.is_empty() && !valid(&r.password))
+            || (!r.extra.is_null()
+                && serde_json::from_value::<feeds::Prefs>(r.extra.clone()).is_err())
+    }) {
+        return Err("來源庫異常，未覆寫");
+    }
+    Ok(rows)
+}
+fn detach_groups(rows: &mut [Profile], existing: &[Profile]) {
+    let mut used = existing
+        .iter()
+        .map(|r| r.group)
+        .collect::<std::collections::HashSet<_>>();
+    let mut mapping = HashMap::new();
+    let mut next = 100001usize;
+    for p in rows.iter().filter(|p| p.group != 0) {
+        mapping.entry(p.group).or_insert_with(|| {
+            while used.contains(&next) {
+                next += 1
+            }
+            used.insert(next);
+            next
+        });
+    }
+    for p in rows {
+        if let Some(group) = mapping.get(&p.group) {
+            p.group = *group
+        }
+        if matches!(p.kind, 101 | 102)
+            && let Some(source) = p.extra["source"].as_u64()
+        {
+            p.extra["source"] = serde_json::json!(mapping.get(&(source as usize)));
+        }
+    }
+}
+#[test]
+fn imported_groups_never_alias_live_sources() {
+    let mut existing = Profile::demo(4);
+    existing.group = 100001;
+    let mut node = Profile::demo(5);
+    node.group = 1;
+    let mut group = Profile::demo(101);
+    group.extra = serde_json::json!({"source":1});
+    let mut imported = [node, group];
+    detach_groups(&mut imported, &[existing]);
+    assert_eq!(imported[0].group, 100002);
+    assert_eq!(imported[1].extra["source"], 100002);
+    assert_eq!(imported[1].group, 0);
+}
+#[test]
+fn damaged_source_file_is_not_overwritten() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("sources.v2vault");
+    std::fs::write(&p, b"damaged").unwrap();
+    assert!(persist_sources(&p, &["https://example.invalid".into()], &HashMap::new()).is_err());
+    assert_eq!(std::fs::read(&p).unwrap(), b"damaged");
 }

@@ -36,3 +36,4 @@ Mark OptionSettingWindow 'cmbCoreType9' options 'core9' 'WireGuard 支援 Xray �
 Mark OptionSettingWindow 'txtautoUpdateInterval cmbGetFilesSourceUrl cmbSrsFilesSourceUrl cmbRoutingRulesSourceUrl' 'options/sources' 'fn update' '手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用'
 Mark OptionSettingWindow 'cmbIpv4Address cmbIpv6Address' options 'V4' 'sing-box TUN 可各自選用原版八個 IPv4 和 IPv6 網段'
 Mark OptionSettingWindow 'togEnableLegacyProtect' 'options/legacy' 'fn start_legacy' 'Xray 一般節點可透過本機驗證 SOCKS 與 sing-box TUN 橋接，尚未實際啟用虛擬網卡驗證'
+Mark OptionSettingWindow 'cmbCoreType14' options 'masque_follow' 'MASQUE 可選自動使用 Xray 或跟隨目前核心。不支援時拒絕啟動'

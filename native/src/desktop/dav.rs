@@ -281,7 +281,7 @@ fn run(p: &mut Panel, key: &str, cx: &mut Context<Panel>) -> Result<()> {
             if !super::tun() {
                 p.engine = engine
             }
-            p.append(rows);
+            p.append_import(rows);
             p.dav = Dav::default();
             p.status = "已附加工作區，未覆寫本地快照或啟動核心".into()
         }
