@@ -107,6 +107,21 @@ fn command(name: &str) -> Command {
     #[cfg(not(windows))]
     Command::new(name)
 }
+fn verified_mixed_input(p: &Profile, port: u16) -> bool {
+    p.extra["trusted"] == true
+        && p.extra["engine"] == "Xray"
+        && p.extra["prePort"] == 0
+        && p.extra["snapshot"]["inbounds"]
+            .as_array()
+            .is_some_and(|inputs| {
+                inputs.iter().any(|input| {
+                    input["listen"] == "127.0.0.1"
+                        && input["port"] == port
+                        && input["protocol"] == "mixed"
+                        && input["settings"]["auth"] == "noauth"
+                })
+            })
+}
 fn proxy(action: &str, port: u64) -> bool {
     apply_proxy(action, port, None, None)
 }
@@ -825,7 +840,10 @@ impl Panel {
                     }
                 }
                 if act != "clear"
-                    && self.active.is_some_and(|i| self.rows[i].kind == 2)
+                    && self.active.is_some_and(|i| {
+                        let p = &self.rows[i];
+                        p.kind == 2 && !verified_mixed_input(p, self.options.port())
+                    })
                     && self.policy()["http_port"].as_u64().is_none()
                 {
                     self.status = "完整自訂設定需先確認 HTTP 入口".into();

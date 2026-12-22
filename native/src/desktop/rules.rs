@@ -160,16 +160,44 @@ fn migrate_fallback(rows: &mut Vec<Value>, final_tag: &mut String) {
     }
 }
 
+// A domain array is an OR. Keep both halves at the same priority and
+// duplicate the other conditions, which must still hold for either match.
+fn split_geosite(v: &mut Value) -> Result<Option<Value>> {
+    let Some(domains) = v.get_mut("domain").and_then(Value::as_array_mut) else {
+        return Ok(None);
+    };
+    if domains.len() > 4096 {
+        return Err("規則過長");
+    }
+    let is_site = |d: &Value| d.as_str().is_some_and(|s| s.starts_with("geosite:"));
+    let Some(first) = domains.first().map(is_site) else {
+        return Ok(None);
+    };
+    if domains.iter().all(|d| is_site(d) == first) {
+        return Ok(None);
+    }
+    let (head, tail): (Vec<_>, Vec<_>) = domains.drain(..).partition(|d| is_site(d) == first);
+    let mut other = v.clone();
+    v["domain"] = Value::Array(head);
+    other["domain"] = Value::Array(tail);
+    if !other["id"].is_null() {
+        other["id"] = json!(uuid::Uuid::new_v4().simple().to_string());
+    }
+    Ok(Some(other))
+}
+
 fn import(raw: &str) -> Result<Vec<Value>> {
     if raw.len() > 4 * 1024 * 1024 {
         return Err("檔案超過 4 MiB");
     }
-    let mut data: Vec<Value> = serde_json::from_str(raw.trim_start_matches('\u{feff}'))
+    let data: Vec<Value> = serde_json::from_str(raw.trim_start_matches('\u{feff}'))
         .map_err(|_| "需要 v2rayN JSON 規則陣列")?;
     if data.is_empty() || data.len() > 4096 {
         return Err("規則筆數須為 1 到 4096");
     }
-    for v in &mut data {
+    let mut result = Vec::with_capacity(data.len());
+    for mut rule in data {
+        let v = &mut rule;
         // SQLite stores the .NET property names, while exported rules use camelCase.
         let fields = v.as_object_mut().ok_or("需要 JSON 規則物件")?;
         for key in [
@@ -216,9 +244,35 @@ fn import(raw: &str) -> Result<Vec<Value>> {
         if v["network"] == "udp,tcp" {
             v["network"] = json!("tcp,udp");
         }
+        let other = split_geosite(v)?;
         validate(v)?;
+        result.push(rule);
+        if let Some(other) = other {
+            validate(&other)?;
+            result.push(other);
+        }
+        if result.len() > 4096 {
+            return Err("拆分區域條件後規則超過 4096 筆");
+        }
     }
-    Ok(data)
+    Ok(result)
+}
+#[test]
+fn mixed_domain_import_is_atomic_and_bounded() {
+    let rule = json!({"domain":["geosite:cn","full:example.invalid"],"outboundTag":"direct","enabled":false,"id":"first","network":"udp","port":"443"});
+    let rows = import(&json!([rule]).to_string()).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["domain"], json!(["geosite:cn"]));
+    assert_eq!(rows[1]["domain"], json!(["full:example.invalid"]));
+    assert_ne!(rows[0]["id"], rows[1]["id"]);
+    for row in &rows {
+        assert_eq!(row["enabled"], false);
+        assert_eq!(row["network"], "udp");
+        assert_eq!(row["port"], "443");
+        assert_eq!(row["outboundTag"], "direct");
+    }
+    assert!(import(r#"[{"domain":["geosite:cn","full:"],"outboundTag":"proxy"}]"#).is_err());
+    assert!(import(&Value::Array(vec![rule; 2049]).to_string()).is_err());
 }
 #[test]
 fn original_rule_property_names() {

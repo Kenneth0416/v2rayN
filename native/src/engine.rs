@@ -1,3 +1,5 @@
+#[cfg(any(windows, test))]
+mod assets;
 #[path = "protocols/custom_config.rs"]
 mod custom;
 use crate::profile::Profile;
@@ -142,6 +144,11 @@ impl Engine {
             return Err("請使用狀態列 TUN 開關或 --network 搭配 --allow-tun 明確授權");
         }
         let mut cmd = Command::new(self.binary()?);
+        #[cfg(windows)]
+        if matches!(self, Self::Xray) {
+            let root = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+            assets::configure(&mut cmd, root.as_deref(), cfg["__region_assets"].as_str());
+        }
         #[cfg(feature = "desktop")]
         let prepared = if cfg.get("__region_assets").is_some() {
             Some(crate::network::region_assets::prepare(

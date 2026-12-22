@@ -12,11 +12,14 @@ ignore these settings. Use -Action Test to exercise mock data without registry a
 ./scripts/network-proxy.ps1 -Action Enable -Port 17809
 .EXAMPLE
 ./scripts/network-proxy.ps1 -Action Restore
+.EXAMPLE
+./scripts/network-proxy.ps1 -Action SyncLocal -Port 17808 -CorePid 1234
+# Opt in only after Enable. Mirror exact local user HTTP proxy variables for new processes.
 #>
 #requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [ValidateSet('Status','Enable','Clear','Restore','Test','Pac')][string]$Action='Status',
+    [ValidateSet('Status','Enable','Clear','Restore','Test','Pac','SyncLocal')][string]$Action='Status',
     [ValidateRange(1,65535)][int]$Port=17809,
     [ValidateRange(0,65535)][int]$PacPort=0,
     [string]$Token='',
@@ -100,7 +103,24 @@ function Set-State($Key,$From,$To){
         }
     }
 }
+function Get-LocalChanges($Saved,$Variables){
+    if($Saved.before.ProxyEnable -ne 1 -or $Saved.applied.ProxyEnable -ne 1){throw 'Expected two active proxies'}
+    foreach($server in $Saved.before.ProxyServer,$Saved.applied.ProxyServer){
+        if($server -cnotmatch '^127\.0\.0\.1:([1-9][0-9]{0,4})$' -or [int]$Matches[1] -gt 65535){throw 'Expected loopback proxy'}
+    }
+    $old="http://$($Saved.before.ProxyServer)"
+    $new="http://$($Saved.applied.ProxyServer)"
+    if($old -ceq $new){throw 'No port change'}
+    foreach($name in 'HTTP_PROXY','HTTPS_PROXY','ALL_PROXY'){
+        if($Variables[$name] -ceq $old){
+            [pscustomobject]@{Name=$name;Before=$old;Applied=$new}
+        }
+    }
+}
 if($Action -eq 'Test'){
+    $localTest=@{before=@{ProxyEnable=1;ProxyServer='127.0.0.1:10808'};applied=@{ProxyEnable=1;ProxyServer='127.0.0.1:17808'}}
+    $changes=@(Get-LocalChanges $localTest @{HTTP_PROXY='http://127.0.0.1:10808';ALL_PROXY='socks5://127.0.0.1:10808';HTTPS_PROXY='http://other.invalid'})
+    if($changes.Count -ne 1 -or $changes[0].Name -cne 'HTTP_PROXY' -or $changes[0].Applied -cne 'http://127.0.0.1:17808'){throw 'Local proxy matching failed'}
     $before=[ordered]@{ProxyEnable=$null;ProxyServer='old';ProxyOverride='local';AutoConfigURL=$null}
     $pac=New-PacState $before 23456 ('a'*32)
     if($pac.ProxyEnable -ne 0 -or $pac.ProxyServer -ne 'old' -or $pac.AutoConfigURL -ne ('http://127.0.0.1:23456/'+('a'*32)+'.pac')){throw 'Invalid PAC snapshot'}
@@ -146,6 +166,25 @@ $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($path,($Action -ne 'Stat
 if(!$key){throw 'Internet Settings key missing'}
 try{
     $current=Read-Settings $key
+    if($Action -eq 'SyncLocal'){
+        $saved=Get-Content -LiteralPath $backup -Raw | ConvertFrom-Json -AsHashtable
+        Assert-State $current $saved.applied
+        if(!$CorePid -or $current.ProxyServer -cne "127.0.0.1:$Port" -or $saved.Contains('localVariables')){throw 'Unexpected handoff state'}
+        $owner=Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $Port
+        if($owner.OwningProcess -ne $CorePid -or (Get-Process -Id $CorePid).ProcessName -notin 'xray','sing-box'){throw 'Core mismatch'}
+        $changes=@(Get-LocalChanges $saved ([Environment]::GetEnvironmentVariables('User')))
+        if(!$changes.Count){return}
+        $saved.localVariables=@($changes.Name)
+        $stage="$backup.$([guid]::NewGuid().ToString('N')).tmp"
+        [IO.File]::WriteAllText($stage,($saved | ConvertTo-Json -Depth 4))
+        [IO.File]::Move($stage,$backup,$true)
+        foreach($change in $changes){
+            if([Environment]::GetEnvironmentVariable($change.Name,'User') -ceq $change.Before){
+                [Environment]::SetEnvironmentVariable($change.Name,$change.Applied,'User')
+            }
+        }
+        return
+    }
     if($Action -eq 'Status'){
         [pscustomobject]@{ProxyEnabled=($current.ProxyEnable -eq 1);BackupExists=(Test-Path $backup);BackupPath=$backup}
         return
@@ -190,6 +229,15 @@ public static class NativeProxyNotify {
         $saved=Get-Content -LiteralPath $backup -Raw | ConvertFrom-Json -AsHashtable
         Assert-State $current $saved.applied
         Assert-State $saved.before $saved.before
+        if($saved.localVariables){
+            $vars=@{}
+            foreach($name in $saved.localVariables){$vars[$name]="http://$($saved.before.ProxyServer)"}
+            foreach($change in (Get-LocalChanges $saved $vars)){
+                if([Environment]::GetEnvironmentVariable($change.Name,'User') -ceq $change.Applied){
+                    [Environment]::SetEnvironmentVariable($change.Name,$change.Before,'User')
+                }
+            }
+        }
         Set-State $key $saved.applied $saved.before
         Remove-Item -LiteralPath $backup
     }

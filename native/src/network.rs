@@ -418,11 +418,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 }
                 let mut files = vec![];
                 for tag in tags {
-                    if tag.len() > 128
-                        || !tag
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-                    {
+                    if tag.len() > 128 || !valid_rule_set_name(tag, tag.starts_with("geosite-")) {
                         return Err("無效的規則集名稱");
                     }
                     let name = format!("{tag}.srs");
@@ -474,16 +470,17 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 retry.extend(
                     translated
                         .iter()
-                        .filter(|v| {
-                            v.get("ip_cidr").is_some()
-                                || v["rule_set"].as_array().is_some_and(|a| {
-                                    a.iter().any(|v| {
-                                        v.as_str().is_some_and(|t| t.starts_with("geoip-"))
-                                    })
+                        .filter(|r| {
+                            std::iter::once(*r)
+                                .chain(r["rules"].as_array().into_iter().flatten())
+                                .any(|v| {
+                                    v.get("ip_cidr").is_some()
+                                        || v["rule_set"].as_array().is_some_and(|a| {
+                                            a.iter().any(|v| {
+                                                v.as_str().is_some_and(|t| t.starts_with("geoip-"))
+                                            })
+                                        })
                                 })
-                                || v["rules"]
-                                    .as_array()
-                                    .is_some_and(|a| a.iter().any(|v| v.get("ip_cidr").is_some()))
                         })
                         .cloned(),
                 );
@@ -574,6 +571,15 @@ mod tests {
     }
 }
 
+fn valid_rule_set_name(name: &str, geosite: bool) -> bool {
+    !name.is_empty()
+        && name.bytes().all(|b| {
+            b.is_ascii_alphanumeric()
+                || matches!(b, b'-' | b'_')
+                || (geosite && matches!(b, b'!' | b'@'))
+        })
+}
+
 /// Convert one v2rayN RulesItem. Reject any matcher we cannot represent instead
 /// of accidentally broadening its scope to all destinations.
 pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
@@ -625,12 +631,16 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
     if item["ruleType"] == 2 && profile_name(item).is_some() {
         return Err("僅 DNS 規則不支援指定節點");
     }
-    if !x
-        && item["domain"].as_array().is_some_and(|a| {
+    let has_region = |key: &str, prefix: &str| {
+        item[key].as_array().is_some_and(|a| {
             a.iter()
-                .any(|v| v.as_str().is_some_and(|s| s.starts_with("geosite:")))
+                .any(|v| v.as_str().is_some_and(|s| s.starts_with(prefix)))
         })
+    };
+    if !x
+        && item["domain"].as_array().is_some_and(|a| !a.is_empty())
         && item["ip"].as_array().is_some_and(|a| !a.is_empty())
+        && (has_region("domain", "geosite:") || has_region("ip", "geoip:"))
     {
         let mut domain = item.clone();
         domain["ip"] = Value::Null;
@@ -650,6 +660,7 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
         }
         return Ok(Some(rule));
     }
+    const DOMAIN_FIELDS: [&str; 4] = ["domain", "domain_suffix", "domain_keyword", "domain_regex"];
     let mut r = json!({});
     for key in ["domain", "ip"] {
         if item[key].is_null() {
@@ -666,28 +677,18 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
         let prefix = format!("{kind}:");
         let mut regions = vec![];
         for name in arr.iter().filter_map(|v| v.as_str()?.strip_prefix(&prefix)) {
-            if name.is_empty()
-                || name.len() > 80
-                || !name
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
-            {
-                return Err("區域規則名稱僅限英數、連字號和底線");
+            if name.len() > 80 || !valid_rule_set_name(name, kind == "geosite") {
+                return Err("區域規則名稱僅限英數、連字號和底線，geosite 另可使用 ! 和 @");
             }
             regions.push(format!("{kind}-{}", name.to_ascii_lowercase()));
         }
         if !regions.is_empty() {
             if regions.len() != arr.len()
                 || (!x
-                    && [
-                        "rule_set",
-                        "ip_cidr",
-                        "domain",
-                        "domain_keyword",
-                        "domain_suffix",
-                    ]
-                    .iter()
-                    .any(|k| r.get(*k).is_some()))
+                    && ["rule_set", "ip_cidr"]
+                        .into_iter()
+                        .chain(DOMAIN_FIELDS)
+                        .any(|k| r.get(k).is_some()))
             {
                 return Err("請將區域條件獨立為一條規則");
             }
@@ -718,13 +719,38 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
                 } else {
                     val.into()
                 })
+            } else if let Some(raw) = val.strip_prefix("regexp:") {
+                // The upstream comma-separated editor escapes quantifiers.
+                let pattern = raw.replace("<COMMA>", ",");
+                if pattern.trim().is_empty()
+                    || pattern.len() > 4096
+                    || pattern.chars().any(char::is_control)
+                    || regex::RegexBuilder::new(&pattern)
+                        .size_limit(1024 * 1024)
+                        .build()
+                        .is_err()
+                {
+                    return Err("無效的網域正則式");
+                }
+                let (field, value) = if x {
+                    ("domain", format!("regexp:{pattern}"))
+                } else {
+                    ("domain_regex", pattern)
+                };
+                r.as_object_mut()
+                    .unwrap()
+                    .entry(field)
+                    .or_insert_with(|| json!([]))
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!(value));
             } else {
                 let (prefix, d) = val.split_once(':').unwrap_or(("keyword", val));
                 let t = match prefix {
                     "domain" => "domain_suffix",
                     "full" => "domain",
                     "keyword" => "domain_keyword",
-                    _ => return Err("支援 domain:、full: 與 keyword:"),
+                    _ => return Err("支援 domain:、full:、keyword: 與 regexp:"),
                 };
                 if d.is_empty() || d.contains(':') || d.chars().any(char::is_whitespace) {
                     return Err("無效網域條件");
@@ -784,15 +810,10 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
     let mut conditions = None;
     // A sing-box default rule ORs destination domains and IPs. Upstream
     // requires both when these occur together, so isolate the IP condition.
-    if !x
-        && r.get("ip_cidr").is_some()
-        && ["domain", "domain_suffix", "domain_keyword"]
-            .iter()
-            .any(|k| r.get(*k).is_some())
-    {
+    if !x && r.get("ip_cidr").is_some() && DOMAIN_FIELDS.iter().any(|k| r.get(*k).is_some()) {
         let ip = r.as_object_mut().unwrap().remove("ip_cidr").unwrap();
         let mut names = json!({});
-        for k in ["domain", "domain_suffix", "domain_keyword"] {
+        for k in DOMAIN_FIELDS {
             if let Some(v) = r.as_object_mut().unwrap().remove(k) {
                 names[k] = v
             }
@@ -1245,6 +1266,72 @@ fn resolve_order() {
     assert_eq!(x["routing"]["domainStrategy"], "IPOnDemand");
     options["resolve_strategy"] = json!("unknown");
     assert!(apply(&mut cfg(), false, &options).is_err());
+}
+
+#[test]
+fn regexp_matchers_preserve_routing_and_dns() {
+    let rule = json!({"domain":[r"regexp:^(?:a|b)[0-9]{1<COMMA>3}\.test$", "full:other.test"],"ip":["192.0.2.1"],"port":"443","outboundTag":"direct"});
+    let pattern = r"^(?:a|b)[0-9]{1,3}\.test$";
+    let ray = convert(&rule, true).unwrap().unwrap();
+    assert_eq!(
+        ray["domain"],
+        json!([format!("regexp:{pattern}"), "full:other.test"])
+    );
+    let sb = convert(&rule, false).unwrap().unwrap();
+    assert_eq!(sb["mode"], "and");
+    assert_eq!(sb["rules"][0]["domain_regex"], json!([pattern]));
+    assert_eq!(sb["rules"][0]["domain"], json!(["other.test"]));
+    assert_eq!(sb["rules"][1]["ip_cidr"][0], "192.0.2.1/32");
+    assert_eq!(sb["rules"][2]["port"][0], 443);
+    let opts = json!({"rules":[rule], "direct_dns":"9.9.9.9"});
+    let dns = build_dns(&opts, Some("1.1.1.1"), true).unwrap().unwrap();
+    assert_eq!(dns["servers"][0]["domains"], ray["domain"]);
+    let dns = build_dns(&opts, Some("1.1.1.1"), false).unwrap().unwrap();
+    assert_eq!(dns["rules"][0]["domain_regex"], json!([pattern]));
+    assert_eq!(dns["rules"][0]["server"], "dns-direct");
+    for domain in ["regexp:", "regexp:(", "regexp:a\nb"] {
+        for x in [true, false] {
+            assert!(convert(&json!({"domain":[domain],"outboundTag":"direct"}), x).is_err());
+        }
+    }
+}
+
+#[test]
+fn geosite_attributes_and_regex_geoip_retry() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in [
+        "geosite-test-!xx.srs",
+        "geosite-test@xx.srs",
+        "geoip-private.srs",
+    ] {
+        std::fs::write(dir.path().join(name), []).unwrap();
+    }
+    let opts = json!({"dns":"1.1.1.1", "domain_strategy":"IPIfNonMatch", "srs_dir":dir.path(), "rules":[
+        {"domain":["geosite:test-!xx","geosite:test@xx"],"outboundTag":"direct"},
+        {"domain":["regexp:^test$"],"ip":["geoip:private"],"outboundTag":"proxy"}
+    ]});
+    let mut cfg = json!({"inbounds":[],"outbounds":[{}]});
+    apply(&mut cfg, false, &opts).unwrap();
+    let rules = &cfg["route"]["rules"];
+    assert_eq!(
+        rules[0]["rule_set"],
+        json!(["geosite-test-!xx", "geosite-test@xx"])
+    );
+    assert_eq!(rules[1]["rules"][0]["domain_regex"][0], "^test$");
+    assert_eq!(rules[1]["rules"][1]["rule_set"][0], "geoip-private");
+    assert_eq!(rules[2]["action"], "resolve");
+    assert_eq!(rules[3], rules[1]);
+    assert_eq!(
+        convert(&opts["rules"][0], true).unwrap().unwrap()["domain"],
+        opts["rules"][0]["domain"]
+    );
+    assert!(
+        convert(
+            &json!({"domain":["geosite:a@../x"],"outboundTag":"direct"}),
+            false
+        )
+        .is_err()
+    );
 }
 
 #[test]

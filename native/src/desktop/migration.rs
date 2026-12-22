@@ -67,9 +67,11 @@ fn copy_srs(src: &Path, dir: &Path) -> Result<usize> {
         if name.len() > 128
             || !name.ends_with(".srs")
             || !name.starts_with("geoip-") && !name.starts_with("geosite-")
-            || !name
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+            || !name.bytes().all(|c| {
+                c.is_ascii_alphanumeric()
+                    || matches!(c, b'-' | b'_' | b'.')
+                    || (name.starts_with("geosite-") && matches!(c, b'!' | b'@'))
+            })
             || !entry.file_type().is_ok_and(|t| t.is_file())
         {
             continue;

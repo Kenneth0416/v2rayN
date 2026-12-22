@@ -8,6 +8,8 @@ mod diagnostic;
 mod editor;
 mod group;
 #[cfg(windows)]
+pub(crate) mod handoff;
+#[cfg(windows)]
 mod hotkeys;
 mod logs;
 #[cfg(windows)]
@@ -513,6 +515,12 @@ pub fn run() {
                     rules::resume_quick(&mut panel);
                     #[cfg(windows)]
                     panel.restore_hotkeys();
+                    #[cfg(windows)]
+                    if std::env::args().nth(1).as_deref() == Some("--start-selected")
+                        && panel.selected.is_some()
+                    {
+                        panel.toggle();
+                    }
                     panel
                 })
             },

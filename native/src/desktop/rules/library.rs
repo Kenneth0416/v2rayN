@@ -223,6 +223,51 @@ pub(super) fn original_policy(dir: &Path) -> Result<Option<Value>> {
         json!({"rules":item.rules,"srs_dir":item.srs_dir,"final":item.final_tag,"domain_strategy":item.domain_strategy,"resolve_strategy":item.resolve_strategy})))
 }
 #[test]
+fn mixed_active_route_keeps_strategy_order_and_fallback() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    db.execute_batch("CREATE TABLE RoutingItem(Remarks,RuleSet,FinalOutboundTag,Sort,DomainStrategy,DomainStrategy4Singbox,IsActive);").unwrap();
+    let rules = json!([
+        {"Process":["example.exe"],"OutboundTag":"direct"},
+        {"Domain":["full:example.invalid","geosite:category-!cn","domain:example.org","regexp:^test[0-9]+$","geosite:example@cn"],"OutboundTag":"proxy","Remarks":"mixed"},
+        {"Ip":["geoip:cn"],"OutboundTag":"direct"},
+        {"Port":"0-65535","OutboundTag":"block"}
+    ]);
+    db.execute(
+        "INSERT INTO RoutingItem VALUES ('A',?1,'proxy',1,'IPIfNonMatch','prefer_ipv4',1)",
+        [rules.to_string()],
+    )
+    .unwrap();
+    assert_eq!(import_original(&db, dir.path()), Ok(1));
+    let items = load(&dir.path().join("routes.json")).unwrap();
+    let item = &items[0];
+    assert!(item.original_active);
+    assert_eq!(item.final_tag, "block");
+    assert_eq!(item.domain_strategy, "IPIfNonMatch");
+    assert_eq!(item.resolve_strategy, "prefer_ipv4");
+    assert_eq!(item.rules.len(), 4);
+    assert_eq!(item.rules[0]["process"], rules[0]["Process"]);
+    assert_eq!(
+        item.rules[1]["domain"],
+        json!([
+            "full:example.invalid",
+            "domain:example.org",
+            "regexp:^test[0-9]+$"
+        ])
+    );
+    assert_eq!(
+        item.rules[2]["domain"],
+        json!(["geosite:category-!cn", "geosite:example@cn"])
+    );
+    assert_eq!(item.rules[3]["ip"], rules[2]["Ip"]);
+    #[cfg(windows)]
+    {
+        let policy = original_policy(dir.path()).unwrap().unwrap();
+        assert_eq!(policy["rules"], json!(item.rules));
+        assert_eq!(policy["final"], "block");
+    }
+}
+#[test]
 fn original_routes_are_complete_and_inactive() {
     let db = rusqlite::Connection::open_in_memory().unwrap();
     let dir = tempfile::tempdir().unwrap();

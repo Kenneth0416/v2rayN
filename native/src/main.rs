@@ -79,6 +79,12 @@ fn run() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         #[cfg(all(windows, feature = "desktop"))]
+        Some("--stage-xray-handoff") if args.len() == 2 => {
+            return desktop::handoff::stage(std::path::Path::new(&args[1]));
+        }
+        #[cfg(all(windows, feature = "desktop"))]
+        Some("--start-selected") if args.len() == 1 => {}
+        #[cfg(all(windows, feature = "desktop"))]
         Some("--import-config") if args.len() == 3 => {
             return desktop::migration::run(
                 std::path::Path::new(&args[1]),
