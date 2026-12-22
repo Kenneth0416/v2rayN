@@ -5,13 +5,69 @@ use std::{
     time::Instant,
 };
 
-const PRESETS: [&str; 4] = ["", "proxy", "direct", "block"];
+const PRESETS: [&str; 4] = ["proxy", "direct", "block", ""];
+
+#[derive(serde::Serialize, serde::Deserialize, Debug, PartialEq)]
+struct Preferences {
+    query: String,
+    paused: bool,
+}
+fn settings_path() -> Option<std::path::PathBuf> {
+    if matches!(
+        std::env::args().nth(1).as_deref(),
+        Some("--demo" | "--ui-smoke")
+    ) {
+        return None;
+    }
+    options::log_path(Engine::Xray).map(|path| path.with_file_name("messages.json"))
+}
+impl Preferences {
+    fn load(path: &std::path::Path) -> Option<Self> {
+        let mut data = vec![];
+        std::fs::File::open(path)
+            .ok()?
+            .take(4097)
+            .read_to_end(&mut data)
+            .ok()?;
+        if data.len() > 4096 {
+            return None;
+        }
+        let prefs: Self = serde_json::from_slice(&data).ok()?;
+        (prefs.query.chars().count() <= 256 && matcher(&prefs.query).is_ok()).then_some(prefs)
+    }
+    fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
+        if self.query.chars().count() > 256 || matcher(&self.query).is_err() {
+            return Err(std::io::Error::other("無效的日誌篩選條件"));
+        }
+        let dir = path
+            .parent()
+            .ok_or_else(|| std::io::Error::other("無效路徑"))?;
+        std::fs::create_dir_all(dir)?;
+        let temp = tempfile::NamedTempFile::new_in(dir)?;
+        serde_json::to_writer(temp.as_file(), self)?;
+        temp.as_file().sync_all()?;
+        temp.persist(path)?;
+        Ok(())
+    }
+}
+fn matcher(query: &str) -> Result<regex::Regex, regex::Error> {
+    regex::RegexBuilder::new(query)
+        .case_insensitive(true)
+        .size_limit(256 * 1024)
+        .build()
+}
+
 #[derive(Default)]
 pub(super) struct Logs {
     source: usize,
     paused: bool,
     detached: bool,
     editing: bool,
+    loaded: bool,
+    menu: bool,
+    focused: bool,
+    presets: bool,
+    committed: String,
     query: String,
     rows: Vec<String>,
     visible: Vec<usize>,
@@ -23,13 +79,39 @@ pub(super) struct Logs {
     scroll: gpui::ScrollHandle,
 }
 impl Logs {
+    fn load_once(&mut self) {
+        if !self.loaded {
+            self.loaded = true;
+            if let Some(prefs) = settings_path().and_then(|path| Preferences::load(&path)) {
+                self.query = prefs.query;
+                self.committed = self.query.clone();
+                self.paused = prefs.paused;
+                self.refresh();
+            }
+        }
+    }
+    fn save(&self) -> bool {
+        settings_path().is_none_or(|path| {
+            Preferences {
+                query: self.committed.clone(),
+                paused: self.paused,
+            }
+            .save(&path)
+            .is_ok()
+        })
+    }
+    fn commit(&mut self) -> bool {
+        if self.invalid {
+            return false;
+        }
+        self.committed = self.query.clone();
+        self.editing = false;
+        self.save()
+    }
     fn refresh(&mut self) {
         self.selected.clear();
         self.anchor = None;
-        let matcher = regex::RegexBuilder::new(&self.query)
-            .case_insensitive(true)
-            .size_limit(256 * 1024)
-            .build();
+        let matcher = matcher(&self.query);
         self.invalid = matcher.is_err();
         self.visible = self
             .rows
@@ -40,6 +122,22 @@ impl Logs {
         if !self.detached {
             self.scroll.scroll_to_bottom()
         }
+    }
+    fn context_row(&mut self, i: usize) {
+        if !self.selected.contains(&i) && i < self.visible.len() {
+            self.select(i, false, false);
+        }
+        self.focused = true;
+        self.menu = true;
+        self.presets = false;
+    }
+    fn blur(&mut self) {
+        self.menu = false;
+        self.presets = false;
+        self.focused = false;
+    }
+    fn focus_active(&self, page: &str, tab: u8, typing: bool) -> bool {
+        page == "logs" || (page == "nodes" && tab == 0 && self.focused && !typing)
     }
     fn select(&mut self, i: usize, ctrl: bool, shift: bool) {
         if !ctrl {
@@ -88,7 +186,7 @@ fn tail(path: &std::path::Path, offset: &mut u64) -> std::io::Result<Vec<String>
     }
     let mut lines = lines
         .rev()
-        .take(300)
+        .take(500)
         .map(|s| s.chars().filter(|c| !c.is_control()).take(2048).collect())
         .collect::<Vec<_>>();
     lines.reverse();
@@ -96,8 +194,16 @@ fn tail(path: &std::path::Path, offset: &mut u64) -> std::io::Result<Vec<String>
 }
 pub(super) fn poll(p: &mut Panel) -> bool {
     let l = &mut p.logs;
-    if l.paused || !(p.page == "logs" || p.page == "nodes" && p.tab == 0) {
+    if !(p.page == "logs" || p.page == "nodes" && p.tab == 0)
+        || p.editor.is_some()
+        || !p.popup.is_empty()
+    {
         return false;
+    }
+    let was_loaded = l.loaded;
+    l.load_once();
+    if l.paused {
+        return !was_loaded;
     }
     let next = if l.source == 0 {
         if l.rows == p.history {
@@ -116,18 +222,35 @@ pub(super) fn poll(p: &mut Panel) -> bool {
     if next == l.rows {
         return false;
     }
+    // New lines at the end must not discard a pending multi-line selection.
+    let same_prefix = next.starts_with(&l.rows);
+    let selection = std::mem::take(&mut l.selected);
+    let anchor = l.anchor;
     l.rows = next;
     l.refresh();
+    if same_prefix {
+        l.selected = selection;
+        l.anchor = anchor;
+    }
     true
 }
 fn action(p: &mut Panel, id: &str, cx: &mut Context<Panel>) {
     let l = &mut p.logs;
-    l.editing = false;
+    l.load_once();
+    l.focused = true;
+    p.typing = false;
+    l.menu = false;
+    let presets = l.presets;
+    l.presets = false;
+    if l.editing && id != "logs-filter" {
+        l.editing = false;
+        l.query = l.committed.clone();
+        l.refresh()
+    }
     match id {
         "logs-source" => {
             l.source = (l.source + 1) % 3;
             l.rows.clear();
-            l.paused = false;
             l.last = None;
             l.refresh();
             poll(p);
@@ -161,32 +284,68 @@ fn action(p: &mut Panel, id: &str, cx: &mut Context<Panel>) {
         }
         "logs-pause" => {
             l.paused = !l.paused;
+            if !l.save() {
+                p.status = "無法儲存日誌偏好".into()
+            }
             l.last = None;
             poll(p);
         }
-        "logs-filter" => l.editing = true,
-        "logs-preset" => {
-            let i = PRESETS
-                .iter()
-                .position(|s| *s == l.query)
-                .map(|n| (n + 1) % PRESETS.len())
-                .unwrap_or(0);
-            l.query = PRESETS[i].into();
-            l.refresh()
+        "logs-filter" => {
+            p.page = "logs";
+            p.typing = false;
+            l.editing = true;
+        }
+        "logs-preset" => l.presets = !presets,
+        "logs-proxy" | "logs-direct" | "logs-block" | "logs-reset" => {
+            let choice = match id {
+                "logs-proxy" => 0,
+                "logs-direct" => 1,
+                "logs-block" => 2,
+                _ => 3,
+            };
+            l.query = PRESETS[choice].into();
+            l.refresh();
+            if !l.commit() {
+                p.status = "無法儲存日誌偏好".into()
+            }
         }
         _ => {}
     }
     cx.notify();
 }
 pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel>) -> bool {
-    if p.editor.is_some() || !p.popup.is_empty() || p.page != "logs" {
+    if p.editor.is_none()
+        && p.popup.is_empty()
+        && (p.page == "logs" || p.page == "nodes" && p.tab == 0)
+        && (p.logs.menu || p.logs.presets)
+        && ev.keystroke.key == "escape"
+    {
+        p.logs.menu = false;
+        p.logs.presets = false;
+        cx.notify();
+        return true;
+    }
+    if p.editor.is_some() || !p.popup.is_empty() || !p.logs.focus_active(p.page, p.tab, p.typing) {
         return false;
     }
     let k = &ev.keystroke;
     let l = &mut p.logs;
     if l.editing {
         match k.key.as_str() {
-            "escape" | "enter" => l.editing = false,
+            "escape" => {
+                l.query = l.committed.clone();
+                l.editing = false;
+            }
+            "enter" => {
+                if !l.commit() {
+                    p.status = if l.invalid {
+                        "正規表示式無效，按 Esc 還原"
+                    } else {
+                        "無法儲存日誌偏好"
+                    }
+                    .into()
+                }
+            }
             "backspace" => {
                 l.query.pop();
             }
@@ -215,14 +374,21 @@ pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel
         cx.notify();
         return true;
     }
-    if !k.modifiers.control {
-        return false;
+    if k.key == "escape" && p.page == "nodes" {
+        p.logs.blur();
+        cx.notify();
+        return true;
+    }
+    // While the embedded log owns keyboard focus, never forward profile commands.
+    let embedded = p.page == "nodes";
+    if !k.modifiers.control || k.modifiers.alt || k.modifiers.shift {
+        return embedded && k.key != "f5";
     }
     match k.key.as_str() {
         "a" => action(p, "logs-all", cx),
         "c" => action(p, "logs-copy", cx),
         "f" => action(p, "logs-filter", cx),
-        _ => return false,
+        _ => return embedded,
     }
     true
 }
@@ -243,7 +409,7 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
             .text_color(rgb(if active { 0xffffff } else { 0x153c72 }))
             .hover(|e| e.opacity(0.8))
             .child(title)
-            .on_click(cx.listener(move |p, _, _, cx| action(p, id, cx)))
+            .on_click(cx.listener(move |p, _, _, cx| action(p, id.trim_end_matches("-menu"), cx)))
     };
     let bar = div()
         .flex()
@@ -273,22 +439,20 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .max_w(px(240.)),
             )
         })
-        .when(!compact, |v| {
-            v.child(
-                button(
-                    "logs-preset",
-                    if full {
-                        "切換預設".into()
-                    } else if l.query.is_empty() {
-                        "篩選".into()
-                    } else {
-                        l.query.clone()
-                    },
-                    !l.query.is_empty(),
-                )
-                .max_w(px(110.)),
+        .child(
+            button(
+                "logs-preset",
+                if full {
+                    "預設 ▾".into()
+                } else if l.query.is_empty() {
+                    "篩選 ▾".into()
+                } else {
+                    l.query.clone()
+                },
+                !l.query.is_empty(),
             )
-        })
+            .max_w(px(110.)),
+        )
         .child(button(
             "logs-pause",
             if l.paused { "繼續" } else { "暫停" }.into(),
@@ -301,18 +465,72 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .when(!l.selected.is_empty(), |v| {
             v.child(button("logs-copy", "複製".into(), true))
         })
-        .child(button("logs-copy-all", "全複製".into(), false))
-        .child(button("logs-clear", "清空".into(), false));
+        .child(button("logs-copy-all", "複製所有".into(), false))
+        .child(button("logs-clear", "清除所有".into(), false));
     div()
         .flex()
         .flex_col()
         .flex_1()
         .min_h_0()
         .min_w_0()
+        .on_mouse_down_out(cx.listener(|p, _, _, cx| {
+            if p.logs.focused || p.logs.presets || p.logs.menu {
+                p.logs.blur();
+                cx.notify();
+            }
+        }))
         .child(bar)
+        .when(l.menu, |v| {
+            v.child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .px_2()
+                    .child(button("logs-all-menu", "全選  Ctrl+A".into(), false))
+                    .child(button("logs-copy-menu", "複製  Ctrl+C".into(), false))
+                    .child(button("logs-copy-all-menu", "複製所有".into(), false))
+                    .child(button("logs-clear-menu", "清除所有".into(), false))
+                    .child(button("logs-dismiss", "關閉".into(), false)),
+            )
+        })
+        .when(l.presets, |v| {
+            v.child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .px_2()
+                    .children(
+                        ["logs-proxy", "logs-direct", "logs-block", "logs-reset"]
+                            .into_iter()
+                            .zip(PRESETS)
+                            .map(|(id, q)| {
+                                button(
+                                    id,
+                                    if q.is_empty() { "不限" } else { q }.into(),
+                                    q == l.query,
+                                )
+                            }),
+                    )
+                    .when(!full, |v| {
+                        v.child(button("logs-filter", "自訂…".into(), false))
+                    }),
+            )
+        })
         .child(
             div()
                 .id("logs-body")
+                .on_mouse_down(
+                    gpui::MouseButton::Right,
+                    cx.listener(|p, _, _, cx| {
+                        p.logs.focused = true;
+                        p.typing = false;
+                        p.logs.menu = true;
+                        p.logs.presets = false;
+                        cx.notify()
+                    }),
+                )
                 .overflow_y_scroll()
                 .track_scroll(&l.scroll)
                 .min_h_0()
@@ -341,8 +559,28 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                             0xffffff
                         }))
                         .child(l.rows[*k].clone())
+                        .on_mouse_down(
+                            gpui::MouseButton::Right,
+                            cx.listener(move |p, _, _, cx| {
+                                p.logs.context_row(i);
+                                p.typing = false;
+                                cx.notify();
+                            }),
+                        )
                         .on_click(cx.listener(move |p, ev: &gpui::ClickEvent, _, cx| {
-                            p.logs.editing = false;
+                            p.logs.focused = true;
+                            p.typing = false;
+                            p.logs.menu = false;
+                            p.logs.presets = false;
+                            if p.logs.editing {
+                                p.logs.editing = false;
+                                if !p.logs.commit() {
+                                    p.logs.query = p.logs.committed.clone();
+                                    p.logs.refresh();
+                                    cx.notify();
+                                    return;
+                                }
+                            }
                             p.logs
                                 .select(i, ev.modifiers().control, ev.modifiers().shift);
                             cx.notify()
@@ -353,6 +591,35 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn context_selection_preserves_click_inside_range() {
+        let mut l = Logs {
+            rows: vec!["a".into(), "b".into(), "c".into()],
+            ..Default::default()
+        };
+        l.refresh();
+        l.select(0, false, false);
+        l.select(1, false, true);
+        l.context_row(1);
+        assert_eq!(l.text(false), "a\nb");
+        l.context_row(2);
+        assert_eq!(l.text(false), "c");
+        assert!(l.menu);
+        l.blur();
+        assert!(!l.menu);
+    }
+    #[test]
+    fn monitor_shortcuts_require_log_focus() {
+        let mut l = Logs::default();
+        assert!(!l.focus_active("nodes", 0, false));
+        l.context_row(0);
+        assert!(l.focus_active("nodes", 0, false));
+        assert!(!l.focus_active("nodes", 0, true));
+        assert!(!l.focus_active("nodes", 1, false));
+        l.blur();
+        assert!(!l.focus_active("nodes", 0, false));
+        assert!(l.focus_active("logs", 0, false));
+    }
     #[test]
     fn selection_and_filter() {
         let mut l = Logs {
@@ -375,6 +642,30 @@ mod tests {
         l.query = "[".into();
         l.refresh();
         assert!(l.invalid && l.text(true).is_empty());
+    }
+    #[test]
+    fn preferences_roundtrip_and_invalid_rejection() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("nested/messages.json");
+        let prefs = Preferences {
+            query: "^proxy".into(),
+            paused: true,
+        };
+        prefs.save(&file).unwrap();
+        assert_eq!(Preferences::load(&file), Some(prefs));
+        for query in ["[".into(), "a".repeat(257)] {
+            assert!(
+                Preferences {
+                    query,
+                    paused: false
+                }
+                .save(&file)
+                .is_err()
+            );
+        }
+        assert!(Preferences::load(&file).unwrap().paused);
+        std::fs::write(&file, vec![b' '; 4097]).unwrap();
+        assert!(Preferences::load(&file).is_none());
     }
     #[test]
     fn tail_clear_and_rotation() {

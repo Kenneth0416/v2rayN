@@ -8,7 +8,7 @@
 | 核心配置 | [依核心產生設定](../v2rayN/ServiceLib/Handler/CoreConfigHandler.cs) | [Rust](src/engine.rs) · 可產生並呼叫兩核心檢查。仍須逐組驗證傳輸、TLS、分流、版本相容性 |
 | 程序生命週期 | [啟停、切換與重載](../v2rayN/ServiceLib/Manager/CoreManager.cs) | [Rust](src/desktop/tools.rs) · 先驗證再啟動，子程序透過 Windows Job 回收。重載失敗後恢復與異常退出需實測 |
 | 協定分享 | [依協定解析與輸出分享連結](../v2rayN/ServiceLib/Handler/Fmt/FmtHandler.cs) | [Rust](src/protocols.rs) · 支援 VMess、VLESS、SS、SOCKS、HTTP、Trojan、Hysteria2、TUIC、WireGuard、AnyTLS、Naive、MASQUE 等常用組合。需逐欄比對匯入再匯出結果 |
-| 整批匯入 | [辨識原生資料、分享連結、自訂設定與出站](../v2rayN/ServiceLib/Handler/Data/ConfigDbHandler.cs) | [Rust](src/desktop/batch.rs) · 文字及 Base64 走分享連結解析，檔案限制 UTF-8 和 8 MiB。自訂 JSON 需改走專用編輯器 |
+| 整批匯入 | [辨識原生資料、分享連結、自訂設定與出站](../v2rayN/ServiceLib/Handler/Data/ConfigDbHandler.cs) | [Rust](src/desktop/batch.rs) · 支援文字及 Base64 分享連結、基本 SIP008 JSON 與 WireGuard 多 Peer 設定檔，檔案限制 UTF-8 和 8 MiB。自訂 JSON 需改走專用編輯器 |
 | Clash 設定 | [辨識完整 Clash 設定](../v2rayN/ServiceLib/Handler/Fmt/ClashFmt.cs) | [Rust](src/desktop/custom.rs) · 未找到相同 YAML 匯入及 mihomo 執行流程 |
 | 自訂 JSON | [區分完整設定與單獨出站](../v2rayN/ServiceLib/Handler/Fmt/SingboxFmt.cs) | [Rust](src/protocols/custom_config.rs) · 另有完整設定、出站及前置埠流程，自訂入站限回環介面。應比對未知欄位及檔案引用 |
 | 群組 | [管理策略組與代理鏈](../v2rayN/ServiceLib/Manager/GroupProfileManager.cs) | [Rust](src/groups.rs) · 支援群組解析，另有手動選擇、測速及代理鏈編輯。未證實所有巢狀與循環情境一致 |

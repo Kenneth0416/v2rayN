@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 11] = [
+const STEPS: [&str; 18] = [
     "row-zero",
     "layout",
     "nodes",
@@ -15,6 +15,13 @@ const STEPS: [&str; 11] = [
     "ctrl-a",
     "ctrl-d",
     "escape",
+    "groups",
+    "close",
+    "by-name",
+    "by-name",
+    "logs",
+    "feeds",
+    "nodes",
 ];
 
 thread_local! {
@@ -44,7 +51,9 @@ pub(super) fn target(div: Div, id: &'static str) -> Div {
 
 pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
     // Pause on rendered frames for the optional visual review run.
-    if matches!(step, 3 | 5 | 7 | 10) && std::env::var_os("V2RAYN_QA_PREVIEW").is_some() {
+    if matches!(step, 3 | 5 | 7 | 10 | 12 | 16 | 17)
+        && std::env::var_os("V2RAYN_QA_PREVIEW").is_some()
+    {
         thread_local! {static LAST:RefCell<Option<(usize,std::time::Instant)>>=const{RefCell::new(None)};}
         let wait = LAST.with_borrow_mut(|last| {
             if last.is_none_or(|(s, _)| s != step) {
@@ -111,8 +120,10 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             );
         }
         panel.update(cx, |s, cx| {
-            assert_eq!(s.selected, Some(0), "row selection after {id}");
-            if keyboard {
+            if step < 13 {
+                assert_eq!(s.selected, Some(0), "row selection after {id}");
+            }
+            if step >= 8 {
                 assert!(s.visible.len() > 1);
                 assert_eq!(s.marked.len(), s.visible.len());
                 assert!(s.visible.iter().all(|i| s.marked.contains(i)));
@@ -130,9 +141,27 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     2 => "servers",
                     4 => "sysproxy",
                     6 => "quick-routes",
+                    11 => "groups",
                     _ => "",
                 },
                 "popup after {id}"
+            );
+            if id == "by-name" {
+                assert_eq!(s.sorted, Some(("by-name", step == 14)));
+                assert!(s.rows.windows(2).all(|pair| if step == 14 {
+                    pair[0].name >= pair[1].name
+                } else {
+                    pair[0].name <= pair[1].name
+                }));
+            }
+            assert_eq!(
+                s.page,
+                match step {
+                    15 => "logs",
+                    16 => "feeds",
+                    _ => "nodes",
+                },
+                "page after {id} step {step}"
             );
             assert!(s.session.is_none() && s.active.is_none());
             if keyboard {

@@ -574,12 +574,12 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbMsgFilter](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L23) | 過濾 (允許正則) | 部分 | [logs](src/desktop/logs.rs) · 提供原版預設與自訂正規表示式，尚未持久化 |
+| [cmbMsgFilter](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L23) | 過濾 (允許正則) | 部分 | [logs](src/desktop/logs.rs) · 預設清單、自訂正規表示式與偏好保存 |
 | [btnCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L33) | 複製所有 | 已接上 | [logs](src/desktop/logs.rs) · 複製目前顯示的所有記錄 |
 | [btnClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L43) | 清除所有 | 已接上 | [logs](src/desktop/logs.rs) · 清空畫面，不刪除核心日誌檔 |
 | [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L58) | 自動重新整理 | 已接上 | [logs](src/desktop/logs.rs) · 暫停及恢復更新，可自動捲至末行 |
 | [togScrollToEnd](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L69) | 自動滾動到末尾 | 已接上 | [logs](src/desktop/logs.rs) · 暫停及恢復更新，可自動捲至末行 |
-| [txtMsg](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L76) | TextBox | 部分 | [logs](src/desktop/logs.rs) · 切換應用與兩種核心日誌，讀取末 96 KiB、最多 300 行 |
+| [txtMsg](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L76) | TextBox | 部分 | [logs](src/desktop/logs.rs) · 切換應用與兩種核心日誌，讀取末 96 KiB、最多 500 行 |
 
 ### [OptionSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml)
 
@@ -681,13 +681,13 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
+| [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 部分 | [view](src/desktop/view.rs) · 分組列與選單直接切換，顯示節點數 |
 | [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 部分 | [tools](src/desktop/tools.rs) · 跳到目前訂閱組編輯 |
 | [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 剪貼簿加入 HTTPS 來源 |
 | [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L60) | 過濾器，按 Enter 執行 | 已接上 | [actions](src/desktop/actions.rs) · 文字篩選 |
 | [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 部分 | [options](src/desktop/options.rs) · 點擊位址欄標題切換自適應寬度 |
 | [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 針對目前可見清單執行真實延遲測試 |
-| [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 顯示節點並切換分組 |
+| [lstProfiles](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L101) | SelectedProfile | 部分 | [view](src/desktop/view.rs) · 分組列與選單直接切換，顯示節點數 |
 | [cmbMoveToGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L187) | 訂閱分組 | 部分 | [picker](src/desktop/picker.rs) · 移至已有分組，下次訂閱更新會替換 |
 | [colTodayUp](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L348) | 今日上傳 | 部分 | [options/usage](src/desktop/options/usage.rs) · 需開啟核心統計及儲存用量，點擊流量顯示四欄。依名稱、群組與端點區分，sing-box 包含直連，取樣間隔約一秒 |
 | [colIpInfo](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L355) | IP 資訊 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 依要求經核心查詢出口 IP、國別和城市 |

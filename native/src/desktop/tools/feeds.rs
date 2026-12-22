@@ -367,7 +367,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     t.flow_open,
                     cx,
                 ))
-                .child(btn("nodes", "返回", false, cx)),
+                .child(btn("feeds-back", "返回", false, cx)),
         )
         .when(t.flow_open, |v| {
             v.child(
@@ -379,6 +379,17 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     .child(btn("subrun", "執行選取來源", true, cx)),
             )
         })
+        .child(
+            row()
+                .px_3()
+                .text_xs()
+                .child(div().flex_1().child("備註"))
+                .child(div().flex_1().child("網址主機"))
+                .child(div().w(px(56.)).child("啟用"))
+                .child(div().w(px(96.)).child("更新間隔"))
+                .child(div().flex_1().child("User-Agent"))
+                .child(div().w(px(56.)).child("排序")),
+        )
         .child(body.children(ids.into_iter().map(|i| {
             let url = &t.sources[i];
             let p = t.prefs.get(url).cloned().unwrap_or_default();
@@ -386,27 +397,38 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .ok()
                 .and_then(|u| u.host_str().map(String::from))
                 .unwrap_or_default();
-            div()
+            let interval = format!("{} 分鐘", p.interval().as_secs() / 60);
+            row()
                 .id(("source", i))
                 .px_3()
                 .py_2()
                 .rounded_md()
+                .text_sm()
+                .flex_none()
                 .cursor_pointer()
                 .bg(rgb(if i == t.index { 0xdceaff } else { 0xf6f9fe }))
-                .child(format!(
-                    "{}     {}    {}    {}",
-                    i + 1,
-                    p.title,
-                    host,
-                    if p.disabled || p.local {
-                        "停用"
-                    } else {
-                        "啟用"
+                .child(div().flex_1().truncate().child(if p.title.is_empty() {
+                    format!("訂閱 {}", i + 1)
+                } else {
+                    p.title
+                }))
+                .child(div().flex_1().truncate().child(host))
+                .child(div().w(px(56.)).child(if p.disabled || p.local {
+                    "停用"
+                } else {
+                    "啟用"
+                }))
+                .child(div().w(px(96.)).truncate().child(interval))
+                .child(div().flex_1().truncate().child(p.ua))
+                .child(div().w(px(56.)).child(p.order.to_string()))
+                .on_click(cx.listener(move |s, ev: &gpui::ClickEvent, _, cx| {
+                    if s.tools.index != i {
+                        s.tools.index = i;
+                        s.tools.next = None;
                     }
-                ))
-                .on_click(cx.listener(move |s, _, _, cx| {
-                    s.tools.index = i;
-                    s.tools.next = None;
+                    if ev.click_count() == 2 {
+                        action(s, "subedit", cx);
+                    }
                     cx.notify()
                 }))
         })))

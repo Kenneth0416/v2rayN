@@ -25,7 +25,7 @@ pub fn parse_text(text: &str) -> Result<Vec<Profile>, &'static str> {
     }
     let list = crate::protocols::parse(text.trim_start_matches('\u{feff}').trim());
     if list.is_empty() {
-        Err("找不到支援的分享連結。請貼上節點或訂閱內容。")
+        Err("未找到可用節點，請檢查分享連結、SIP008 或 WireGuard 設定。")
     } else {
         Ok(list)
     }

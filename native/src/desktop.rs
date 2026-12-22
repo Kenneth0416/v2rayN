@@ -38,7 +38,7 @@ fn tun() -> bool {
 struct Panel {
     autosave: workspace::Autosave,
     smoke_page: usize,
-    latency_descending: bool,
+    sorted: Option<(&'static str, bool)>,
     split: view::Split,
     rules: rules::Rules,
     options: options::Options,
@@ -245,12 +245,12 @@ impl Panel {
     }
     fn file(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("訂閱文字", &["txt", "conf", "sub"])
+            .add_filter("節點、WireGuard 或 SIP008", &["txt", "conf", "sub", "json"])
             .pick_file()
         {
             match batch::parse_file(&path) {
                 Ok(text) => self.import(&text),
-                Err(_) => self.status = "請選擇 UTF-8 文字檔".into(),
+                Err(_) => self.status = "請選擇 UTF-8 節點、WireGuard 或 SIP008 設定檔".into(),
             }
         }
     }
@@ -408,7 +408,7 @@ pub fn run() {
                     let mut panel = Panel {
                         autosave: Default::default(),
                         smoke_page: 0,
-                        latency_descending: false,
+                        sorted: None,
                         split: Default::default(),
                         #[cfg(windows)]
                         keys: None,
@@ -484,6 +484,7 @@ pub fn run() {
                         panel.tab = 3
                     }
                     panel.resume(false);
+                    panel.sources();
                     rules::resume_quick(&mut panel);
                     #[cfg(windows)]
                     panel.restore_hotkeys();

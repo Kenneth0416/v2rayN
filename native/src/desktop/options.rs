@@ -1349,17 +1349,20 @@ pub(super) fn fit_header(
     div()
         .id("autofit-host")
         .text_xs()
-        .when(!auto, |v| v.cursor_pointer())
+        .cursor_pointer()
         .when_some(w, |v, n| v.w(px(n)))
         .when(w.is_none(), |v| v.flex_1())
         .text_color(rgb(if w.is_some() { 0x1464ea } else { 0x60728b }))
-        .child(if auto {
-            "位址 · 自動"
-        } else {
-            "位址 ↔"
+        .child(match p.sorted {
+            Some(("by-host", true)) => "位址 ↓",
+            Some(("by-host", false)) => "位址 ↑",
+            _ if auto => "位址 · 自動",
+            _ => "位址 ↔",
         })
-        .on_click(cx.listener(|p, _, _, cx| {
-            if !p.options.saved.autofit {
+        .on_click(cx.listener(|p, e: &gpui::ClickEvent, _, cx| {
+            if !e.modifiers().shift {
+                p.action("by-host", cx);
+            } else if !p.options.saved.autofit {
                 p.options.fitted = if p.options.fitted.is_some() {
                     None
                 } else {

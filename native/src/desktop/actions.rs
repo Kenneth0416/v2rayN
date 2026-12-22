@@ -280,6 +280,7 @@ impl Panel {
             return;
         }
         match act {
+            "feeds-back" => self.page = "nodes",
             "nodes" if self.page == "nodes" => self.popup = "servers",
             "options" | "nodes" | "feeds" | "network" | "help" | "logs" => {
                 if self.layout == 2 {
@@ -365,11 +366,14 @@ impl Panel {
                 self.history.clear();
                 self.status = "日誌已清空".into()
             }
+            "group-add" => {
+                self.sources();
+                self.page = "feeds";
+                self.status = "從剪貼簿加入 HTTPS 訂閱來源".into();
+            }
             "groups" => {
-                let mut ids: Vec<_> = self.rows.iter().map(|p| p.group).collect();
-                ids.sort_unstable();
-                self.group = ids.into_iter().find(|n| *n > self.group).unwrap_or(0);
-                self.refresh()
+                self.sources();
+                self.popup = "groups";
             }
             "engine" => {
                 if tun() {
@@ -480,16 +484,18 @@ impl Panel {
                 self.refresh();
                 self.status = format!("已合併 {} 個相同節點", old - self.rows.len())
             }
-            "sort" | "top" | "up" | "down" | "bottom" => {
+            "sort" | "by-name" | "by-host" | "by-port" | "by-kind" | "by-tls" | "by-net"
+            | "by-group" | "top" | "up" | "down" | "bottom" => {
+                let sorting = act == "sort" || act.starts_with("by-");
+                let desc = self.sorted == Some((act, false));
+                let order = if act.starts_with("by-") {
+                    column_order(&self.rows, &self.visible, act, desc)
+                } else {
+                    visible_order(&self.visible, act, self.selected, &self.latency, desc)
+                };
                 if self.test.is_some() || self.batch.is_some() {
                     self.status = "請等測試結束或按 Esc 停止，再調整順序".into();
-                } else if let Some(order) = visible_order(
-                    &self.visible,
-                    act,
-                    self.selected,
-                    &self.latency,
-                    self.latency_descending,
-                ) {
+                } else if let Some(order) = order {
                     let dest = apply_order(&mut self.rows, &self.visible, &order);
                     remap_metrics(&mut self.latency, &dest);
                     remap_metrics(&mut self.results, &dest);
@@ -497,14 +503,14 @@ impl Panel {
                     self.active = self.active.map(|i| dest[i]);
                     self.marked = self.marked.iter().map(|&i| dest[i]).collect();
                     self.refresh();
-                    if act == "sort" {
-                        self.status = if self.latency_descending {
-                            "可見節點已按 TCP 延遲降序排列"
+                    self.sorted = sorting.then_some((act, desc));
+                    if sorting {
+                        self.status = if desc {
+                            "可見節點已降序排列"
                         } else {
-                            "可見節點已按 TCP 延遲升序排列"
+                            "可見節點已升序排列"
                         }
                         .into();
-                        self.latency_descending = !self.latency_descending;
                     }
                     if let Some(ix) = self
                         .selected
@@ -789,5 +795,52 @@ fn filtered_sort_keeps_failed_tests_last_and_ties_stable() {
     assert_eq!(
         visible_order(&visible, "sort", None, &latency, true).unwrap(),
         [1, 3, 6, 2, 5, 7]
+    );
+}
+
+fn column_order(
+    rows: &[Profile],
+    visible: &[usize],
+    action: &str,
+    desc: bool,
+) -> Option<Vec<usize>> {
+    if visible.len() < 2 {
+        return None;
+    }
+    let mut order = visible.to_vec();
+    order.sort_by(|a, b| {
+        let (x, y) = (&rows[*a], &rows[*b]);
+        let result = match action {
+            "by-name" => x.name.cmp(&y.name),
+            "by-port" => x.port.cmp(&y.port),
+            "by-host" => x.host.cmp(&y.host),
+            "by-kind" => x.kind.cmp(&y.kind),
+            "by-net" => x.network.cmp(&y.network),
+            "by-tls" => x.security.cmp(&y.security),
+            "by-group" => x.group_name.cmp(&y.group_name).then(x.group.cmp(&y.group)),
+            _ => std::cmp::Ordering::Equal,
+        };
+        if desc { result.reverse() } else { result }
+    });
+    Some(order)
+}
+#[test]
+fn column_sort_is_numeric_stable_and_filtered() {
+    let mut rows = vec![Profile::demo(5); 4];
+    for (i, r) in rows.iter_mut().enumerate() {
+        r.port = [443, 12, 80, 443][i];
+        r.name = format!("row{i}");
+    }
+    assert_eq!(
+        column_order(&rows, &[0, 2, 3], "by-port", false).unwrap(),
+        [2, 0, 3]
+    );
+    assert_eq!(
+        column_order(&rows, &[0, 2, 3], "by-port", true).unwrap(),
+        [0, 3, 2]
+    );
+    assert_eq!(
+        column_order(&rows, &[0, 2, 3], "by-name", true).unwrap(),
+        [3, 2, 0]
     );
 }

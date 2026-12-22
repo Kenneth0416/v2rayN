@@ -5,6 +5,7 @@ mod inner;
 pub use inner::inner_uri;
 pub mod certificates;
 mod extended;
+mod native_import;
 mod realm;
 pub use extended::header_json;
 mod transport;
@@ -50,6 +51,9 @@ pub fn parse(text: &str) -> Vec<Profile> {
         return vec![];
     }
     let input = text.trim().trim_start_matches('\u{feff}');
+    if let Some(profiles) = native_import::parse(input.trim()) {
+        return profiles;
+    }
     let decoded;
     let links = if input.contains("://") {
         input
@@ -58,6 +62,11 @@ pub fn parse(text: &str) -> Vec<Profile> {
         let Some(raw) = plain(&compact) else {
             return vec![];
         };
+        if let Some(profiles) =
+            native_import::parse(raw.trim().trim_start_matches('\u{feff}').trim())
+        {
+            return profiles;
+        }
         decoded = raw;
         &decoded
     };

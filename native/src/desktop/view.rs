@@ -121,6 +121,18 @@ impl Panel {
     }
     fn nodes(&self, cx: &mut Context<Self>) -> Div {
         let host_width = options::width(self);
+        let header = |label: &str, id: &'static str| {
+            let arrow = match self.sorted {
+                Some((k, true)) if k == id => " ↓",
+                Some((k, false)) if k == id => " ↑",
+                _ => "",
+            };
+            click_smoke::target(hint(format!("{label}{arrow}")), id)
+                .id(id)
+                .cursor_pointer()
+                .hover(|v| v.text_color(rgb(BLUE)))
+                .on_click(cx.listener(move |p, _, _, cx| p.action(id, cx)))
+        };
         let controls =
             row()
                 .p_3()
@@ -141,7 +153,7 @@ impl Panel {
                 .when(self.group != 0, |r| {
                     r.child(btn("editgroup", "編輯組", false, cx))
                 })
-                .child(btn("new", "＋", false, cx))
+                .child(btn("group-add", "＋", false, cx))
                 .justify_between()
                 .child(
                     row()
@@ -192,6 +204,7 @@ impl Panel {
         card()
             .flex_1()
             .min_h_0()
+            .child(self.group_chips(cx))
             .child(controls)
             .child(
                 row()
@@ -201,8 +214,8 @@ impl Panel {
                     .border_y_1()
                     .border_color(rgb(LINE))
                     .child(hint("序號").w(px(44.)))
-                    .child(hint("協定").w(px(96.)))
-                    .child(hint("節點名稱").flex_1())
+                    .child(header("協定", "by-kind").w(px(96.)))
+                    .child(header("節點名稱", "by-name").flex_1())
                     .when(self.options.history(), |v| {
                         v.child(
                             div()
@@ -222,15 +235,15 @@ impl Panel {
                         )
                     })
                     .child(options::fit_header(self, host_width, cx))
-                    .child(hint("連接埠").w(px(60.)))
+                    .child(header("連接埠", "by-port").w(px(60.)))
                     .when(self.options.show_usage, |v| {
                         v.child(options::usage::row(None))
                     })
                     .when(!self.options.show_usage, |v| {
-                        v.child(hint("傳輸").w(px(56.)))
-                            .child(hint("TLS").w(px(72.)))
-                            .child(hint("訂閱").w(px(56.)))
-                            .child(hint("延遲 / 速度").w(px(160.)))
+                        v.child(header("傳輸", "by-net").w(px(56.)))
+                            .child(header("TLS", "by-tls").w(px(72.)))
+                            .child(header("訂閱", "by-group").w(px(56.)))
+                            .child(header("延遲 / 速度", "sort").w(px(160.)))
                     }),
             )
             .when(self.visible.is_empty(), |el| {
@@ -250,12 +263,11 @@ impl Panel {
                         .child(hint(
                             "可開啟 guiNDB.db 或加密清單，亦可按 Ctrl + V 匯入連結。",
                         ))
-                        .child(row().child(btn("file", "載入訂閱檔", false, cx)).child(btn(
-                            "image",
-                            "辨識 QR 圖片",
-                            false,
-                            cx,
-                        ))),
+                        .child(
+                            row()
+                                .child(btn("file", "匯入節點與設定檔", false, cx))
+                                .child(btn("image", "辨識 QR 圖片", false, cx)),
+                        ),
                 )
             })
             .when(!self.visible.is_empty(), |el| {
@@ -779,6 +791,7 @@ impl Render for Panel {
             let mut inner = card().w(px(420.)).p_5().gap_2();
             inner = match self.popup {
                 "quick-routes" => inner.child(rules::quick_view(self, cx)),
+                "groups" => inner.child(self.group_picker(cx)),
                 "sysproxy" => inner.child("系統代理").children(
                     [
                         ("clear", "清除系統代理"),
@@ -818,7 +831,7 @@ impl Render for Panel {
                         }))
                         .children(
                             [
-                                ("file", "載入訂閱檔"),
+                                ("file", "匯入節點與設定檔"),
                                 ("open", "開啟資料庫或加密清單"),
                                 #[cfg(windows)]
                                 ("import-config", "匯入原版 guiConfigs 至獨立視窗"),

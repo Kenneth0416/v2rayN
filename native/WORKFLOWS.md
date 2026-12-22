@@ -20,7 +20,7 @@
 | [設定檔 → 貼上、螢幕掃描、圖片](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L60) 排在前面 | [設定檔彈窗](src/desktop/view.rs#L691) 前三項已依序列出貼上、螢幕掃描、圖片，另有資料庫和工作區 | 比對順序與項目名稱。混合貼上有效、重複、失敗連結，核對群組、數量及錯誤提示 |
 | [清單選取](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L184) → SelectedItems | [Ctrl 點選與 Shift 範圍選取](src/desktop/actions.rs#L160) 以可見列及上次選取列運算。Shift 加方向鍵被提前忽略 | 依序選第 2 列、Shift 點第 5 列、再點第 3 列並保持 Shift。比對選取錨點、Ctrl 取消、Shift 方向鍵、篩選後批次操作 |
 | [雙擊節點](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L193) → 依設定啟用或編輯 | [同入口](src/desktop/view.rs#L292)，但 [執行中限制編輯](src/desktop/actions.rs#L224) | 開關雙擊啟用選項，分別在核心停止、執行中測試。核對一般選取與使用中節點不混淆 |
-| [按欄標題排序](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L204) → 依欄位派送 | [表頭](src/desktop/view.rs#L150) 為文字，另有 [更多 → 依 TCP 延遲排序](src/desktop/view.rs#L764) | 逐欄測升序、降序、空值、選取與目前節點是否保持，另測群組內排序 |
+| [按欄標題排序](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L204) → 依欄位派送 | [表頭](src/desktop/view.rs) 支援協定、名稱、位址、埠、傳輸、TLS、分組及 TCP 延遲，限目前可見列 | 逐欄測升序、降序、空值、選取與目前節點是否保持，另測群組內排序 |
 | [篩選框 Enter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L317) → 更新清單 | [搜尋輸入](src/desktop/actions.rs#L107) 每次按鍵刷新，Enter、Esc 結束輸入 | 逐字輸入、中文組字、貼上、清空、Esc 比對刷新時機及焦點 |
 | 原版編輯後依節點清單資料庫重載 | [編輯完成](src/desktop/actions.rs#L196) 保留群組與篩選，變更交由[工作區](src/desktop/workspace.rs)自動加密保存 | **阻斷替代**。在特定群組及篩選下新增、修改、刪除後重開，不應要求額外儲存步驟。核對排序及當前群組 |
 

@@ -10,6 +10,7 @@ use std::{
 pub(super) mod feeds;
 mod manual;
 mod pac;
+mod subgroups;
 type FeedResult = Result<(String, Vec<Profile>), &'static str>;
 #[derive(Default)]
 pub(super) struct Tools {
@@ -814,7 +815,12 @@ impl Panel {
         self.append(list);
     }
     pub(super) fn sources(&mut self) {
-        if self.tools.loaded {
+        if self.tools.loaded
+            || matches!(
+                std::env::args().nth(1).as_deref(),
+                Some("--demo" | "--ui-smoke")
+            )
+        {
             return;
         }
         if let Some(path) = location() {
