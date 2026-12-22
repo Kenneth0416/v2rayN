@@ -1,6 +1,7 @@
 mod actions;
 mod batch;
 mod clash;
+mod click_smoke;
 mod custom;
 mod dav;
 mod diagnostic;
@@ -37,6 +38,8 @@ fn tun() -> bool {
 struct Panel {
     autosave: workspace::Autosave,
     smoke_page: usize,
+    latency_descending: bool,
+    split: view::Split,
     rules: rules::Rules,
     options: options::Options,
     #[cfg(windows)]
@@ -405,6 +408,8 @@ pub fn run() {
                     let mut panel = Panel {
                         autosave: Default::default(),
                         smoke_page: 0,
+                        latency_descending: false,
+                        split: Default::default(),
                         #[cfg(windows)]
                         keys: None,
                         picker: Default::default(),
@@ -479,6 +484,7 @@ pub fn run() {
                         panel.tab = 3
                     }
                     panel.resume(false);
+                    rules::resume_quick(&mut panel);
                     #[cfg(windows)]
                     panel.restore_hotkeys();
                     panel

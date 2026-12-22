@@ -1,0 +1,162 @@
+//! Synthetic clicks remain inside GPUI. No OS mouse input or proxy commands.
+use super::*;
+use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
+use std::{cell::RefCell, sync::OnceLock};
+
+const STEPS: [&str; 11] = [
+    "row-zero",
+    "layout",
+    "nodes",
+    "close",
+    "sysproxy",
+    "close",
+    "quick-routes",
+    "close",
+    "ctrl-a",
+    "ctrl-d",
+    "escape",
+];
+
+thread_local! {
+    static POINTS: RefCell<HashMap<&'static str, Point<Pixels>>> = RefCell::default();
+}
+
+fn requested(args: impl Iterator<Item = String>) -> bool {
+    args.eq(["--ui-smoke", "--clicks"])
+}
+
+pub(super) fn enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| requested(std::env::args().skip(1)))
+}
+
+// Sample actual child geometry at prepaint, so scale and fonts can vary.
+pub(super) fn target(div: Div, id: &'static str) -> Div {
+    if !enabled() || !STEPS.contains(&id) {
+        return div;
+    }
+    div.on_children_prepainted(move |bounds, _, _| {
+        if let Some(first) = bounds.first() {
+            POINTS.with_borrow_mut(|p| p.insert(id, first.center()));
+        }
+    })
+}
+
+pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
+    // Pause on rendered frames for the optional visual review run.
+    if matches!(step, 3 | 5 | 7 | 10) && std::env::var_os("V2RAYN_QA_PREVIEW").is_some() {
+        thread_local! {static LAST:RefCell<Option<(usize,std::time::Instant)>>=const{RefCell::new(None)};}
+        let wait = LAST.with_borrow_mut(|last| {
+            if last.is_none_or(|(s, _)| s != step) {
+                *last = Some((step, std::time::Instant::now()));
+            }
+            last.unwrap().1.elapsed() < Duration::from_secs(if step == 3 { 25 } else { 12 })
+        });
+        if wait {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(Duration::from_millis(200))
+                    .await;
+                let _ = this.update(cx, |_, cx| cx.notify());
+            })
+            .detach();
+            return;
+        }
+    }
+    let panel = cx.entity();
+
+    POINTS.with_borrow_mut(|p| p.clear());
+    window.on_next_frame(move |window, cx| {
+        if panel.read(cx).smoke_page != step {
+            return;
+        }
+        if step == STEPS.len() {
+            println!("GPUI click suite OK");
+            cx.quit();
+            return;
+        }
+        let id = STEPS[step];
+        let keyboard = matches!(id, "ctrl-a" | "ctrl-d" | "escape");
+        if keyboard {
+            let keystroke = gpui::Keystroke::parse(id).unwrap();
+            window.dispatch_smoke_event(
+                PlatformInput::KeyDown(gpui::KeyDownEvent {
+                    keystroke: keystroke.clone(),
+                    is_held: false,
+                }),
+                cx,
+            );
+            window.dispatch_smoke_event(PlatformInput::KeyUp(gpui::KeyUpEvent { keystroke }), cx);
+        } else {
+            let position = POINTS
+                .with_borrow(|p| p.get(id).copied())
+                .unwrap_or_else(|| panic!("Missing GPUI target {id}"));
+            window.dispatch_smoke_event(
+                PlatformInput::MouseDown(MouseDownEvent {
+                    button: MouseButton::Left,
+                    position,
+                    click_count: 1,
+                    ..Default::default()
+                }),
+                cx,
+            );
+            window.dispatch_smoke_event(
+                PlatformInput::MouseUp(MouseUpEvent {
+                    button: MouseButton::Left,
+                    position,
+                    click_count: 1,
+                    ..Default::default()
+                }),
+                cx,
+            );
+        }
+        panel.update(cx, |s, cx| {
+            assert_eq!(s.selected, Some(0), "row selection after {id}");
+            if keyboard {
+                assert!(s.visible.len() > 1);
+                assert_eq!(s.marked.len(), s.visible.len());
+                assert!(s.visible.iter().all(|i| s.marked.contains(i)));
+            } else {
+                assert!(s.marked.len() == 1 && s.marked.contains(&0));
+            }
+            assert_eq!(s.editor.is_some(), id == "ctrl-d", "editor after {id}");
+            if id == "ctrl-d" {
+                assert_eq!(s.editing, Some(0));
+            }
+            assert_eq!(s.layout, u8::from(step >= 1), "layout after {id}");
+            assert_eq!(
+                s.popup,
+                match step {
+                    2 => "servers",
+                    4 => "sysproxy",
+                    6 => "quick-routes",
+                    _ => "",
+                },
+                "popup after {id}"
+            );
+            assert!(s.session.is_none() && s.active.is_none());
+            if keyboard {
+                println!("GPUI key OK · {step} · {id}");
+            } else {
+                println!("GPUI click OK · {step} · {id}");
+            }
+            s.smoke_page += 1;
+            cx.notify();
+        });
+    });
+}
+
+#[test]
+fn clicks_require_synthetic_mode() {
+    for (args, expected) in [
+        ("--ui-smoke --clicks", true),
+        ("--clicks", false),
+        ("--demo --clicks", false),
+        ("--ui-smoke", false),
+    ] {
+        assert_eq!(
+            requested(args.split_whitespace().map(str::to_string)),
+            expected
+        );
+    }
+}

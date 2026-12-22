@@ -30,7 +30,8 @@ pub(super) fn write(
     }
     std::fs::rename(stage, path).map_err(|_| "無法保存工作區")
 }
-pub(super) fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine, Option<usize>), &'static str> {
+type Snapshot = (Vec<Profile>, u8, Engine, Option<usize>);
+pub(super) fn read(path: &Path) -> Result<Snapshot, &'static str> {
     let mut data = crate::vault::load(path)?;
     if data
         .first()
@@ -114,8 +115,7 @@ impl Autosave {
         rows: &[Profile],
         layout: u8,
         engine: Engine,
-        active: Option<usize>,
-        selected: Option<usize>,
+        (active, selected): (Option<usize>, Option<usize>),
         explicit: bool,
     ) -> Result<(), &'static str> {
         if !explicit && self.saved.is_none() && rows.is_empty() {
@@ -181,8 +181,7 @@ impl Panel {
             &self.rows,
             self.layout,
             self.engine,
-            self.active,
-            self.selected,
+            (self.active, self.selected),
             explicit,
         )
     }
@@ -289,7 +288,7 @@ fn autosave_edits_order_activation_deletion_and_noop() {
     let mut rows = vec![Profile::demo(1), Profile::demo(5), Profile::demo(6)];
     let mut save = |rows: &[Profile], active| {
         state
-            .commit(&path, rows, 1, Engine::Xray, active, None, false)
+            .commit(&path, rows, 1, Engine::Xray, (active, None), false)
             .unwrap()
     };
     save(&[], None);
@@ -337,8 +336,7 @@ fn autosave_preserves_foreign_or_damaged_workspace() {
             &[Profile::demo(kind)],
             0,
             Engine::Sing,
-            None,
-            None,
+            (None, None),
             false,
         )
     };

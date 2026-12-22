@@ -50,7 +50,7 @@ Mark StatusBarView 'txtInboundDisplay txtRunningServerDisplay txtRunningInfoDisp
 Mark StatusBarView 'menuExit' tray 'quit' '托盤結束' $true
 Mark StatusBarView 'menuSystemProxySet menuSystemProxySet2 cmbSystemProxy' tools 'proxy_action' '狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證'
 Mark StatusBarView 'togEnableTun' tun_mode 'switch_tun' '狀態列切換、驗證及回復，尚未實測管理員模式與系統路由'
-Mark StatusBarView 'cmbRoutings2' actions 'rules::open' '路由設定頁，未直接切換'
+Mark StatusBarView 'cmbRoutings2' view 'quick-routes' '底部直接切換路由，部分自訂設定須先停止核心'
 Mark OptionSettingWindow 'togAutoRoute togStrictRoute cmbIpv4Address cmbIpv6Address' tools 'load_policy' '核心設定有固定值，無獨立選項'
 Mark OptionSettingWindow 'togSecondLocalPortEnabled' tools '"http"' '可切換 HTTP 入口'
 Mark DNSSettingWindow 'cmbRemoteDNS' tools 'load_policy' '網路政策單一 DNS'

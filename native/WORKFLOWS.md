@@ -30,7 +30,7 @@
 |---|---|---|
 | [底部 TUN 開關](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L49) | [獨立 TUN 按鈕](src/desktop/tun_mode.rs) 檢查管理員權限，確認後切換並驗證核心 | **阻斷替代**。從同一位置切換，檢查提權取消、啟動失敗、回復與重開 |
 | [底部系統代理下拉選單](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L77) → 清除、自動、不變更、PAC | [底部按鈕 → 彈窗](src/desktop/view.rs#L679) 含四種模式、還原及更多。 [自動或 PAC](src/desktop/tools.rs#L598) 必要時啟動選中節點 | 四模式兩兩切換，核對 Windows 實際設定、托盤、F5、切換節點和退出。特別區分清除與還原，測試埠衝突時不可接管別的核心 |
-| [底部路由下拉選單](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L88) | [路由頁 → 規則集 → 套用](src/desktop/rules/library.rs#L306)，執行中要求先停核心 | 下拉直接切換兩組路由，核對作用中的規則、失敗回退以及重啟後狀態 |
+| [底部路由下拉選單](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L88) | [底部路由選單](src/desktop/rules/quick.rs) 驗證設定後切換，完整自訂或相容橋接仍需先停核心 | 下拉直接切換兩組路由，核對作用中的規則、失敗回退以及重啟後狀態 |
 | [按下執行中伺服器或資訊文字](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml.cs#L15) → TestServerAvailability | [狀態文字](src/desktop/view.rs#L637) 未見相應按下事件。清單另有測速 | 選中 A、執行 B 時按狀態文字，確認目標是 B，核對結果位置與重複觸發 |
 | [主視窗 Ctrl+V、Ctrl+S、F5](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L213) | [同鍵](src/desktop/actions.rs#L4)，[頁面與輸入焦點](src/desktop/actions.rs#L107) 限制不同 | 在清單、搜尋框、設定頁、彈窗分別執行。文字框貼上不得建立節點，核對 F5 的實際作用對象 |
 | [清單鍵盤](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L223) → Ctrl+A/C/D/F、Ctrl+O/R/T/E、Enter、Delete、Backspace、T/U/D/B、Esc | [對應鍵表](src/desktop/actions.rs#L3) 有全選、複製、編輯、分享、四項測試、啟用、刪除、移動、停止 | 單選、多選、無選取、非清單焦點各跑一輪，核對剪貼簿、確認框、測試範圍、重複按鍵及中止結果 |

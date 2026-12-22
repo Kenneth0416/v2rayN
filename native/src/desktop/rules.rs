@@ -1,5 +1,7 @@
 mod compat;
 mod library;
+mod quick;
+pub(super) use quick::{quick_label, quick_open, quick_view, resume_quick};
 mod region;
 mod remote;
 use super::Panel;
@@ -18,6 +20,7 @@ pub(super) fn import_original(db: &rusqlite::Connection, dir: &std::path::Path) 
 pub struct Rules {
     compat: compat::Compat,
     library: library::Library,
+    quick: quick::Picker,
     region: region::Region,
     remote: remote::Remote,
     incoming: Vec<Value>,
@@ -53,7 +56,9 @@ pub struct Rules {
 }
 pub fn open(p: &mut Panel) {
     let o = p.policy();
+    let picker = std::mem::take(&mut p.rules.quick);
     p.rules = from_policy(&o, matches!(p.engine, crate::Engine::Xray));
+    p.rules.quick = picker;
 }
 fn from_policy(o: &Value, x: bool) -> Rules {
     let mut s = Rules {

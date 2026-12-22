@@ -31,6 +31,11 @@ jobs:
           $env:V2RAYN_TEST_CORES = (Resolve-Path ./dist/cores).Path
           $env:V2RN_CHECK_XRAY_TUN = '1'
           cargo test --locked -- --include-ignored --skip fetch_test_chain
+      - name: Exercise GPUI control hit testing
+        run: |
+          $env:V2RAYN_TEST_WARP = '1'
+          $events = @(& ./dist/v2rayn-rs.exe --ui-smoke --clicks)
+          if ($LASTEXITCODE -or $events -notcontains 'GPUI click suite OK') { throw 'GPUI click regression' }
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: ./scripts/network-proxy.ps1 -Action Test
       - run: ./scripts/subscription.ps1 -Action Test

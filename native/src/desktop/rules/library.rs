@@ -9,21 +9,21 @@ use std::{
 #[serde(deny_unknown_fields)]
 pub(super) struct Bundle {
     #[serde(default)]
-    original_active: bool,
-    remarks: String,
-    sort: i32,
-    rules: Vec<Value>,
-    final_tag: String,
+    pub(super) original_active: bool,
+    pub(super) remarks: String,
+    pub(super) sort: i32,
+    pub(super) rules: Vec<Value>,
+    pub(super) final_tag: String,
     #[serde(default)]
-    srs_dir: String,
+    pub(super) srs_dir: String,
     #[serde(default)]
-    region: String,
+    pub(super) region: String,
     #[serde(default)]
-    icon: String,
+    pub(super) icon: String,
     #[serde(default = "as_is")]
-    domain_strategy: String,
+    pub(super) domain_strategy: String,
     #[serde(default = "automatic")]
-    resolve_strategy: String,
+    pub(super) resolve_strategy: String,
 }
 fn as_is() -> String {
     "AsIs".into()
@@ -41,7 +41,7 @@ pub(super) struct Library {
     pub(super) icon: String,
 }
 const MAX: u64 = 8 * 1024 * 1024;
-fn location() -> Result<PathBuf> {
+pub(super) fn location() -> Result<PathBuf> {
     let dir = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
@@ -72,7 +72,7 @@ fn check(items: &[Bundle]) -> Result<()> {
     }
     Ok(())
 }
-fn load(path: &Path) -> Result<Vec<Bundle>> {
+pub(super) fn load(path: &Path) -> Result<Vec<Bundle>> {
     let file = match std::fs::File::open(path) {
         Ok(f) => f,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
@@ -315,15 +315,8 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                 if p.session.is_some() {
                     return Err("請先停止核心");
                 }
-                let mut policy = p.policy();
                 let item = &p.rules.library.items[p.rules.library.one()?];
-                policy["rules"] = json!(item.rules);
-                policy["final"] = json!(item.final_tag);
-                policy["srs_dir"] = json!(item.srs_dir);
-                policy["region"] = json!(item.region);
-                policy["domain_strategy"] = json!(item.domain_strategy);
-                policy["resolve_strategy"] = json!(item.resolve_strategy);
-                crate::network::bind_profiles(&mut policy, &p.rows)?;
+                let policy = quick::merge(p.policy(), item, &p.rows)?;
                 let cfg =
                     p.engine
                         .configured(&crate::Profile::demo(6), p.options.port(), &policy)?;
@@ -332,6 +325,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                         .validate(&cfg)
                         .map_err(|_| "地區規則驗證失敗，請更新 geoip.dat、geosite.dat 或 .srs")?
                 }
+                p.rules.quick.current = Some(item.clone());
                 p.tools.policy = Some(policy);
                 open(p);
                 p.status = "已設為本次活動規則，下次啟動核心生效".into();

@@ -27,7 +27,7 @@ pub(super) fn btn(
     active: bool,
     cx: &Context<Panel>,
 ) -> gpui::Stateful<Div> {
-    row()
+    click_smoke::target(row(), id)
         .id(id)
         .justify_center()
         .cursor_pointer()
@@ -48,7 +48,77 @@ pub(super) fn btn(
         .child(theme::label(id, text.into()))
         .on_click(cx.listener(move |s, _, _, cx| s.action(id, cx)))
 }
+pub(super) struct Split {
+    height: f32,
+    width: f32,
+    drag: Option<(bool, f32, f32)>,
+}
+impl Default for Split {
+    fn default() -> Self {
+        Self {
+            height: 196.,
+            width: 348.,
+            drag: None,
+        }
+    }
+}
+fn panel_size(side: bool, size: f32, extent: f32) -> f32 {
+    let available = (extent - if side { 550. } else { 332. }).max(72.);
+    size.clamp(
+        (if side { 220_f32 } else { 108_f32 }).min(available),
+        available,
+    )
+}
+#[test]
+fn split_bounds() {
+    assert_eq!(panel_size(true, 348., 1200.), 348.);
+    assert_eq!(panel_size(false, 196., 800.), 196.);
+    assert_eq!(panel_size(false, 600., 800.), 468.);
+    assert_eq!(panel_size(true, 500., 800.), 250.);
+    assert_eq!(panel_size(false, 0., 300.), 72.);
+}
 impl Panel {
+    fn splitter(&self, side: bool, extent: f32, cx: &Context<Self>) -> Div {
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .when(side, |v| {
+                v.w(px(8.))
+                    .h_full()
+                    .cursor(gpui::CursorStyle::ResizeLeftRight)
+            })
+            .when(!side, |v| {
+                v.h(px(8.)).w_full().cursor(gpui::CursorStyle::ResizeUpDown)
+            })
+            .child(
+                div()
+                    .bg(rgb(0xb3c2d5))
+                    .rounded_full()
+                    .w(px(if side { 3. } else { 42. }))
+                    .h(px(if side { 42. } else { 3. })),
+            )
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(move |s, e: &gpui::MouseDownEvent, _, cx| {
+                    if e.click_count == 2 {
+                        if side {
+                            s.split.width = 348.
+                        } else {
+                            s.split.height = 196.
+                        }
+                        s.split.drag = None;
+                    } else {
+                        let offset = if side { e.position.x } else { e.position.y };
+                        let initial = if side { s.split.width } else { s.split.height };
+                        s.split.drag =
+                            Some((side, offset.into(), panel_size(side, initial, extent)))
+                    }
+                    cx.notify()
+                }),
+            )
+    }
     fn nodes(&self, cx: &mut Context<Self>) -> Div {
         let host_width = options::width(self);
         let controls =
@@ -208,6 +278,7 @@ impl Panel {
                                             }
                                         });
                                     row()
+                                        .when(i == 0, |v| click_smoke::target(v, "row-zero"))
                                         .w_full()
                                         .id(i)
                                         .when(
@@ -453,7 +524,9 @@ impl Panel {
 }
 impl Render for Panel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if std::env::args().nth(1).as_deref() == Some("--ui-smoke") {
+        if click_smoke::enabled() {
+            click_smoke::drive(window, cx, self.smoke_page);
+        } else if std::env::args().nth(1).as_deref() == Some("--ui-smoke") {
             let panel = cx.entity();
             let step = self.smoke_page;
             window.on_next_frame(move |_, cx| {
@@ -572,21 +645,31 @@ impl Render for Panel {
                 false,
                 cx,
             ));
+        let width: f32 = window.viewport_size().width.into();
+        let height: f32 = window.viewport_size().height.into();
         let page = if self.page != "nodes" {
             self.secondary(cx)
         } else {
             match self.layout {
                 0 => col()
                     .size_full()
-                    .gap_2()
                     .child(self.nodes(cx))
-                    .child(self.monitor(cx).h(px(196.)).flex_none()),
+                    .child(self.splitter(false, height, cx))
+                    .child(
+                        self.monitor(cx)
+                            .h(px(panel_size(false, self.split.height, height)))
+                            .flex_none(),
+                    ),
                 1 => div()
                     .flex()
                     .size_full()
-                    .gap_2()
                     .child(self.nodes(cx).min_w_0())
-                    .child(self.monitor(cx).w(px(348.)).flex_none()),
+                    .child(self.splitter(true, width, cx))
+                    .child(
+                        self.monitor(cx)
+                            .w(px(panel_size(true, self.split.width, width)))
+                            .flex_none(),
+                    ),
                 _ => col()
                     .size_full()
                     .gap_2()
@@ -626,7 +709,7 @@ impl Render for Panel {
                 tun(),
                 cx,
             ))
-            .child(btn("policy", "路由", false, cx))
+            .child(btn("quick-routes", rules::quick_label(self), false, cx))
             .when_some(self.options.lan_label(), |r, text| r.child(hint(text)))
             .when_some(self.options.traffic.label(), |row, text| {
                 row.child(hint(text))
@@ -656,6 +739,26 @@ impl Render for Panel {
             .relative()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
+            .on_mouse_move(cx.listener(move |s, e: &gpui::MouseMoveEvent, _, cx| {
+                if let Some((side, start, initial)) = s.split.drag {
+                    if e.pressed_button != Some(gpui::MouseButton::Left) {
+                        s.split.drag = None;
+                        return;
+                    }
+                    if side {
+                        s.split.width =
+                            panel_size(true, initial + start - f32::from(e.position.x), width)
+                    } else {
+                        s.split.height =
+                            panel_size(false, initial + start - f32::from(e.position.y), height)
+                    }
+                    cx.notify()
+                }
+            }))
+            .on_mouse_up(
+                gpui::MouseButton::Left,
+                cx.listener(|s, _, _, _| s.split.drag = None),
+            )
             .size_full()
             .bg(rgb(0xf1f4fa))
             .font_family(self.options.font())
@@ -675,6 +778,7 @@ impl Render for Panel {
         if !self.popup.is_empty() {
             let mut inner = card().w(px(420.)).p_5().gap_2();
             inner = match self.popup {
+                "quick-routes" => inner.child(rules::quick_view(self, cx)),
                 "sysproxy" => inner.child("系統代理").children(
                     [
                         ("clear", "清除系統代理"),

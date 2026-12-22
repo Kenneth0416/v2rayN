@@ -73,7 +73,7 @@ fn confirm(engine: Engine, fallback: bool) -> bool {
 }
 
 impl Panel {
-    fn start_ready(&mut self, index: usize) -> Result<Session, &'static str> {
+    pub(super) fn start_ready(&mut self, index: usize) -> Result<Session, &'static str> {
         let mut session = self.start_node(index)?;
         let addr = SocketAddr::from(([127, 0, 0, 1], self.options.port()));
         let deadline = Instant::now() + Duration::from_secs(4);

@@ -249,19 +249,7 @@ impl Panel {
         if self.session.is_some()
             && matches!(
                 act,
-                "remove"
-                    | "delete"
-                    | "edit"
-                    | "new"
-                    | "custom"
-                    | "outbound"
-                    | "top"
-                    | "up"
-                    | "down"
-                    | "bottom"
-                    | "dedup"
-                    | "sort"
-                    | "engine"
+                "remove" | "delete" | "edit" | "new" | "custom" | "outbound" | "dedup" | "engine"
             )
         {
             self.status = "請先停止目前的核心再修改節點或切換核心".into();
@@ -318,28 +306,6 @@ impl Panel {
             "open" => self.open(),
             #[cfg(windows)]
             "import-config" => migration::choose(self),
-            "sort" => {
-                let mut order: Vec<_> = (0..self.rows.len()).collect();
-                order.sort_by_key(|i| self.latency.get(i).copied().flatten().unwrap_or(u64::MAX));
-                self.selected = self
-                    .selected
-                    .and_then(|i| order.iter().position(|v| *v == i));
-                let old = std::mem::take(&mut self.rows);
-                let latency = std::mem::take(&mut self.latency);
-                let results = std::mem::take(&mut self.results);
-                self.reset_metrics();
-                for (idx, i) in order.into_iter().enumerate() {
-                    self.rows.push(old[i].clone());
-                    if let Some(ms) = latency.get(&i) {
-                        self.latency.insert(idx, *ms);
-                    }
-                    if let Some(v) = results.get(&i) {
-                        self.results.insert(idx, v.clone());
-                    }
-                }
-                self.refresh();
-                self.status = "已按 TCP 延遲排序".into()
-            }
             "file" => self.file(),
             #[cfg(windows)]
             "save" => self.save(),
@@ -371,6 +337,7 @@ impl Panel {
                 self.refresh()
             }
             "filter" => self.filter_next(),
+            "quick-routes" => rules::quick_open(self),
             "toggle-tun" => self.toggle_tun(cx),
             "sysproxy" => self.popup = "sysproxy",
             "policy" | "rules" => {
@@ -513,21 +480,38 @@ impl Panel {
                 self.refresh();
                 self.status = format!("已合併 {} 個相同節點", old - self.rows.len())
             }
-            "top" | "up" | "down" | "bottom" => {
-                let n = i.unwrap();
-                let j = match act {
-                    "top" => 0,
-                    "up" => n.saturating_sub(1),
-                    "down" => (n + 1).min(self.rows.len() - 1),
-                    _ => self.rows.len() - 1,
-                };
-                let p = self.rows.remove(n);
-                self.rows.insert(j, p);
-                self.reset_metrics();
-                self.refresh();
-                self.select(j, false, false);
-                if let Some(ix) = self.visible.iter().position(|v| *v == j) {
-                    self.scroll.scroll_to_item(ix, gpui::ScrollStrategy::Center)
+            "sort" | "top" | "up" | "down" | "bottom" => {
+                if self.test.is_some() || self.batch.is_some() {
+                    self.status = "請等測試結束或按 Esc 停止，再調整順序".into();
+                } else if let Some(order) = visible_order(
+                    &self.visible,
+                    act,
+                    self.selected,
+                    &self.latency,
+                    self.latency_descending,
+                ) {
+                    let dest = apply_order(&mut self.rows, &self.visible, &order);
+                    remap_metrics(&mut self.latency, &dest);
+                    remap_metrics(&mut self.results, &dest);
+                    self.selected = self.selected.map(|i| dest[i]);
+                    self.active = self.active.map(|i| dest[i]);
+                    self.marked = self.marked.iter().map(|&i| dest[i]).collect();
+                    self.refresh();
+                    if act == "sort" {
+                        self.status = if self.latency_descending {
+                            "可見節點已按 TCP 延遲降序排列"
+                        } else {
+                            "可見節點已按 TCP 延遲升序排列"
+                        }
+                        .into();
+                        self.latency_descending = !self.latency_descending;
+                    }
+                    if let Some(ix) = self
+                        .selected
+                        .and_then(|i| self.visible.binary_search(&i).ok())
+                    {
+                        self.scroll.scroll_to_item(ix, gpui::ScrollStrategy::Center)
+                    }
                 }
             }
             "exportfile" | "export" => match self.node_config(i.unwrap()) {
@@ -688,4 +672,122 @@ fn original_keys() {
     assert_eq!(lookup("s", true), Some("scan"));
     assert_eq!(lookup("f", true), Some("qr"));
     assert_eq!(KEYS.len(), 19);
+}
+
+// WPF moves the focused profile within ProfileItems. The global vector can
+// contain unrelated subscriptions or rows hidden by a filter in between.
+fn visible_order(
+    visible: &[usize],
+    action: &str,
+    selected: Option<usize>,
+    latency: &HashMap<usize, Option<u64>>,
+    descending: bool,
+) -> Option<Vec<usize>> {
+    if visible.len() < 2 {
+        return None;
+    }
+    let mut order = visible.to_vec();
+    if action == "sort" {
+        order.sort_by_key(
+            |i| match latency.get(i).copied().flatten().filter(|ms| *ms > 0) {
+                Some(ms) => (false, if descending { u64::MAX - ms } else { ms }),
+                None => (true, 0),
+            },
+        );
+    } else {
+        let from = visible.binary_search(&selected?).ok()?;
+        let last = visible.len() - 1;
+        let to = match action {
+            "top" => 0,
+            "up" => from.saturating_sub(1),
+            "down" => (from + 1).min(last),
+            "bottom" => last,
+            _ => return None,
+        };
+        if to == from {
+            return None;
+        }
+        let id = order.remove(from);
+        order.insert(to, id);
+    }
+    Some(order)
+}
+
+// old index -> new index. Hidden rows map to themselves. Apply the permutation
+// with swaps so moving nodes never duplicates credentials or resets diagnostics.
+fn apply_order<T>(rows: &mut [T], visible: &[usize], order: &[usize]) -> Vec<usize> {
+    let mut dest = (0..rows.len()).collect::<Vec<_>>();
+    for (&from, &to) in order.iter().zip(visible) {
+        dest[from] = to
+    }
+    let mut remaining = dest.clone();
+    for &i in visible {
+        while remaining[i] != i {
+            let j = remaining[i];
+            rows.swap(i, j);
+            remaining.swap(i, j);
+        }
+    }
+    dest
+}
+fn remap_metrics<T>(values: &mut HashMap<usize, T>, dest: &[usize]) {
+    *values = values
+        .drain()
+        .filter_map(|(i, value)| dest.get(i).map(|&j| (j, value)))
+        .collect()
+}
+
+#[test]
+fn move_shortcuts_keep_hidden_rows_and_metrics() {
+    let visible = [1, 3, 4, 7];
+    for (key, expected) in [
+        ("t", [0, 4, 2, 1, 3, 5, 6, 7]),
+        ("u", [0, 1, 2, 4, 3, 5, 6, 7]),
+        ("d", [0, 1, 2, 3, 7, 5, 6, 4]),
+        ("b", [0, 1, 2, 3, 7, 5, 6, 4]),
+    ] {
+        let mut rows = [0, 1, 2, 3, 4, 5, 6, 7];
+        let mut latency = HashMap::from([(4, Some(45)), (2, Some(22))]);
+        let order = visible_order(
+            &visible,
+            lookup(key, false).unwrap(),
+            Some(4),
+            &latency,
+            false,
+        )
+        .unwrap();
+        let dest = apply_order(&mut rows, &visible, &order);
+        remap_metrics(&mut latency, &dest);
+        assert_eq!(rows, expected);
+        for (id, new) in dest.iter().enumerate() {
+            assert_eq!(rows[*new], id)
+        }
+        assert_eq!(latency[&dest[4]], Some(45));
+        assert_eq!(latency[&2], Some(22));
+    }
+    let latency = HashMap::new();
+    assert!(visible_order(&visible, "up", Some(1), &latency, false).is_none());
+    assert!(visible_order(&visible, "down", Some(7), &latency, false).is_none());
+    assert!(visible_order(&visible, "top", Some(2), &latency, false).is_none());
+}
+
+#[test]
+fn filtered_sort_keeps_failed_tests_last_and_ties_stable() {
+    let latency = HashMap::from([
+        (0, Some(1)),
+        (1, Some(51)),
+        (2, None),
+        (3, Some(10)),
+        (5, Some(0)),
+        (6, Some(10)),
+    ]);
+    let visible = [1, 2, 3, 5, 6, 7];
+    assert_eq!(
+        visible_order(&visible, "sort", None, &latency, false).unwrap(),
+        [3, 6, 1, 2, 5, 7]
+    );
+    assert_eq!(
+        visible_order(&visible, "sort", None, &latency, true).unwrap(),
+        [1, 3, 6, 2, 5, 7]
+    );
 }
