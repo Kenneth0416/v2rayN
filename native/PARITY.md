@@ -10,10 +10,10 @@
 
 | 類別 | 已接上 | 部分 | 待做 | 合計 |
 |---|---:|---:|---:|---:|
-| 快捷鍵 | 41 | 3 | 0 | 44 |
+| 快捷鍵 | 43 | 1 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 84 | 59 | 0 | 143 |
-| 設定與操作 | 209 | 173 | 0 | 382 |
+| 選單 | 86 | 57 | 0 | 143 |
+| 設定與操作 | 210 | 172 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -40,8 +40,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ctrl-v (Key.V)](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L219) | MainWindow_PreviewKeyDown · AddServerViaClipboardAsync() | 部分 | [actions](src/desktop/actions.rs) · 貼上節點 |
-| [ctrl-s (Key.S)](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L228) | MainWindow_PreviewKeyDown · ScanScreenTaskAsync() | 部分 | [actions](src/desktop/actions.rs) · 掃描螢幕 QR 碼 |
+| [ctrl-v (Key.V)](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L219) | MainWindow_PreviewKeyDown · AddServerViaClipboardAsync() | 已接上 | [actions](src/desktop/actions.rs) · 主清單貼上直接加入目前分組，文字欄保留貼上，空白剪貼簿不執行 |
+| [ctrl-s (Key.S)](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L228) | MainWindow_PreviewKeyDown · ScanScreenTaskAsync() | 已接上 | [tray](src/desktop/tray.rs) · 暫隱 Windows 主視窗、掃描螢幕 QR 後恢復，搜尋列有焦點時也可使用 |
 | [f5 (Key.F5)](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs#L235) | MainWindow_PreviewKeyDown · Reload() | 已接上 | [actions](src/desktop/actions.rs) · 重新載入核心 |
 
 ### [ProfilesSelectWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/ProfilesSelectWindow.xaml.cs)
@@ -58,7 +58,7 @@
 |---|---|---|---|
 | [ctrl-a (Key.A)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L227) | LstProfiles_PreviewKeyDown · menuSelectAll_Click(null, null) | 已接上 | [actions](src/desktop/actions.rs) · 全選 |
 | [ctrl-c (Key.C)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L231) | LstProfiles_PreviewKeyDown · Export2ShareUrlAsync(false) | 已接上 | [actions](src/desktop/actions.rs) · 依清單順序複製可分享的選取項，略過無法轉換者，使用 Windows 換行 |
-| [ctrl-d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L235) | LstProfiles_PreviewKeyDown · EditServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 編輯節點 |
+| [ctrl-d (Key.D)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L235) | LstProfiles_PreviewKeyDown · EditServerAsync() | 部分 | [actions](src/desktop/actions.rs) · 可編輯執行中的非活動節點，不打斷連線。活動節點需先停止再編輯 |
 | [ctrl-f (Key.F)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L239) | LstProfiles_PreviewKeyDown · ShareServerAsync() | 已接上 | [actions](src/desktop/actions.rs) · 顯示選中節點的 QR 碼及唯讀分享內容，無法產生分享連結時顯示原因，Esc 關閉 |
 | [ctrl-o (Key.O)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L243) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Tcping) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
 | [ctrl-r (Key.R)](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml.cs#L247) | LstProfiles_PreviewKeyDown · ServerSpeedtest(ESpeedActionType.Realping) | 已接上 | [actions](src/desktop/actions.rs) · 僅測試選取項目，空選取不啟動。測試端點及排程差異見選單 |
@@ -126,8 +126,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuLocalBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L66) | 備份到本地 | 部分 | [dav/local](src/desktop/dav/local.rs) · 同帳戶 DPAPI 工作區備份，還原需預覽確認並另開新工作區，不覆寫既有資料，不支援原版壓縮檔 |
-| [menuLocalRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L87) | 從本地恢復 | 部分 | [dav/local](src/desktop/dav/local.rs) · 同帳戶 DPAPI 工作區備份，還原需預覽確認並另開新工作區，不覆寫既有資料，不支援原版壓縮檔 |
+| [menuLocalBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L66) | 備份到本地 | 部分 | [dav/local](src/desktop/dav/local.rs) · 同帳戶 DPAPI 工作區備份，還原需預覽確認並另開新工作區，不覆寫既有資料，可匯入原版 ZIP 設定與資料庫，尚無 ZIP 匯出 |
+| [menuLocalRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L87) | 從本地恢復 | 部分 | [dav/local](src/desktop/dav/local.rs) · 同帳戶 DPAPI 工作區備份，還原需預覽確認並另開新工作區，不覆寫既有資料，可匯入原版 ZIP 設定與資料庫，尚無 ZIP 匯出 |
 | [menuWebDavCheck](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L206) | WebDav 可用檢查 | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
 | [menuRemoteBackup](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L226) | 備份到遠端 (WebDAV) | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
 | [menuRemoteRestore](../v2rayN/v2rayN.Windows/Views/BackupAndRestoreView.xaml#L246) | 從遠端恢復 (WebDAV) | 部分 | [dav](src/desktop/dav.rs) · HTTPS WebDAV，確認後傳送 DPAPI 加密的工作區副本，附加還原前須再次確認 |
@@ -210,8 +210,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuMsgViewSelectAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L92) | 全選 · Ctrl+A | 部分 | [logs](src/desktop/logs.rs) · 支援右鍵選單、Ctrl+A 全選、Ctrl+C 複製整行、Ctrl+F 篩選，Ctrl 或 Shift 多選 |
-| [menuMsgViewCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L97) | 複製 · Ctrl+C | 部分 | [logs](src/desktop/logs.rs) · 支援右鍵選單、Ctrl+A 全選、Ctrl+C 複製整行、Ctrl+F 篩選，Ctrl 或 Shift 多選 |
+| [menuMsgViewSelectAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L92) | 全選 · Ctrl+A | 已接上 | [logs](src/desktop/logs.rs) · 右鍵選單、Ctrl+A 全選、Ctrl+C 複製、拖曳跨行選字與 Ctrl 或 Shift 多選 |
+| [menuMsgViewCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L97) | 複製 · Ctrl+C | 已接上 | [logs](src/desktop/logs.rs) · 右鍵選單、Ctrl+A 全選、Ctrl+C 複製、拖曳跨行選字與 Ctrl 或 Shift 多選 |
 | [menuMsgViewCopyAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L102) | 複製所有 | 已接上 | [logs](src/desktop/logs.rs) · 複製目前顯示的所有記錄 |
 | [menuMsgViewClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L106) | 清除所有 | 已接上 | [logs](src/desktop/logs.rs) · 清空畫面，不刪除核心日誌檔 |
 
@@ -221,7 +221,7 @@
 |---|---|---|---|
 | [menuMixedTestServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L91) | 一鍵延遲與速度測試 (Ctrl+E) | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 背景核心測試，目標及排程不完全相同 |
 | [menuSetDefaultServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L124) | 設為活動 · Enter | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
-| [menuEditServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L129) | 編輯 · Ctrl+D | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
+| [menuEditServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L129) | 編輯 · Ctrl+D | 部分 | [actions](src/desktop/actions.rs) · 可編輯執行中的非活動節點，不打斷連線。活動節點需先停止再編輯 |
 | [menuCopyServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L134) | 複製所選 | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuRemoveServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L138) | 移除所選 (多選) · Back | 已接上 | [actions](src/desktop/actions.rs) · 節點操作，限目前清單 |
 | [menuRemoveDuplicateServer](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L143) | 移除重複 | 部分 | [actions](src/desktop/actions.rs) · 僅支援可轉換的節點 |
@@ -574,7 +574,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbMsgFilter](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L23) | 過濾 (允許正則) | 部分 | [logs](src/desktop/logs.rs) · 預設清單、自訂正規表示式與偏好保存 |
+| [cmbMsgFilter](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L23) | 過濾 (允許正則) | 已接上 | [logs](src/desktop/logs.rs) · 原版預設清單、自訂正規表示式、偏好匯入與保存 |
 | [btnCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L33) | 複製所有 | 已接上 | [logs](src/desktop/logs.rs) · 複製目前顯示的所有記錄 |
 | [btnClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L43) | 清除所有 | 已接上 | [logs](src/desktop/logs.rs) · 清空畫面，不刪除核心日誌檔 |
 | [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L58) | 自動重新整理 | 已接上 | [logs](src/desktop/logs.rs) · 暫停及恢復更新，可自動捲至末行 |

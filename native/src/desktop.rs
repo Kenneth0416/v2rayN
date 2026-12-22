@@ -163,7 +163,7 @@ impl Panel {
         }
         if self.history.last() != Some(&self.status) {
             self.history.push(self.status.clone());
-            if self.history.len() > 300 {
+            if self.history.len() > 500 {
                 self.history.remove(0);
             }
             cx.notify()

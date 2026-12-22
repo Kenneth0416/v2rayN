@@ -87,6 +87,75 @@ fn copy_srs(src: &Path, dir: &Path) -> Result<usize> {
 }
 
 pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
+    if src.is_file()
+        && src
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+    {
+        return import_zip(
+            fs::File::open(src).map_err(|_| "無法讀取備份")?,
+            dest,
+            check,
+        );
+    }
+    import_dir(src, dest, check)
+}
+pub(super) fn import_zip(file: fs::File, dest: &Path, check: bool) -> Result<String> {
+    const BAD: &str = "需要原版 ZIP 中的 guiConfigs/guiNConfig.json 和 guiNDB.db";
+    const MB: u64 = 1024 * 1024;
+    if file.metadata().map_err(|_| BAD)?.len() > 512 * MB {
+        return Err("備份過大");
+    }
+    let mut archive = zip::ZipArchive::new(file).map_err(|_| BAD)?;
+    if archive.len() > 8192 {
+        return Err("備份檔案過多");
+    }
+    let tmp = tempfile::tempdir().map_err(|_| BAD)?;
+    let src = tmp.path().join("guiConfigs");
+    fs::create_dir(&src).map_err(|_| BAD)?;
+    let mut prefix = None;
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|_| BAD)?;
+        if !entry.is_file() {
+            continue;
+        }
+        let path = entry.name().replace('\\', "/");
+        let Some((base, name)) = path.rsplit_once('/') else {
+            continue;
+        };
+        let limit = match name {
+            "guiNConfig.json" => 16 * MB,
+            "guiNDB.db" | "guiNDB.db-wal" => 128 * MB,
+            _ => continue,
+        };
+        if !(base == "guiConfigs"
+            || base
+                .strip_suffix("/guiConfigs")
+                .is_some_and(|p| !p.contains('/') && p.starts_with("v2rayN_")))
+        {
+            continue;
+        }
+        if prefix.get_or_insert_with(|| base.to_owned()) != base
+            || entry.size() > limit
+            || entry.is_symlink()
+        {
+            return Err(BAD);
+        }
+        // Only fixed allowlisted filenames are used on disk.
+        let mut out = fs::File::create_new(src.join(name)).map_err(|_| BAD)?;
+        let len = entry.size();
+        let copied = std::io::copy(&mut std::io::Read::take(&mut entry, limit + 1), &mut out)
+            .map_err(|_| BAD)?;
+        if copied != len {
+            return Err(BAD);
+        }
+    }
+    if !src.join("guiNConfig.json").is_file() || !src.join("guiNDB.db").is_file() {
+        return Err(BAD);
+    }
+    import_dir(&src, dest, check)
+}
+fn import_dir(src: &Path, dest: &Path, check: bool) -> Result<String> {
     if dest.exists() {
         return Err("請指定不存在的新目錄");
     }
@@ -104,6 +173,7 @@ pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
     let stage = tempfile::tempdir_in(parent).map_err(|_| "無法建立暫存目錄")?;
     let dir = stage.path().join("v2rayN-rs");
     fs::create_dir(&dir).map_err(|_| "無法建立工作區")?;
+    super::logs::stage_import(&json, &dir)?;
     super::theme::stage_import(&json, &dir)?;
     super::updates::stage_import(&json, &dir)?;
     let open = |p: &Path| {

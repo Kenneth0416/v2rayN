@@ -331,7 +331,9 @@ fn action(s: &mut Panel, id: &str) {
         }
         "確定" => match ed.profile(s.options.port()) {
             Ok(node) => {
-                s.engine = ed.engine;
+                if s.session.is_none() {
+                    s.engine = ed.engine;
+                }
                 s.custom = None;
                 s.finish_edit(node)
             }

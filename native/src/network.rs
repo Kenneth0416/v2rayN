@@ -6,6 +6,7 @@
 pub mod region_assets;
 use serde_json::{Value, json};
 use std::net::IpAddr;
+mod resolver;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub fn sample() -> Value {
@@ -93,13 +94,9 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
     }
     let dns = obj
         .get("dns")
-        .map(|v| {
-            v.as_str()
-                .and_then(|s| s.parse::<IpAddr>().ok())
-                .filter(|ip| !ip.is_unspecified() && !ip.is_multicast())
-                .ok_or("DNS 必須為有效 IP")
-        })
+        .map(|v| v.as_str().ok_or("DNS 必須是文字"))
         .transpose()?;
+    let bootstrap = obj.get("bootstrap").map(resolver::bootstrap).transpose()?;
     let configured = match (xray, options["tun"] == true) {
         (true, true) => obj.get("x_tun_dns").or_else(|| obj.get("x_dns")),
         (true, false) => obj.get("x_dns"),
@@ -121,15 +118,6 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
         }
         None => build_dns(options, dns, xray)?,
     };
-    let bootstrap = obj
-        .get("bootstrap")
-        .map(|v| {
-            v.as_str()
-                .and_then(|s| s.parse::<IpAddr>().ok())
-                .filter(|ip| !ip.is_unspecified() && !ip.is_multicast())
-                .ok_or("啟始 DNS 必須為有效 IP")
-        })
-        .transpose()?;
     let direct_strategy = resolution(options, "direct_strategy", xray)?;
     let dial_strategy = resolution(options, "dial_strategy", xray)?;
     if dns_settings.is_none()
@@ -157,7 +145,11 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             settings["servers"]
                 .as_array_mut()
                 .unwrap()
-                .push(json!({"type":"udp","tag":"node-bootstrap","server":ip}));
+                .push(if ip == "localhost" {
+                    json!({"type":"local","tag":"node-bootstrap"})
+                } else {
+                    json!({"type":"udp","tag":"node-bootstrap","server":ip})
+                });
         }
     }
     let use_dns = dns_settings.is_some();
@@ -285,7 +277,10 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             "../../v2rayN/ServiceLib/Sample/SampleTunInbound"
         ))
         .map_err(|_| "上游 Xray TUN 格式不支援")?;
-        if let Some(addr) = dns {
+        if let Some(addr) = dns
+            .and_then(|s| s.split(',').next()?.trim().parse::<IpAddr>().ok())
+            .or_else(|| bootstrap?.parse().ok())
+        {
             device["settings"]["dns"] = json!([addr])
         }
         device["sniffing"]["routeOnly"] = json!(true);
@@ -967,24 +962,16 @@ fn system_hosts() -> Result<String> {
     Ok(String::from_utf8_lossy(&buf).into_owned())
 }
 
-fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
+fn build_dns(v: &Value, dns: Option<&str>, x: bool) -> Result<Option<Value>> {
     let flag = |key: &str| match v.get(key) {
         None => Ok(false),
         Some(b) => b.as_bool().ok_or("DNS 選項須為布林值"),
     };
     let stale = flag("serve_stale")?;
     let parallel = flag("parallel_query")?;
-    if parallel && !x {
-        return Err("平行查詢目前僅支援 Xray");
-    }
     let direct = v
         .get("direct_dns")
-        .map(|s| {
-            s.as_str()
-                .and_then(|t| t.parse::<IpAddr>().ok())
-                .filter(|ip| !ip.is_unspecified() && !ip.is_multicast())
-                .ok_or("直連 DNS IP 無效")
-        })
+        .map(|s| resolver::list(s.as_str().ok_or("無效的直連 DNS")?))
         .transpose()?;
     let expected = match v.get("expected_ips").map(Value::as_str) {
         None | Some(Some("")) => None,
@@ -1051,6 +1038,7 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
         }
         return Ok(None);
     };
+    let remote = resolver::list(ip)?;
     let mut routes = vec![];
     if direct.is_some() {
         for item in v["rules"].as_array().into_iter().flatten() {
@@ -1092,11 +1080,13 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
         if aaaa || binding {
             return Err("封鎖 AAAA 或 HTTPS/SVCB 需使用 sing-box");
         }
-        let address = if tcp {
-            format!("tcp://{}", std::net::SocketAddr::new(ip, 53))
-        } else {
-            ip.to_string()
-        };
+        let addresses = remote
+            .iter()
+            .map(|&a| match a.parse::<IpAddr>() {
+                Ok(ip) if tcp => format!("tcp://{}", std::net::SocketAddr::new(ip, 53)),
+                _ => a.to_string(),
+            })
+            .collect::<Vec<_>>();
         let mode = match strategy {
             "ipv4" => "UseIPv4",
             "ipv6" => "UseIPv6",
@@ -1119,18 +1109,25 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
                 if domains.is_empty() {
                     continue;
                 }
-                let mut server = json!({"address":address,"domains":domains,"skipFallback":true});
-                if i == 1 {
-                    server["address"] = json!(local);
-                    server["tag"] = json!("dns-direct");
-                    if let Some(region) = expected {
-                        server["expectIPs"] = json!([region])
+                let group = if i == 1 {
+                    local.clone()
+                } else {
+                    addresses.iter().map(String::as_str).collect()
+                };
+                for address in group {
+                    let mut server =
+                        json!({"address":address,"domains":domains,"skipFallback":true});
+                    if i == 1 {
+                        server["tag"] = json!("dns-direct");
+                        if let Some(region) = expected {
+                            server["expectIPs"] = json!([region]);
+                        }
                     }
+                    servers.push(server);
                 }
-                servers.push(server);
             }
         }
-        servers.push(json!(address));
+        servers.extend(addresses.into_iter().map(Value::String));
         let mut result = json!({"servers":servers,"queryStrategy":mode,"hosts":hosts});
         if stale {
             result["serveStale"] = json!(true)
@@ -1141,7 +1138,9 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
         Ok(Some(result))
     } else {
         let mut rules = vec![];
-        let mut servers = vec![json!({"type":if tcp{"tcp"}else{"udp"},"tag":"custom","server":ip})];
+        let mut servers = vec![];
+        let bootstrap = v.get("bootstrap").is_some();
+        let tags = resolver::sing_servers(&mut servers, &remote, "custom", tcp, bootstrap);
         let mut reject = vec![];
         if aaaa {
             reject.push("AAAA")
@@ -1176,12 +1175,19 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
             rules.push(json!({"type":"logical","mode":"and","rules":[{"query_type":types},filter],"action":"route","server":"synthetic","rewrite_ttl":1}));
         }
         if let Some(local) = direct {
-            servers.push(json!({"type":"udp","server":local,"tag":"dns-direct"}));
-            for (mut rule, is_direct) in routes {
-                rule["action"] = json!("route");
-                rule["server"] = json!(if is_direct { "dns-direct" } else { "custom" });
-                rules.push(rule);
+            let local =
+                resolver::sing_servers(&mut servers, &local, "dns-direct", false, bootstrap);
+            for (rule, is_direct) in routes {
+                resolver::sing_rules(
+                    &mut rules,
+                    rule,
+                    if is_direct { &local } else { &tags },
+                    parallel,
+                );
             }
+        }
+        if tags.len() > 1 {
+            resolver::sing_rules(&mut rules, json!({}), &tags, parallel);
         }
         let mut result = json!({"servers":servers,"rules":rules,"final":"custom"});
         if stale {
@@ -1195,7 +1201,7 @@ fn build_dns(v: &Value, dns: Option<IpAddr>, x: bool) -> Result<Option<Value>> {
 }
 #[test]
 fn dns_policy() {
-    let ip = Some("1.1.1.1".parse().unwrap());
+    let ip = Some("1.1.1.1");
     let mut opts = sample();
     let ray = build_dns(&opts, ip, true).unwrap().unwrap();
     assert_eq!(ray["queryStrategy"], "UseIPv4");
@@ -1262,7 +1268,7 @@ fn matcher_types() {
 
 #[test]
 fn hosts_upstream_format_and_override() {
-    let ips = Some("1.1.1.1".parse().unwrap());
+    let ips = Some("1.1.1.1");
     let opts = json!({"common_hosts":true,"hosts":"full:dns.google 127.0.0.1 ::1 # local\n127.0.0.1 a.local b.local"});
     let ray = build_dns(&opts, ips, true).unwrap().unwrap();
     assert_eq!(ray["hosts"]["full:dns.google"], json!(["127.0.0.1", "::1"]));
@@ -1280,7 +1286,7 @@ fn hosts_upstream_format_and_override() {
 
 #[test]
 fn fake_ip_only_on_explicit_sing_tun() {
-    let ip = Some("1.1.1.1".parse().unwrap());
+    let ip = Some("1.1.1.1");
     let mut opts = json!({"fake_ip":true});
     assert!(build_dns(&opts, ip, false).is_err());
     opts["tun"] = json!(true);

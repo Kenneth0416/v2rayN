@@ -95,6 +95,24 @@ fn share_lines(
     }
 }
 
+// MainWindow_PreviewKeyDown handles clipboard imports unless a text box owns
+// paste. Ctrl+S remains available even when the profile filter has focus.
+fn main_import(key: &str, typing: bool, held: bool) -> Option<&'static str> {
+    if held {
+        return None;
+    }
+    match key {
+        "s" => Some("scan"),
+        "v" if !typing => Some("paste"),
+        _ => None,
+    }
+}
+fn active_edit(running: bool, active: Option<usize>, edit: Option<usize>) -> bool {
+    running && edit.is_some() && edit == active
+}
+fn clipboard_payload(raw: Option<String>) -> Option<String> {
+    raw.filter(|s| !s.trim().is_empty())
+}
 fn refresh_filter(key: &str, query: &str) -> bool {
     key == "enter" || query.is_empty()
 }
@@ -126,6 +144,19 @@ impl Panel {
         if self.custom.is_some() {
             custom::key(self, ev, cx);
             cx.notify();
+            return;
+        }
+        let k = &ev.keystroke;
+        if self.page == "nodes"
+            && self.editor.is_none()
+            && self.popup.is_empty()
+            && k.modifiers.control
+            && !k.modifiers.alt
+            && k.key == "s"
+        {
+            if let Some(act) = main_import("s", self.typing, ev.is_held) {
+                self.action(act, cx)
+            }
             return;
         }
         if clash::key(self, ev, cx) {
@@ -171,6 +202,14 @@ impl Panel {
                 self.action("remove", cx)
             }
             cx.notify();
+            return;
+        }
+        if k.modifiers.control
+            && !k.modifiers.alt
+            && matches!(self.page, "nodes" | "network" | "help" | "logs")
+            && let Some(act) = main_import(key, self.typing, ev.is_held)
+        {
+            self.action(act, cx);
             return;
         }
         if self.typing {
@@ -314,10 +353,15 @@ impl Panel {
         }
         let ids = self.indices();
         let i = self.selected;
+        if act == "edit" && active_edit(self.session.is_some(), self.active, i) {
+            self.status = "活動節點仍在執行，請先停止再編輯".into();
+            cx.notify();
+            return;
+        }
         if self.session.is_some()
             && matches!(
                 act,
-                "remove" | "delete" | "edit" | "new" | "custom" | "outbound" | "dedup" | "engine"
+                "remove" | "delete" | "new" | "custom" | "outbound" | "dedup" | "engine"
             )
         {
             self.status = "請先停止目前的核心再修改節點或切換核心".into();
@@ -402,14 +446,23 @@ impl Panel {
             "file" => self.file(),
             #[cfg(windows)]
             "save" => self.save(),
-            "paste" => self.import(
-                &cx.read_from_clipboard()
-                    .and_then(|c| c.text())
-                    .unwrap_or_default(),
-            ),
+            "paste" => {
+                if let Some(text) =
+                    clipboard_payload(cx.read_from_clipboard().and_then(|c| c.text()))
+                {
+                    self.import(&text);
+                }
+            }
             "scan" => {
+                #[cfg(windows)]
+                let text = tray::scan_hidden(self, diagnostic::screen);
+                #[cfg(not(windows))]
                 let text = diagnostic::screen();
-                self.import(&text)
+                if text.trim().is_empty() {
+                    self.status = "未找到有效 QR Code".into()
+                } else {
+                    self.import(&text)
+                }
             }
             "image" => {
                 if let Some(path) = rfd::FileDialog::new()
@@ -966,4 +1019,25 @@ fn filter_submission_matches_profiles_view() {
     assert!(!refresh_filter("a", "a"));
     assert!(refresh_filter("enter", "a"));
     assert!(refresh_filter("backspace", ""));
+}
+
+#[test]
+fn main_window_import_focus() {
+    assert_eq!(main_import("v", true, false), None);
+    assert_eq!(main_import("v", false, false), Some("paste"));
+    assert_eq!(main_import("s", true, false), Some("scan"));
+    assert_eq!(main_import("s", false, true), None);
+    assert!(clipboard_payload(None).is_none());
+    assert!(clipboard_payload(Some("  ".into())).is_none());
+    assert_eq!(
+        clipboard_payload(Some("payload".into())).as_deref(),
+        Some("payload")
+    );
+}
+#[test]
+fn edit_preserves_the_running_profile() {
+    assert!(active_edit(true, Some(3), Some(3)));
+    assert!(!active_edit(true, Some(3), Some(2)));
+    assert!(!active_edit(false, Some(3), Some(3)));
+    assert!(!active_edit(true, None, None));
 }

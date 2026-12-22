@@ -54,6 +54,44 @@ fn migration_preserves_source_and_rejects_overwrite() {
             "Inbound":[{"LocalPort":10808}],"WebDavItem":{"Password":"secret-only"}}"#,
         )
         .unwrap();
+        use std::io::Write;
+        for prefix in [
+            "guiConfigs",
+            "v2rayN_20261222010101/guiConfigs",
+            "../guiConfigs",
+        ] {
+            let archive = dir.path().join("backup.zip");
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(&archive).unwrap());
+            for name in ["guiNConfig.json", "guiNDB.db"] {
+                zip.start_file(
+                    format!("{prefix}/{name}"),
+                    zip::write::SimpleFileOptions::default(),
+                )
+                .unwrap();
+                zip.write_all(&std::fs::read(src.join(name)).unwrap())
+                    .unwrap();
+            }
+            drop(zip.finish().unwrap());
+            let out = dir.path().join(format!("zip-{}", prefix.len()));
+            let import = || {
+                Command::new(exe)
+                    .arg("--import-config")
+                    .arg(&archive)
+                    .arg(&out)
+                    .output()
+                    .unwrap()
+            };
+            let ok = !prefix.starts_with("..");
+            let result = import();
+            assert_eq!(
+                result.status.success(),
+                ok,
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            assert_eq!(out.join("v2rayN-rs/workspace.v2vault").exists(), ok);
+            assert!(!import().status.success());
+        }
         let dest = dir.path().join("private copy");
         let run = || {
             Command::new(exe)

@@ -41,7 +41,11 @@ struct Manifest {
     nodes: usize,
     entries: Vec<Entry>,
 }
-pub(super) struct Pending {
+pub(super) enum Pending {
+    Native(Encrypted),
+    Original(File),
+}
+pub(super) struct Encrypted {
     file: File,
     info: Manifest,
 }
@@ -195,13 +199,13 @@ fn backup(root: &Path, out: &Path, (rows, layout, engine, selected): State) -> R
         .map_err(|_| "檔案已存在或無法寫入，請選擇新檔名")?;
     Ok(info.entries.len())
 }
-fn preview(path: &Path) -> Result<Pending> {
+fn preview(path: &Path) -> Result<Encrypted> {
     let mut file = File::open(path).map_err(|_| IO)?;
     let info = serde_json::from_slice(&unframe(&mut file)?).map_err(|_| BAD)?;
     validate(&info)?;
-    Ok(Pending { file, info })
+    Ok(Encrypted { file, info })
 }
-fn restore(mut pending: Pending, parent: &Path) -> Result<PathBuf> {
+fn restore(mut pending: Encrypted, parent: &Path) -> Result<PathBuf> {
     fs::create_dir_all(parent).map_err(|_| IO)?;
     let tmp = tempfile::Builder::new()
         .prefix("restored-")
@@ -263,23 +267,42 @@ pub(super) fn action(p: &mut Panel, key: &str, cx: &mut Context<Panel>) -> Resul
             })
         }
         "local-open" => {
-            let Some(path) = dialog().pick_file() else {
+            let Some(path) = dialog()
+                .add_filter("原版 v2rayN 備份", &["zip"])
+                .pick_file()
+            else {
                 return Ok(());
             };
+            if path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+            {
+                let file = File::open(&path).map_err(|_| IO)?;
+                p.dav.local = Some(Pending::Original(file));
+                p.dav.message="原版 ZIP 將只匯入 guiConfigs 的設定與節點資料庫，建立獨立工作區。請確認來源可信。".into();
+                return Ok(());
+            }
             let pending = preview(&path)?;
             p.dav.message = format!(
                 "備份清單包含 {} 筆節點及 {} 個檔案。確認後檢查所有檔案，並建立獨立工作區。",
                 pending.info.nodes,
                 pending.info.entries.len()
             );
-            p.dav.local = Some(pending);
+            p.dav.local = Some(Pending::Native(pending));
             return Ok(());
         }
         "local-apply" => {
             let pending = p.dav.local.take().ok_or(BAD)?;
             let dest = parent()?.join("v2rayN-rs-imports");
             cx.background_executor().spawn(async move {
-                let root = restore(pending, &dest)?;
+                let root = match pending {
+                    Pending::Native(pending) => restore(pending, &dest)?,
+                    Pending::Original(file) => {
+                        let root = dest.join(format!("restored-{}", uuid::Uuid::new_v4()));
+                        super::super::migration::import_zip(file, &root, false)?;
+                        root
+                    }
+                };
                 let started = std::env::current_exe()
                     .and_then(|exe| Command::new(exe).env("LOCALAPPDATA", &root).spawn())
                     .is_ok();

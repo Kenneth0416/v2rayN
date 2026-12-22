@@ -50,6 +50,37 @@ impl Preferences {
         Ok(())
     }
 }
+pub(super) fn stage_import(
+    json: &serde_json::Value,
+    dir: &std::path::Path,
+) -> Result<(), &'static str> {
+    let Some(ui) = json
+        .get("MsgUIItem")
+        .or_else(|| json.get("msgUIItem"))
+        .or_else(|| json.get("msgUiItem"))
+    else {
+        return Ok(());
+    };
+    let query = ui
+        .get("MainMsgFilter")
+        .or_else(|| ui.get("mainMsgFilter"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default();
+    let paused = !ui
+        .get("AutoRefresh")
+        .or_else(|| ui.get("autoRefresh"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    let query = if query.chars().count() <= 256 && matcher(query).is_ok() {
+        query.to_owned()
+    } else {
+        String::new()
+    };
+    Preferences { query, paused }
+        .save(&dir.join("messages.json"))
+        .map_err(|_| "無法儲存日誌偏好")
+}
+
 fn matcher(query: &str) -> Result<regex::Regex, regex::Error> {
     regex::RegexBuilder::new(query)
         .case_insensitive(true)
@@ -69,6 +100,10 @@ pub(super) struct Logs {
     presets: bool,
     committed: String,
     query: String,
+    caret: usize,
+    replace_query: bool,
+    drag_start: Option<(usize, usize)>,
+    range: Option<((usize, usize), (usize, usize))>,
     rows: Vec<String>,
     visible: Vec<usize>,
     invalid: bool,
@@ -108,7 +143,53 @@ impl Logs {
         self.editing = false;
         self.save()
     }
+    fn query_replace(&mut self, s: &str) {
+        if self.replace_query {
+            self.query.clear();
+            self.caret = 0;
+            self.replace_query = false;
+        }
+        let accepted: String = s
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(256usize.saturating_sub(self.query.chars().count()))
+            .collect();
+        self.query.insert_str(self.caret, &accepted);
+        self.caret += accepted.len();
+    }
+    fn begin_drag(&mut self, i: usize, offset: usize, ctrl: bool, shift: bool) {
+        self.select(i, ctrl, shift);
+        if !ctrl && !shift {
+            self.drag_start = Some((i, offset));
+        }
+    }
+    fn extend_drag(&mut self, i: usize, offset: usize) {
+        let Some(start) = self.drag_start else {
+            return;
+        };
+        let end = (i, offset);
+        if start == end {
+            return;
+        }
+        let lo = start.min(end);
+        let hi = start.max(end);
+        self.range = Some((lo, hi));
+        self.selected = (lo.0..=hi.0).collect();
+    }
+    fn row_range(&self, index: usize) -> Option<std::ops::Range<usize>> {
+        let ((first, start), (last, end)) = self.range?;
+        if !(first..=last).contains(&index) {
+            return None;
+        }
+        let text = &self.rows[*self.visible.get(index)?];
+        let safe = |at: usize| text.floor_char_boundary(at.min(text.len()));
+        let a = if index == first { safe(start) } else { 0 };
+        let b = if index == last { safe(end) } else { text.len() };
+        Some(a..b)
+    }
     fn refresh(&mut self) {
+        self.drag_start = None;
+        self.range = None;
         self.selected.clear();
         self.anchor = None;
         let matcher = matcher(&self.query);
@@ -132,6 +213,7 @@ impl Logs {
         self.presets = false;
     }
     fn blur(&mut self) {
+        self.drag_start = None;
         self.menu = false;
         self.presets = false;
         self.focused = false;
@@ -140,6 +222,8 @@ impl Logs {
         page == "logs" || (page == "nodes" && tab == 0 && self.focused && !typing)
     }
     fn select(&mut self, i: usize, ctrl: bool, shift: bool) {
+        self.range = None;
+        self.drag_start = None;
         if !ctrl {
             self.selected.clear()
         }
@@ -157,7 +241,14 @@ impl Logs {
             .iter()
             .enumerate()
             .filter(|(i, _)| all || self.selected.contains(i))
-            .map(|(_, k)| self.rows[*k].as_str())
+            .map(|(i, k)| {
+                let row = self.rows[*k].as_str();
+                if !all && let Some(span) = self.row_range(i) {
+                    &row[span]
+                } else {
+                    row
+                }
+            })
             .collect::<Vec<_>>()
             .join("\n")
     }
@@ -226,11 +317,15 @@ pub(super) fn poll(p: &mut Panel) -> bool {
     let same_prefix = next.starts_with(&l.rows);
     let selection = std::mem::take(&mut l.selected);
     let anchor = l.anchor;
+    let range = l.range;
+    let drag = l.drag_start;
     l.rows = next;
     l.refresh();
     if same_prefix {
         l.selected = selection;
         l.anchor = anchor;
+        l.range = range;
+        l.drag_start = drag;
     }
     true
 }
@@ -261,7 +356,11 @@ fn action(p: &mut Panel, id: &str, cx: &mut Context<Panel>) {
                 cx.write_to_clipboard(gpui::ClipboardItem::new_string(text))
             }
         }
-        "logs-all" => l.selected = (0..l.visible.len()).collect(),
+        "logs-all" => {
+            l.range = None;
+            l.drag_start = None;
+            l.selected = (0..l.visible.len()).collect()
+        }
         "logs-clear" => {
             if l.source == 0 {
                 p.history.clear();
@@ -291,9 +390,10 @@ fn action(p: &mut Panel, id: &str, cx: &mut Context<Panel>) {
             poll(p);
         }
         "logs-filter" => {
-            p.page = "logs";
             p.typing = false;
             l.editing = true;
+            l.caret = l.query.len();
+            l.replace_query = !l.query.is_empty();
         }
         "logs-preset" => l.presets = !presets,
         "logs-proxy" | "logs-direct" | "logs-block" | "logs-reset" => {
@@ -346,26 +446,41 @@ pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel
                     .into()
                 }
             }
-            "backspace" => {
-                l.query.pop();
+            "a" if k.modifiers.control => l.replace_query = true,
+            "c" if k.modifiers.control && l.replace_query => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(l.query.clone()))
             }
-            "delete" => l.query.clear(),
+            "left" | "right" | "home" | "end" => {
+                l.caret = match k.key.as_str() {
+                    "home" => 0,
+                    "end" => l.query.len(),
+                    "left" => l.query.floor_char_boundary(l.caret.saturating_sub(1)),
+                    _ => l.query.ceil_char_boundary((l.caret + 1).min(l.query.len())),
+                };
+                l.replace_query = false;
+            }
+            "backspace" | "delete" if l.replace_query => l.query_replace(""),
+            "backspace" if l.caret > 0 => {
+                let prev = l.query.floor_char_boundary(l.caret - 1);
+                l.query.replace_range(prev..l.caret, "");
+                l.caret = prev;
+            }
+            "delete" if l.caret < l.query.len() => {
+                l.query.remove(l.caret);
+            }
             "v" if k.modifiers.control => {
                 if let Some(text) = cx.read_from_clipboard().and_then(|v| v.text()) {
-                    l.query.extend(
-                        text.trim()
-                            .chars()
-                            .take(256usize.saturating_sub(l.query.chars().count())),
-                    )
+                    l.query_replace(text.trim());
                 }
             }
-            _ if !k.modifiers.control && !k.modifiers.alt && l.query.chars().count() < 256 => {
+            "space" if !k.modifiers.control => l.query_replace(" "),
+            _ if !k.modifiers.control && !k.modifiers.alt => {
                 if let Some(c) = k
                     .key_char
                     .as_deref()
                     .or_else(|| (k.key.chars().count() == 1).then_some(k.key.as_str()))
                 {
-                    l.query.push_str(c)
+                    l.query_replace(c)
                 }
             }
             _ => {}
@@ -423,12 +538,16 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
             ["應用", "Xray", "sing-box"][l.source].into(),
             l.source != 0,
         ))
-        .when(full, |v| {
+        .when(full || l.editing, |v| {
             v.child(
                 button(
                     "logs-filter",
                     if l.editing {
-                        format!("{}│", l.query)
+                        if l.replace_query {
+                            format!("[{}]", l.query)
+                        } else {
+                            format!("{}│{}", &l.query[..l.caret], &l.query[l.caret..])
+                        }
                     } else if l.query.is_empty() {
                         "正規表示式  Ctrl+F".into()
                     } else {
@@ -521,6 +640,14 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .child(
             div()
                 .id("logs-body")
+                .on_mouse_up(
+                    gpui::MouseButton::Left,
+                    cx.listener(|s, _, _, _| s.logs.drag_start = None),
+                )
+                .on_mouse_up_out(
+                    gpui::MouseButton::Left,
+                    cx.listener(|s, _, _, _| s.logs.drag_start = None),
+                )
                 .on_mouse_down(
                     gpui::MouseButton::Right,
                     cx.listener(|p, _, _, cx| {
@@ -547,43 +674,73 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     })
                 })
                 .children(l.visible.iter().enumerate().map(|(i, k)| {
+                    let span = l.row_range(i);
+                    let highlight = span.clone().filter(|r| !r.is_empty()).map(|r| {
+                        (
+                            r,
+                            gpui::HighlightStyle {
+                                background_color: Some(rgb(0xb6d8ff).into()),
+                                color: Some(rgb(0x172943).into()),
+                                ..Default::default()
+                            },
+                        )
+                    });
+                    let text = gpui::StyledText::new(l.rows[*k].clone()).with_highlights(highlight);
+                    let press = text.layout().clone();
+                    let moving = press.clone();
                     div()
                         .id(("log-row", i))
-                        .cursor_pointer()
+                        .cursor_text()
                         .py_1()
                         .px_2()
                         .rounded_sm()
-                        .bg(rgb(if l.selected.contains(&i) {
+                        .bg(rgb(if span.is_none() && l.selected.contains(&i) {
                             0xdceafe
                         } else {
                             0xffffff
                         }))
-                        .child(l.rows[*k].clone())
+                        .text_color(rgb(0x172943))
+                        .child(text)
                         .on_mouse_down(
                             gpui::MouseButton::Right,
                             cx.listener(move |p, _, _, cx| {
                                 p.logs.context_row(i);
                                 p.typing = false;
-                                cx.notify();
+                                cx.notify()
                             }),
                         )
-                        .on_click(cx.listener(move |p, ev: &gpui::ClickEvent, _, cx| {
-                            p.logs.focused = true;
-                            p.typing = false;
-                            p.logs.menu = false;
-                            p.logs.presets = false;
-                            if p.logs.editing {
-                                p.logs.editing = false;
-                                if !p.logs.commit() {
-                                    p.logs.query = p.logs.committed.clone();
-                                    p.logs.refresh();
-                                    cx.notify();
-                                    return;
+                        .on_mouse_down(
+                            gpui::MouseButton::Left,
+                            cx.listener(move |p, ev: &gpui::MouseDownEvent, _, cx| {
+                                p.logs.focused = true;
+                                p.typing = false;
+                                p.logs.menu = false;
+                                p.logs.presets = false;
+                                if p.logs.editing {
+                                    p.logs.editing = false;
+                                    if !p.logs.commit() {
+                                        p.logs.query = p.logs.committed.clone();
+                                        p.logs.refresh();
+                                        cx.notify();
+                                        return;
+                                    }
                                 }
+                                let at = press
+                                    .index_for_position(ev.position)
+                                    .unwrap_or_else(|at| at);
+                                p.logs
+                                    .begin_drag(i, at, ev.modifiers.control, ev.modifiers.shift);
+                                cx.notify()
+                            }),
+                        )
+                        .on_mouse_move(cx.listener(move |p, ev: &gpui::MouseMoveEvent, _, cx| {
+                            if ev.dragging() && p.logs.drag_start.is_some() {
+                                let at = moving
+                                    .index_for_position(ev.position)
+                                    .unwrap_or_else(|at| at);
+                                p.logs.extend_drag(i, at);
+                                cx.notify()
                             }
-                            p.logs
-                                .select(i, ev.modifiers().control, ev.modifiers().shift);
-                            cx.notify()
                         }))
                 })),
         )
@@ -677,5 +834,51 @@ mod tests {
         std::fs::write(&file, "x\n").unwrap();
         assert_eq!(tail(&file, &mut offset).unwrap(), ["x"]);
         assert_eq!(offset, 0);
+    }
+}
+
+#[cfg(test)]
+mod text_tests {
+    use super::*;
+    #[test]
+    fn selection_across_filtered_rows() {
+        let mut l = Logs {
+            rows: vec!["台北proxy".into(), "hidden".into(), "direct 東京".into()],
+            query: "proxy|direct".into(),
+            ..Default::default()
+        };
+        l.refresh();
+        l.begin_drag(1, 6, false, false);
+        l.extend_drag(0, 6);
+        assert_eq!(l.text(false), "proxy\ndirect");
+        assert_eq!(l.text(true), "台北proxy\ndirect 東京");
+        l.context_row(1);
+        assert_eq!(l.text(false), "proxy\ndirect");
+        l.begin_drag(0, 1, false, false);
+        l.extend_drag(0, 6);
+        assert_eq!(l.text(false), "台北");
+        l.refresh();
+        assert_eq!(l.text(false), "");
+    }
+    #[test]
+    fn import_filter_and_change_query() {
+        let dir = tempfile::tempdir().unwrap();
+        stage_import(
+            &serde_json::json!({"msgUIItem":{"autoRefresh":false,"mainMsgFilter":"proxy"}}),
+            dir.path(),
+        )
+        .unwrap();
+        let pref = Preferences::load(&dir.path().join("messages.json")).unwrap();
+        assert!(pref.paused);
+        let mut l = Logs {
+            query: pref.query,
+            caret: 3,
+            ..Default::default()
+        };
+        l.query_replace("台");
+        assert_eq!(l.query, "pro台xy");
+        l.replace_query = true;
+        l.query_replace("block");
+        assert_eq!(l.query, "block");
     }
 }

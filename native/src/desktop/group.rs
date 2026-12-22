@@ -166,7 +166,7 @@ fn run(s: &mut Panel, a: &str) {
         }
         "取消" => s.page = "nodes",
         "儲存" => {
-            if s.session.is_some() {
+            if s.session.is_some() && (g.edit.is_none() || g.edit == s.active) {
                 s.status = "先停止核心再儲存".into();
                 return;
             }
@@ -177,7 +177,9 @@ fn run(s: &mut Panel, a: &str) {
                 Ok(p)
             }) {
                 Ok(p) => {
-                    s.engine = e;
+                    if s.session.is_none() {
+                        s.engine = e;
+                    }
                     s.editing = s.builder.edit;
                     s.finish_edit(p)
                 }

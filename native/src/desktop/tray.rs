@@ -211,3 +211,32 @@ fn close_button_requires_recoverable_tray() {
     assert!(close_allowed(true, None));
     assert!(close_allowed(true, Some(true)));
 }
+
+// Hide just this process's visible window for a user-requested QR scan.
+// A tray-initiated scan on an already hidden window must not pop it open.
+pub(super) fn scan_hidden(panel: &Panel, scan: impl FnOnce() -> String) -> String {
+    struct Restore<'a>(&'a Panel);
+    impl Drop for Restore<'_> {
+        fn drop(&mut self) {
+            if let Some(hwnd) = owned(self.0) {
+                // SAFETY: only the application window validated by owned().
+                unsafe {
+                    ShowWindow(hwnd, SW_SHOW);
+                }
+            }
+        }
+    }
+    let _restore = owned(panel)
+        .filter(|hwnd| {
+            // SAFETY: validated app window on the GPUI thread.
+            unsafe { IsWindowVisible(*hwnd) != 0 && IsIconic(*hwnd) == 0 }
+        })
+        .map(|hwnd| {
+            // SAFETY: guard restores this application's previous visibility.
+            unsafe {
+                ShowWindow(hwnd, SW_HIDE);
+            }
+            Restore(panel)
+        });
+    scan()
+}
