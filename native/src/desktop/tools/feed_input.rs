@@ -22,7 +22,12 @@ pub(super) fn begin(t: &mut Tools, act: &str) -> bool {
         "subfilter" => ("subfilter", "節點名稱正則", false, p.filter.clone()),
         "submore" => ("submore", "附加網址", true, p.more.clone()),
         "subua" => ("subua", "User-Agent", false, p.ua.clone()),
-        "subheaders" => ("subheaders", "請求標頭", true, p.headers.clone()),
+        "subheaders" => (
+            "subheaders",
+            "請求標頭（JSON 或每行一項）",
+            true,
+            p.headers.clone(),
+        ),
         "subminutes" => (
             "subminutes",
             "更新間隔（分鐘）",

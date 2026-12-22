@@ -9,7 +9,7 @@ button,input,select{color:inherit;font:inherit;border:1px solid #ced9e5;backgrou
 table{background:white;border-spacing:0;width:100%;min-width:850px;table-layout:fixed}th,td{text-align:left;padding:13px;vertical-align:top;border-bottom:1px solid #e4eaf0;overflow-wrap:anywhere}th{background:#e4edf4;position:sticky;top:0}td:first-child{color:#47637b}tbody tr:hover{background:#f5fbfa}b{display:inline-block;background:#fff0d7;color:#83511a;padding:2px 8px;border-radius:7px;font-size:14px}b[data-s=已接上]{background:#d9f1ed;color:#185d56}b[data-s=缺少],b[data-s=阻斷替代]{background:#ffe2e3;color:#992636}section{max-height:63vh;overflow:auto;border-radius:12px}output{align-self:center}footer{padding:14px 0;color:#53677a}
 </style>
 <main><header><small>V2RAYN　8.0.6　 /　 RUST　GPUI</small><h1>功能、畫面與操作對照</h1>
-<p>尚未達成完整替代。Windows 已接上 340 處，部分支援 234 處。已接上只表示有程式路徑，仍需兩版實機驗收。</p>
+<p>尚未達成完整替代。Windows 已接上 345 處，部分支援 229 處。已接上只表示有程式路徑，仍需兩版實機驗收。</p>
 <p>先看操作流程中的「阻斷替代」，再依畫面和控制項追查原始碼。各頁範圍重疊，請分開判讀。</p></header>
 <nav id="tabs"></nav><div class="tools"><input id="query" type="search" placeholder="搜尋名稱、快捷鍵、控制項或 Rust 模組" aria-label="搜尋">
 <select aria-label="狀態" id="state"><option value="">全部狀態</option></select><button id="reset">清除篩選</button><output id="total"></output></div>
@@ -81,7 +81,7 @@ const rows=[["Windows","AddGroupServerWindow · 快捷鍵","AddGroupServerWindow
 ["Windows","ClashConnectionsView · 選單","關閉連線 [menuConnectionClose](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L77)","已接上","[clash](src/desktop/clash.rs) · 右鍵選取並按連線 ID 中斷，亦支援行內中斷","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","ClashConnectionsView · 選單","關閉所有連線 [menuConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L78)","部分","[clash](src/desktop/clash.rs) · 工具列與右鍵選單都需再次確認才會中斷全部","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","ClashProxiesView · 選單","重新整理 [menuProxiesReload](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L62)","已接上","[clash](src/desktop/clash.rs) · 重新讀取本機 API 群組與模式，保留仍有效的群組及節點焦點","待比對入口層級、步驟、結果及重開狀態"],
-["Windows","ClashProxiesView · 選單","延遲測試 [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72)","部分","[clash](src/desktop/clash.rs) · 可測試目前群組的成員，採序列測試","待比對入口層級、步驟、結果及重開狀態"],
+["Windows","ClashProxiesView · 選單","延遲測試 [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72)","已接上","[clash](src/desktop/clash.rs) · 依原版同時測試最多四個成員，保留結果順序與失敗項，避免重複啟動","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","ClashProxiesView · 選單","延遲測試 [menuProxyDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L146)","已接上","[clash](src/desktop/clash.rs) · 右鍵選取測試單一出口，支援核心歷史延遲與失敗值","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","ClashProxiesView · 選單","設為活動節點 · Enter [menuProxiesSelectActivity](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L147)","已接上","[clash](src/desktop/clash.rs) · 右鍵選取、雙擊或 Enter 切換目前 Selector 的有效成員，其他群組不送切換命令","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","MainWindow · 選單","設定檔 [menuServers](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L49)","已接上","[view](src/desktop/view.rs) · 設定檔列出匯入、群組、自訂、12 個協定及工作區入口，協定依原版順序排列","待比對入口層級、步驟、結果及重開狀態"],
@@ -89,8 +89,8 @@ const rows=[["Windows","AddGroupServerWindow · 快捷鍵","AddGroupServerWindow
 ["Windows","MainWindow · 選單","掃描螢幕上的二維碼 · Ctrl+S [menuAddServerViaScan](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L64)","部分","[actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","MainWindow · 選單","掃描圖片中的二維碼 [menuAddServerViaImage](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L69)","部分","[actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","MainWindow · 選單","新增自訂節點 [menuAddCustomServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L74)","部分","[custom](src/desktop/custom.rs) · 信任確認後保存 JSON 快照，限 Xray 和 sing-box","待比對入口層級、步驟、結果及重開狀態"],
-["Windows","MainWindow · 選單","新增策略組 [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78)","部分","[actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心","待比對入口層級、步驟、結果及重開狀態"],
-["Windows","MainWindow · 選單","新增鏈式代理 [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82)","部分","[actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心","待比對入口層級、步驟、結果及重開狀態"],
+["Windows","MainWindow · 選單","新增策略組 [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78)","已接上","[actions](src/desktop/actions.rs) · 可建立雙核心策略群組與代理鏈，支援手動成員及動態訂閱來源","待比對入口層級、步驟、結果及重開狀態"],
+["Windows","MainWindow · 選單","新增鏈式代理 [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82)","已接上","[actions](src/desktop/actions.rs) · 可建立雙核心策略群組與代理鏈，支援手動成員及動態訂閱來源","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","MainWindow · 選單","新增自訂出站 [menuAddCustomOutboundServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L86)","部分","[custom](src/desktop/custom.rs) · 信任確認後保存 JSON 快照，限 Xray 和 sing-box","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","MainWindow · 選單","新增 [VMess] 節點 [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91)","已接上","[editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","MainWindow · 選單","新增 [VLESS] 節點 [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95)","已接上","[editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計","待比對入口層級、步驟、結果及重開狀態"],
@@ -212,10 +212,10 @@ const rows=[["Windows","AddGroupServerWindow · 快捷鍵","AddGroupServerWindow
 ["Windows","AddGroupServerWindow · 設定與操作","確定 [btnSave](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L28)","已接上","[group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","AddGroupServerWindow · 設定與操作","取消 [btnCancel](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L34)","已接上","[group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","AddGroupServerWindow · 設定與操作","SelectedSource.Remarks [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L84)","已接上","[group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心","待比對入口層級、步驟、結果及重開狀態"],
-["Windows","AddGroupServerWindow · 設定與操作","Core 類型 [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L99)","部分","[group](src/desktop/group.rs) · Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員","待比對入口層級、步驟、結果及重開狀態"],
-["Windows","AddGroupServerWindow · 設定與操作","策略組類型 [cmbPolicyGroupType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L125)","部分","[group](src/desktop/group.rs) · 測速與首項策略，依協定篩選","待比對入口層級、步驟、結果及重開狀態"],
-["Windows","AddGroupServerWindow · 設定與操作","SelectedSubItem [cmbSubChildItems](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L162)","部分","[group](src/desktop/group.rs) · Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員","待比對入口層級、步驟、結果及重開狀態"],
-["Windows","AddGroupServerWindow · 設定與操作","Filter [cmbFilter](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L186)","部分","[group](src/desktop/group.rs) · 測速與首項策略，依協定篩選","待比對入口層級、步驟、結果及重開狀態"],
+["Windows","AddGroupServerWindow · 設定與操作","Core 類型 [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L99)","已接上","[group](src/desktop/group.rs) · 直接選擇 Xray 或 sing-box，切換時重設不相容的策略","待比對入口層級、步驟、結果及重開狀態"],
+["Windows","AddGroupServerWindow · 設定與操作","策略組類型 [cmbPolicyGroupType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L125)","已接上","[group](src/desktop/group.rs) · 依核心直接選擇 Xray 五種策略或 sing-box 兩種策略","待比對入口層級、步驟、結果及重開狀態"],
+["Windows","AddGroupServerWindow · 設定與操作","SelectedSubItem [cmbSubChildItems](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L162)","部分","[group](src/desktop/group.rs) · 依名稱、編號和可用節點數選取單一來源，啟動時加入成員，略過空訂閱","待比對入口層級、步驟、結果及重開狀態"],
+["Windows","AddGroupServerWindow · 設定與操作","Filter [cmbFilter](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L186)","部分","[group](src/desktop/group.rs) · 支援四個預設和自訂名稱正規表示式，啟動時篩選訂閱成員，部分 .NET 語法不適用","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","AddGroupServerWindow · 設定與操作","SelectedChild [lstChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L199)","已接上","[group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","AddGroupServerWindow · 設定與操作","AllProfilePreviewItemsObs [lstPreviewChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L278)","已接上","[group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心","待比對入口層級、步驟、結果及重開狀態"],
 ["Windows","AddServer2Window · 設定與操作","確定 [btnSave](../v2rayN/v2rayN.Windows/Views/AddServer2Window.xaml#L26)","部分","[custom](src/desktop/custom.rs) · 確定、Ctrl+S 或 Ctrl+Enter 儲存副本。交給核心驗證前需確認來源","待比對入口層級、步驟、結果及重開狀態"],

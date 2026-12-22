@@ -37,6 +37,39 @@ pub fn create(name: &str, kind: i64, mode: &str, rows: &[Profile]) -> Result<Pro
 pub fn members(p: &Profile) -> Result<Vec<Profile>> {
     serde_json::from_value(p.extra["members"].clone()).map_err(|_| "無可用的群組成員")
 }
+// Global.PolicyGroupDefaultFilterList uses a negative lookahead. Split that
+// fixed prefix into a separate exclusion check for Rust's regex engine.
+const EXCLUDE: &str = "剩余|过期|到期|重置|[Rr]emaining|[Ee]xpir|[Rr]eset";
+#[cfg(any(feature = "desktop", test))]
+pub fn filter_presets() -> [String; 4] {
+    let prefix = format!("^(?!.*(?:{EXCLUDE})).*");
+    [
+        format!("{prefix}$"),
+        r"^.*(?:[×xX✕*]\s*0\.[0-9]+|0\.[0-9]+\s*[×xX✕*倍]).*$".into(),
+        format!("{prefix}(?:专线|IPLC|IEPL|中转).*$"),
+        format!(r"{prefix}(?:日本|\b[Jj][Pp]\b|🇯🇵|[Jj]apan).*$"),
+    ]
+}
+pub fn source_filter(pattern: &str) -> Result<impl Fn(&str) -> bool> {
+    if pattern.len() > 4096 {
+        return Err("訂閱篩選條件超過 4096 位元組");
+    }
+    let prefix = format!("^(?!.*(?:{EXCLUDE}))");
+    let suffix = pattern.strip_prefix(&prefix);
+    let exclude = suffix.map(|_| regex::Regex::new(EXCLUDE).expect("fixed exclusion pattern"));
+    let expression = suffix.map_or_else(|| pattern.to_owned(), |rest| format!("^{rest}"));
+    let include = regex::RegexBuilder::new(&expression)
+        .size_limit(256 * 1024)
+        .build()
+        .map_err(|_| "訂閱篩選正規表示式無效、過於複雜或不支援")?;
+    let empty = pattern.is_empty();
+    Ok(move |name: &str| {
+        empty
+            || (!name.is_empty()
+                && exclude.as_ref().is_none_or(|re| !re.is_match(name))
+                && include.is_match(name))
+    })
+}
 /// A live source is re-resolved at startup. It never follows mutable row indices.
 pub fn resolve(p: &Profile, all: &[Profile]) -> Result<Profile> {
     if !matches!(p.kind, 101 | 102) {
@@ -47,7 +80,14 @@ pub fn resolve(p: &Profile, all: &[Profile]) -> Result<Profile> {
     };
     let mut rows: Vec<Profile> =
         serde_json::from_value(p.extra["manual"].clone()).map_err(|_| "群組手動成員遺失")?;
+    let pattern = match &p.extra["filter"] {
+        Value::Null => "",
+        Value::String(s) => s.as_str(),
+        _ => return Err("訂閱篩選條件格式錯誤"),
+    };
+    let matches_name = source_filter(pattern)?;
     let mut has_usable_source = false;
+    let mut matched = false;
     for row in all.iter().filter(|r| {
         r.group as u64 == id
             && !r.advanced
@@ -55,6 +95,10 @@ pub fn resolve(p: &Profile, all: &[Profile]) -> Result<Profile> {
             && r.extra["endpoint"] != true
     }) {
         has_usable_source = true;
+        if !matches_name(&row.name) {
+            continue;
+        }
+        matched = true;
         if !rows.iter().any(|r| {
             r.kind == row.kind
                 && r.host == row.host
@@ -68,6 +112,9 @@ pub fn resolve(p: &Profile, all: &[Profile]) -> Result<Profile> {
     }
     if !has_usable_source {
         return Err("訂閱已不存在或沒有可用節點");
+    }
+    if !matched {
+        return Err("訂閱中沒有符合篩選條件的可用節點");
     }
     create(&p.name, p.kind, &p.network, &rows)?;
     let mut group = p.clone();
@@ -216,6 +263,23 @@ fn subscription_group_refresh() {
     rows[1].name = "updated".into();
     let refreshed = resolve(&p, &rows).unwrap();
     assert_eq!(members(&refreshed).unwrap()[1].name, "updated")
+}
+#[test]
+fn group_filter_presets_match_original_names() {
+    let [all, low, dedicated, japan] = filter_presets();
+    for pattern in [&all, &dedicated, &japan] {
+        let test = source_filter(pattern).unwrap();
+        assert!(!test("日本 IPLC Remaining"));
+        assert!(!test("日本 IEPL 到期"));
+        assert!(test("日本 IPLC"));
+    }
+    let test = source_filter(&low).unwrap();
+    assert!(test("×0.1") && test("0.2倍") && test("0.5x"));
+    assert!(!test("1.5x"));
+    let test = source_filter(&japan).unwrap();
+    assert!(test("JP 01") && test("🇯🇵") && !test("JPN"));
+    assert!(source_filter("").unwrap()(""));
+    assert!(source_filter("[").is_err());
 }
 #[test]
 fn manual_members_cannot_hide_an_unusable_subscription() {

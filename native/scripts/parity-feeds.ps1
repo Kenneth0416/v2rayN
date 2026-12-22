@@ -1,5 +1,6 @@
 Mark SubEditWindow 'btnSave btnCancel txtRemarks txtMemo togEnable txtUserAgent txtSort' tools/feeds 'subsave' '逐字輸入、選取、復原與加密儲存' $true
-Mark SubEditWindow 'txtMoreUrl txtRequestHeaders txtFilter txtAutoUpdateInterval' tools/feeds 'fn run' '附加 HTTPS 來源、主站標頭、名稱正則與本次排程'
+Mark SubEditWindow 'txtMoreUrl txtFilter txtAutoUpdateInterval' tools/feeds 'fn run' '附加 HTTPS 來源、名稱正則與本次排程'
+Mark SubEditWindow 'txtRequestHeaders' tools/feeds 'fn request_headers' '支援原版 JSON 字串物件與逐行標頭，限主站，拒絕重複及不安全的標頭'
 Mark SubSettingWindow 'menuSubShare menuSubShare2' tools/feeds 'subshare' '工具列與右鍵分享，確認後顯示 QR 碼與原始網址或複製' $true
 Mark MainWindow 'menuSubscriptionWorkflow' tools/feeds 'subflow' '訂閱更新工作流程' $true
 Mark SubscriptionWorkflowView 'btnRun btnClose chkUseProxy chkAutoTest chkAutoRemove chkAutoSort' tools/feeds 'subrun' '執行更新、真延遲、移除失敗與排序' $true

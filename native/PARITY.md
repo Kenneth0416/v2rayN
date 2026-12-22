@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 43 | 1 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 86 | 57 | 0 | 143 |
-| 設定與操作 | 211 | 171 | 0 | 382 |
+| 選單 | 89 | 54 | 0 | 143 |
+| 設定與操作 | 213 | 169 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -144,7 +144,7 @@
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
 | [menuProxiesReload](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L62) | 重新整理 | 已接上 | [clash](src/desktop/clash.rs) · 重新讀取本機 API 群組與模式，保留仍有效的群組及節點焦點 |
-| [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72) | 延遲測試 | 部分 | [clash](src/desktop/clash.rs) · 可測試目前群組的成員，採序列測試 |
+| [menuGroupProxiesDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L72) | 延遲測試 | 已接上 | [clash](src/desktop/clash.rs) · 依原版同時測試最多四個成員，保留結果順序與失敗項，避免重複啟動 |
 | [menuProxyDelaytest](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L146) | 延遲測試 | 已接上 | [clash](src/desktop/clash.rs) · 右鍵選取測試單一出口，支援核心歷史延遲與失敗值 |
 | [menuProxiesSelectActivity](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L147) | 設為活動節點 · Enter | 已接上 | [clash](src/desktop/clash.rs) · 右鍵選取、雙擊或 Enter 切換目前 Selector 的有效成員，其他群組不送切換命令 |
 
@@ -157,8 +157,8 @@
 | [menuAddServerViaScan](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L64) | 掃描螢幕上的二維碼 · Ctrl+S | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
 | [menuAddServerViaImage](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L69) | 掃描圖片中的二維碼 | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
 | [menuAddCustomServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L74) | 新增自訂節點 | 部分 | [custom](src/desktop/custom.rs) · 信任確認後保存 JSON 快照，限 Xray 和 sing-box |
-| [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78) | 新增策略組 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
-| [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82) | 新增鏈式代理 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
+| [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78) | 新增策略組 | 已接上 | [actions](src/desktop/actions.rs) · 可建立雙核心策略群組與代理鏈，支援手動成員及動態訂閱來源 |
+| [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82) | 新增鏈式代理 | 已接上 | [actions](src/desktop/actions.rs) · 可建立雙核心策略群組與代理鏈，支援手動成員及動態訂閱來源 |
 | [menuAddCustomOutboundServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L86) | 新增自訂出站 | 部分 | [custom](src/desktop/custom.rs) · 信任確認後保存 JSON 快照，限 Xray 和 sing-box |
 | [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91) | 新增 [VMess] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
 | [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95) | 新增 [VLESS] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
@@ -322,10 +322,10 @@
 | [btnSave](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L28) | 確定 | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L34) | 取消 | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L84) | SelectedSource.Remarks | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
-| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L99) | Core 類型 | 部分 | [group](src/desktop/group.rs) · Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員 |
-| [cmbPolicyGroupType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L125) | 策略組類型 | 部分 | [group](src/desktop/group.rs) · 測速與首項策略，依協定篩選 |
-| [cmbSubChildItems](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L162) | SelectedSubItem | 部分 | [group](src/desktop/group.rs) · Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員 |
-| [cmbFilter](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L186) | Filter | 部分 | [group](src/desktop/group.rs) · 測速與首項策略，依協定篩選 |
+| [cmbCoreType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L99) | Core 類型 | 已接上 | [group](src/desktop/group.rs) · 直接選擇 Xray 或 sing-box，切換時重設不相容的策略 |
+| [cmbPolicyGroupType](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L125) | 策略組類型 | 已接上 | [group](src/desktop/group.rs) · 依核心直接選擇 Xray 五種策略或 sing-box 兩種策略 |
+| [cmbSubChildItems](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L162) | SelectedSubItem | 部分 | [group](src/desktop/group.rs) · 依名稱、編號和可用節點數選取單一來源，啟動時加入成員，略過空訂閱 |
+| [cmbFilter](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L186) | Filter | 部分 | [group](src/desktop/group.rs) · 支援四個預設和自訂名稱正規表示式，啟動時篩選訂閱成員，部分 .NET 語法不適用 |
 | [lstChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L199) | SelectedChild | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 | [lstPreviewChild](../v2rayN/v2rayN.Windows/Views/AddGroupServerWindow.xaml#L278) | AllProfilePreviewItemsObs | 已接上 | [group](src/desktop/group.rs) · 成員清單與候選預覽，儲存時驗證核心 |
 

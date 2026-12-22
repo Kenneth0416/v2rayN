@@ -104,38 +104,84 @@ impl Prefs {
         {
             return Err("訂閱設定過長");
         }
-        let safe = |s: &str| !s.chars().any(|c| c.is_control() || matches!(c, '"' | '\\'));
-        if !safe(&self.ua)
-            || self.headers.lines().any(|s| {
-                !safe(s)
-                    || !s.split_once(':').is_some_and(|(k, _)| {
-                        !k.is_empty()
-                            && k.bytes().all(|v| v.is_ascii_alphanumeric() || v == b'-')
-                            && !matches!(
-                                k.to_ascii_lowercase().as_str(),
-                                "host"
-                                    | "content-length"
-                                    | "transfer-encoding"
-                                    | "connection"
-                                    | "proxy-authorization"
-                            )
-                    })
-            })
-        {
-            return Err("請每行填寫一個安全的 HTTP 標頭");
-        }
+        self.request_headers()?;
         self.pattern()?;
         Ok(())
     }
-    pub fn input(&self, url: &str) -> String {
+    fn request_headers(&self) -> Result<Vec<(String, String)>, &'static str> {
+        const INVALID: &str = "請輸入安全的 JSON 字串物件或每行一個 HTTP 標頭";
+        let safe = |s: &str| !s.chars().any(|c| c.is_control() || matches!(c, '"' | '\\'));
+        if !safe(&self.ua) {
+            return Err(INVALID);
+        }
+        let raw = self.headers.trim_start();
+        let headers = if raw.is_empty() {
+            vec![]
+        } else if raw.starts_with('{') {
+            use serde::Deserializer;
+            let mut de = serde_json::Deserializer::from_str(raw);
+            let pairs = de.deserialize_map(HeaderPairs).map_err(|_| INVALID)?;
+            de.end().map_err(|_| INVALID)?;
+            pairs
+        } else {
+            self.headers
+                .lines()
+                .map(|line| {
+                    let (name, value) = line.split_once(':').ok_or(INVALID)?;
+                    Ok((name.to_owned(), value.trim_start_matches(' ').to_owned()))
+                })
+                .collect::<Result<Vec<_>, &'static str>>()?
+        };
+        let mut seen = std::collections::HashSet::new();
+        for (name, value) in &headers {
+            let key = name.to_ascii_lowercase();
+            if key.is_empty()
+                || !key.bytes().all(|v| v.is_ascii_alphanumeric() || v == b'-')
+                || matches!(
+                    key.as_str(),
+                    "host"
+                        | "content-length"
+                        | "transfer-encoding"
+                        | "connection"
+                        | "proxy-authorization"
+                )
+                || !safe(value)
+                || !seen.insert(key)
+            {
+                return Err(INVALID);
+            }
+        }
+        Ok(headers)
+    }
+    pub fn input(&self, url: &str) -> Result<String, &'static str> {
+        let headers = self.request_headers()?;
         let mut s = format!("url = \"{url}\"\n");
-        if !self.ua.is_empty() {
+        if !self.ua.is_empty()
+            && !headers
+                .iter()
+                .any(|(name, _)| name.eq_ignore_ascii_case("user-agent"))
+        {
             s += &format!("user-agent = \"{}\"\n", self.ua)
         }
-        for line in self.headers.lines() {
-            s += &format!("header = \"{line}\"\n")
+        for (name, value) in headers {
+            s += &format!("header = \"{name}: {value}\"\n")
         }
-        s
+        Ok(s)
+    }
+}
+// A JSON map would discard duplicate keys before validation.
+struct HeaderPairs;
+impl<'de> serde::de::Visitor<'de> for HeaderPairs {
+    type Value = Vec<(String, String)>;
+    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("an object of string headers")
+    }
+    fn visit_map<M: serde::de::MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
+        let mut entries = vec![];
+        while let Some(pair) = map.next_entry::<String, String>()? {
+            entries.push(pair);
+        }
+        Ok(entries)
     }
 }
 #[derive(Default, Clone, Copy, serde::Serialize, serde::Deserialize)]
@@ -677,6 +723,51 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 }))
         })))
 }
+#[test]
+fn original_json_headers_override_defaults_and_stay_on_main_feed() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    let (_, pref) = db
+        .query_row(
+            r#"SELECT 'https://feed.invalid' Url, 'default-agent' UserAgent,
+        '{"user-agent":"custom-agent","Authorization":"Bearer a:b"}' RequestHeaders"#,
+            [],
+            |r| Ok(original_source(r, 1).unwrap()),
+        )
+        .unwrap();
+    assert!(pref.disabled);
+    let input = pref.input("https://feed.invalid").unwrap();
+    assert!(input.contains("header = \"user-agent: custom-agent\""));
+    assert!(input.contains("header = \"Authorization: Bearer a:b\""));
+    assert!(!input.contains("default-agent"));
+    assert!(
+        !Prefs::default()
+            .input("https://other.invalid")
+            .unwrap()
+            .contains("Bearer")
+    );
+}
+
+#[test]
+fn reject_unsafe_or_duplicate_request_headers() {
+    for headers in [
+        r#"{"X":"a","X":"b"}"#,
+        r#"{"X":"a","x":"b"}"#,
+        r#"{"Authorization":1}"#,
+        r#"{"Host":"other"}"#,
+        r#"{"x":"a\nurl = x"}"#,
+        r#"{"X":"\u0022"}"#,
+        r#"{"X":"ok"} trailing"#,
+        "X: one\nx: two",
+    ] {
+        let p = Prefs {
+            headers: headers.into(),
+            ..Default::default()
+        };
+        assert!(p.check().is_err(), "{headers}");
+        assert!(p.input("https://feed.invalid").is_err());
+    }
+}
+
 #[test]
 fn validate_headers_and_results() {
     let mut p = Prefs {

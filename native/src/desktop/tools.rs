@@ -186,6 +186,7 @@ fn fetch(url: String, proxied: bool, port: u16, p: &feeds::Prefs) -> FeedResult 
     if !valid(&url) {
         return Err("需要 HTTPS 訂閱網址");
     }
+    let input = p.input(&url)?;
     let mut cmd = command("curl.exe");
     cmd.args([
         "-q",
@@ -223,7 +224,7 @@ fn fetch(url: String, proxied: bool, port: u16, p: &feeds::Prefs) -> FeedResult 
         .stdin
         .take()
         .unwrap()
-        .write_all(p.input(&url).as_bytes())
+        .write_all(input.as_bytes())
         .map_err(|_| "輸入失敗")?;
     let res = child.wait_with_output().map_err(|_| "訂閱失敗")?;
     if !res.status.success() || !res.stdout.ends_with(b"200") {

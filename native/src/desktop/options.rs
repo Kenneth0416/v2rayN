@@ -1117,13 +1117,23 @@ pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel
     }
     cx.notify()
 }
+pub(super) fn check_font_draft(o: &Options, selected: Option<usize>) {
+    let names = fonts::families();
+    let expected = selected.map_or_else(
+        || fonts::resolved(&o.saved, names),
+        |i| names[i.min(names.len() - 1)].as_str(),
+    );
+    assert!(o.dropdown.is_none());
+    assert_eq!(fonts::resolved(&o.draft, names), expected);
+}
+
 fn button(
     id: &'static str,
     label: impl Into<gpui::SharedString>,
     blue: bool,
     cx: &Context<Panel>,
 ) -> gpui::Stateful<gpui::Div> {
-    div()
+    click_smoke::target(div(), id)
         .id(id)
         .min_w_0()
         .truncate()

@@ -5,7 +5,7 @@ Mark ClashConnectionsView 'btnAutofitColumnWidth' clash 'fn widths' '按可見�
 Mark ClashConnectionsView 'togAutoRefresh' clash 'clash-pause' '可切換自動刷新與秒數，預設兩秒，獨立保存連線頁偏好' $true
 Mark ClashConnectionsView 'lstConnections' clash 'clash-connections' '完整虛擬列表，按欄排序，含規則、代理鏈、傳輸、類型、程序、經過時間及流量，右鍵調整欄寬與欄位順序，重新開啟會保留，未支援拖曳調整'
 Mark ClashProxiesView 'menuProxiesReload f5' clash 'reload_proxies' '重新讀取本機 API 群組與模式，保留仍有效的群組及節點焦點' $true
-Mark ClashProxiesView 'menuGroupProxiesDelaytest' clash 'clash-all-delay' '可測試目前群組的成員，採序列測試'
+Mark ClashProxiesView 'menuGroupProxiesDelaytest' clash 'measure_delays' '依原版同時測試最多四個成員，保留結果順序與失敗項，避免重複啟動' $true
 Mark ClashProxiesView 'menuProxyDelaytest' clash 'proxy-test-selected' '右鍵選取測試單一出口，支援核心歷史延遲與失敗值' $true
 Mark ClashProxiesView 'menuProxiesSelectActivity enter' clash 'activate_proxy' '右鍵選取、雙擊或 Enter 切換目前 Selector 的有效成員，其他群組不送切換命令' $true
 Mark ClashProxiesView 'lstProxyGroups' clash 'focus_group' '支援 Selector、URLTest、LoadBalance、Fallback，GLOBAL 置後' $true

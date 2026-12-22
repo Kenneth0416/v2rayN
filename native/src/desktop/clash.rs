@@ -202,6 +202,36 @@ impl Proxies {
 fn valid_delay(ms: u64) -> bool {
     ms > 0 && ms != 99_999_999
 }
+
+// Match ClashProxiesViewModel.TestGroupProxiesDelay. Each worker takes a
+// distinct output slot, so a slow proxy neither stalls a batch nor reorders it.
+const DELAY_WORKERS: usize = 4;
+fn measure_delays(
+    names: Vec<String>,
+    probe: impl Fn(&str) -> Option<u64> + Sync,
+) -> Vec<(String, Option<u64>)> {
+    let workers = names.len().min(DELAY_WORKERS);
+    let mut results: Vec<_> = names.into_iter().map(|name| (name, None)).collect();
+    let pending = std::sync::Mutex::new(results.iter_mut());
+    let run = || loop {
+        let next = pending.lock().unwrap().next();
+        let Some((name, value)) = next else { break };
+        *value = probe(name).filter(|ms| valid_delay(*ms));
+    };
+    std::thread::scope(|scope| {
+        for _ in 1..workers {
+            // On thread exhaustion the calling worker still drains the queue.
+            if std::thread::Builder::new()
+                .spawn_scoped(scope, run)
+                .is_err()
+            {
+                break;
+            }
+        }
+        run();
+    });
+    results
+}
 fn proxies(data: &Value, settings: &Value) -> Option<Proxies> {
     let all = data["proxies"].as_object()?;
     let mut groups = Vec::new();
@@ -315,18 +345,10 @@ fn execute(ep: &Endpoint, a: Action) -> Option<Reply> {
         }
         Action::Delay(names) => {
             let target = encode(options::current().target(false));
-            let values = names
-                .into_iter()
-                .map(|name| {
-                    let path =
-                        format!("/proxies/{}/delay?timeout=5000&url={target}", encode(&name));
-                    let value = ep
-                        .request("GET", &path, "")
-                        .and_then(|d| d["delay"].as_u64())
-                        .filter(|v| valid_delay(*v));
-                    (name, value)
-                })
-                .collect();
+            let values = measure_delays(names, |name| {
+                let path = format!("/proxies/{}/delay?timeout=5000&url={target}", encode(name));
+                ep.request("GET", &path, "")?["delay"].as_u64()
+            });
             Some(Reply::Delays(values))
         }
         Action::List => Some(Reply::List(connections(&ep.request(
@@ -346,6 +368,7 @@ fn execute(ep: &Endpoint, a: Action) -> Option<Reply> {
 pub(super) struct Clash {
     ep: Option<Endpoint>,
     rx: Option<mpsc::Receiver<Option<Reply>>>,
+    delay_rx: Option<mpsc::Receiver<Option<Reply>>>,
     proxies: Proxies,
     delays: HashMap<String, Option<u64>>,
     focus_proxy: Option<String>,
@@ -411,16 +434,27 @@ impl Clash {
     }
     fn send(&mut self, a: Action) {
         let Some(ep) = self.ep.clone() else { return };
-        if self.rx.is_some() && matches!(a, Action::List | Action::Reload) {
+        if self.rx.is_some() && matches!(a, Action::List | Action::Reload | Action::Delay(_))
+            || self.delay_rx.is_some() && matches!(a, Action::Reload | Action::Delay(_))
+        {
             return;
         }
         let (tx, rx) = mpsc::channel();
-        self.rx = Some(rx);
+        if matches!(a, Action::Delay(_)) {
+            self.delay_rx = Some(rx);
+        } else {
+            self.rx = Some(rx);
+        }
         self.last = Some(Instant::now());
         self.confirm = false;
-        std::thread::spawn(move || {
-            let _ = tx.send(execute(&ep, a));
-        });
+        if std::thread::Builder::new()
+            .spawn(move || {
+                let _ = tx.send(execute(&ep, a));
+            })
+            .is_err()
+        {
+            self.error = true;
+        }
     }
 }
 pub(super) fn poll(p: &mut Panel) -> bool {
@@ -438,9 +472,20 @@ pub(super) fn poll(p: &mut Panel) -> bool {
         return false;
     }
     let mut changed = false;
-    if let Some(reply) = c.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
-        c.rx = None;
-        c.error = reply.is_none();
+    let ready = |slot: &mut Option<mpsc::Receiver<Option<Reply>>>| {
+        let reply = match slot.as_ref()?.try_recv() {
+            Ok(reply) => reply,
+            Err(mpsc::TryRecvError::Empty) => return None,
+            Err(mpsc::TryRecvError::Disconnected) => None,
+        };
+        *slot = None;
+        Some(reply)
+    };
+    for reply in [ready(&mut c.rx), ready(&mut c.delay_rx)]
+        .into_iter()
+        .flatten()
+    {
+        c.error = reply.is_none() || (changed && c.error);
         match reply {
             Some(Reply::Reload(proxies)) => c.reload_proxies(proxies),
             Some(Reply::Delays(details)) => c.delays.extend(details),
@@ -916,7 +961,7 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
         1 => rows.sort_by(|a, b| a.0.cmp(&b.0)),
         _ => {}
     }
-    let busy = c.rx.is_some();
+    let busy = c.rx.is_some() || c.delay_rx.is_some();
     const SORT: [&str; 3] = ["依延遲", "依名稱", "原始順序"];
     let bar = div()
         .flex()
@@ -1196,6 +1241,47 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn group_delay_limits_parallelism_and_keeps_failed_slots() {
+        use std::sync::{Condvar, Mutex};
+        let active = Mutex::new((0usize, 0usize));
+        let started = Condvar::new();
+        let names: Vec<_> = (0..13).map(|i| i.to_string()).collect();
+        let results = measure_delays(names.clone(), |name| {
+            let mut state = active.lock().unwrap();
+            state.0 += 1;
+            state.1 = state.1.max(state.0);
+            started.notify_all();
+            let (mut state, _) = started
+                .wait_timeout_while(state, Duration::from_secs(2), |s| s.1 < 4)
+                .unwrap();
+            state.0 -= 1;
+            match name {
+                "1" => None,
+                "2" => Some(99_999_999),
+                _ => name.parse().ok(),
+            }
+        });
+        assert_eq!(active.into_inner().unwrap(), (0, 4));
+        assert_eq!(results.len(), names.len());
+        for (i, (name, ms)) in results.iter().enumerate() {
+            assert_eq!(name, &names[i]);
+            assert_eq!(*ms, (i >= 3).then_some(i as u64));
+        }
+        assert!(measure_delays(vec![], |_| unreachable!()).is_empty());
+    }
+    #[test]
+    fn repeated_delay_does_not_replace_inflight_batch() {
+        let (tx, rx) = mpsc::channel();
+        let mut clash = Clash {
+            ep: Some(Endpoint::new("127.0.0.1:1".parse().unwrap(), String::new())),
+            delay_rx: Some(rx),
+            ..Default::default()
+        };
+        clash.send(Action::Delay(vec![]));
+        assert!(tx.send(None).is_ok());
+        assert!(clash.rx.is_none());
+    }
     #[test]
     fn read_connections() {
         let data = serde_json::json!({"connections":[{"id":"a","metadata":{"destinationIP":"127.0.0.1","destinationPort":"443"},"chains":["proxy","group"]},{"id":""}]});

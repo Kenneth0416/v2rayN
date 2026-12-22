@@ -41,7 +41,8 @@ Mark ProfilesView 'menuUdpTestServer' diagnostic 'probe::udp' '透過 SOCKS5 UDP
 Mark ProfilesView 'colIpInfo' diagnostic 'probe::ip' '依要求經核心查詢出口 IP、國別和城市'
 Mark ProfilesView 'menuRemoveInsecureServer' diagnostic/safety 'fn insecure' '依原版檢查 Xray 未加密的公網 VLESS 及 Trojan'
 Mark ProfilesView 'btnFastRealPing' diagnostic 'FastRealping' '針對目前可見清單執行真實延遲測試'
-Mark AddGroupServerWindow 'cmbCoreType cmbSubChildItems' group '訂閱來源' 'Xray 五種策略與 sing-box 選擇或測速，啟動時依訂閱加入成員'
+Mark AddGroupServerWindow 'cmbCoreType' group 'set_core' '直接選擇 Xray 或 sing-box，切換時重設不相容的策略' $true
+Mark AddGroupServerWindow 'cmbSubChildItems' group 'sources_open' '依名稱、編號和可用節點數選取單一來源，啟動時加入成員，略過空訂閱'
 Mark AddServerWindow 'togAllowInsecure' editor '確認啟用 TLS 驗證' '舊資料庫停用驗證的節點先暫停，改用系統信任或 Xray 憑證釘選，未提供停用驗證'
 
 Mark AddServerWindow 'cmbNetwork' editor/choices 'Self::Network' '傳輸選單以原版順序列出 raw、XHTTP、KCP、gRPC、WS、HTTPUpgrade、Xdrive，Xdrive 限 VLESS' $true

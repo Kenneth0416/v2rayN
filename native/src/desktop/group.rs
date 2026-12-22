@@ -9,8 +9,12 @@ pub(super) struct Group {
     mode: usize,
     xray: bool,
     source: usize,
+    sources_open: bool,
     typing: bool,
+    filter: String,
+    filtering: bool,
 }
+const PRESETS: [&str; 4] = ["排除流量與到期", "低倍率", "專線", "日本"];
 const MODES: [&str; 8] = [
     "chain",
     "urltest",
@@ -32,17 +36,39 @@ const LABELS: [&str; 8] = [
     "最低負載 · 每五分鐘",
 ];
 impl Group {
-    fn toggle_core(&mut self) {
-        self.xray = !self.xray;
+    fn load_source(&mut self, p: &Profile, rows: Vec<Profile>) -> Result<(), &'static str> {
+        self.source = p.extra["source"].as_u64().unwrap_or_default() as usize;
+        self.rows = if self.source == 0 {
+            rows
+        } else {
+            self.filter = match &p.extra["filter"] {
+                serde_json::Value::Null => String::new(),
+                serde_json::Value::String(value) => value.clone(),
+                _ => return Err("訂閱篩選條件格式錯誤"),
+            };
+            serde_json::from_value(p.extra["manual"].clone()).map_err(|_| "群組手動成員遺失")?
+        };
+        Ok(())
+    }
+    fn set_core(&mut self, xray: bool) {
+        if self.xray == xray {
+            return;
+        }
+        self.xray = xray;
         if self.mode != 0 {
             self.mode = if self.xray { 3 } else { 1 }
         }
     }
-    fn cycle_mode(&mut self) {
-        self.mode = match (self.xray, self.mode) {
-            (true, 0) => 3,
-            (true, 7) | (false, 2) => 0,
-            (_, n) => n + 1,
+    fn strategies(&self) -> &'static [usize] {
+        if self.xray {
+            &[0, 3, 4, 5, 6, 7]
+        } else {
+            &[0, 1, 2]
+        }
+    }
+    fn choose_strategy(&mut self, mode: usize) {
+        if self.strategies().contains(&mode) {
+            self.mode = mode;
         }
     }
     fn build(&self, all: &[Profile]) -> Result<Profile, &'static str> {
@@ -55,12 +81,11 @@ impl Group {
             p.port = 0;
             p.network = MODES[self.mode].into();
             p.name = self.name.trim().to_string();
-            let manual = self
-                .rows
-                .iter()
-                .filter(|r| r.group != self.source)
-                .collect::<Vec<_>>();
-            p.extra = serde_json::json!({"source":self.source,"manual":manual});
+            // Explicit picks remain snapshots even when their subscription is filtered.
+            p.extra = serde_json::json!({"source":self.source,"manual":self.rows});
+            if !self.filter.is_empty() {
+                p.extra["filter"] = serde_json::json!(self.filter);
+            }
             crate::groups::resolve(&p, all)?
         };
         if let Some(index) = self.edit
@@ -77,6 +102,16 @@ impl Group {
 fn eligible(p: &Profile) -> bool {
     p.kind < 100 && p.kind != 2 && !p.advanced && p.extra["endpoint"] != true
 }
+fn sources(rows: &[Profile]) -> std::collections::BTreeMap<usize, (&str, usize)> {
+    let mut items = std::collections::BTreeMap::new();
+    for row in rows.iter().filter(|r| r.group != 0 && eligible(r)) {
+        let item = items
+            .entry(row.group)
+            .or_insert((row.group_name.as_str(), 0));
+        item.1 += 1;
+    }
+    items
+}
 
 pub(super) fn open(s: &mut Panel, mode: usize, edit: Option<usize>) {
     let mut g = Group {
@@ -92,12 +127,10 @@ pub(super) fn open(s: &mut Panel, mode: usize, edit: Option<usize>) {
             s.status = "此原版群組尚未匯入成員".into();
             return;
         };
-        g.source = p.extra["source"].as_u64().unwrap_or_default() as usize;
-        g.rows = if g.source == 0 {
-            rows
-        } else {
-            serde_json::from_value(p.extra["manual"].clone()).unwrap_or_default()
-        };
+        if let Err(error) = g.load_source(p, rows) {
+            s.status = error.into();
+            return;
+        }
         g.xray = p.extra["engine"] == "Xray"
             || (p.extra["engine"].is_null() && p.kind == 102 && matches!(s.engine, Engine::Xray));
         g.name = p.name.clone();
@@ -117,20 +150,17 @@ pub(super) fn open(s: &mut Panel, mode: usize, edit: Option<usize>) {
 fn run(s: &mut Panel, a: &str) {
     let g = &mut s.builder;
     g.typing = false;
+    g.filtering = false;
+    if a != "訂閱來源" {
+        g.sources_open = false;
+    }
     match a {
         "挑選成員" => picker::open(s, false),
         "名稱" => g.typing = true,
-        "模式" => g.cycle_mode(),
-        "核心" => g.toggle_core(),
-        "訂閱來源" => {
-            g.source = s
-                .rows
-                .iter()
-                .filter(|p| eligible(p) && p.group > g.source)
-                .map(|p| p.group)
-                .min()
-                .unwrap_or_default()
-        }
+        "名稱篩選" => g.filtering = true,
+        "不限" => g.filter.clear(),
+        "訂閱來源" => g.sources_open = !g.sources_open,
+        "Xray" | "sing-box" => g.set_core(a == "Xray"),
         "全選" => g.chosen = (0..g.rows.len()).collect(),
         "加入全部候選" => {
             for i in &s.visible {
@@ -187,12 +217,45 @@ fn run(s: &mut Panel, a: &str) {
                 Err(e) => s.status = e.into(),
             }
         }
-        _ => {}
+        label => {
+            if let Some(i) = LABELS.iter().position(|l| *l == label) {
+                g.choose_strategy(i);
+            } else if let Some(i) = PRESETS.iter().position(|l| *l == label) {
+                g.filter = crate::groups::filter_presets()[i].clone();
+            }
+        }
     }
 }
 pub(super) fn key(s: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel>) {
     let k = &ev.keystroke;
-    if s.builder.typing {
+    if s.builder.sources_open && k.key == "escape" {
+        s.builder.sources_open = false;
+    } else if s.builder.filtering {
+        let g = &mut s.builder;
+        match k.key.as_str() {
+            "escape" | "enter" => g.filtering = false,
+            "backspace" => {
+                g.filter.pop();
+            }
+            "v" if k.modifiers.control => {
+                if let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) {
+                    if text.len() > 4096 {
+                        s.status = "訂閱篩選條件超過 4096 位元組，未貼上".into();
+                    } else {
+                        g.filter = text;
+                    }
+                }
+            }
+            _ if !k.modifiers.control => {
+                if let Some(v) = &k.key_char
+                    && g.filter.len() + v.len() <= 4096
+                {
+                    g.filter.push_str(v);
+                }
+            }
+            _ => {}
+        }
+    } else if s.builder.typing {
         match k.key.as_str() {
             "escape" | "enter" => s.builder.typing = false,
             "backspace" => {
@@ -233,13 +296,30 @@ pub(super) fn key(s: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel
 }
 pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
     let g = &s.builder;
+    let sources = sources(&s.rows);
+    let core = if g.xray { "Xray" } else { "sing-box" };
+    let presets = crate::groups::filter_presets();
+    let preset = presets
+        .iter()
+        .position(|p| *p == g.filter)
+        .map(|i| PRESETS[i]);
     let button = |id: &'static str| {
         div()
             .id(id)
             .rounded_md()
             .px_3()
             .py_2()
-            .bg(rgb(0xe4eefc))
+            .bg(rgb(
+                if id == LABELS[g.mode]
+                    || id == core
+                    || Some(id) == preset
+                    || (id == "不限" && g.filter.is_empty())
+                {
+                    0xb6d8ff
+                } else {
+                    0xe4eefc
+                },
+            ))
             .cursor_pointer()
             .child(id)
             .on_click(cx.listener(move |s, _, _, cx| {
@@ -263,10 +343,18 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .items_center()
                 .child(button("名稱"))
                 .child(format!("{}{}", g.name, if g.typing { "│" } else { "" }))
-                .child(button("核心"))
-                .child(if g.xray { "Xray" } else { "sing-box" })
-                .child(button("模式"))
-                .child(LABELS[g.mode]),
+                .child("核心")
+                .child(button("Xray"))
+                .child(button("sing-box")),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child("模式")
+                .children(g.strategies().iter().map(|&i| button(LABELS[i]))),
         )
         .child(
             div()
@@ -277,19 +365,82 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .child(if g.source == 0 {
                     "僅手動加入".to_owned()
                 } else {
-                    let mut matching = s.rows.iter().filter(|p| eligible(p) && p.group == g.source);
-                    let name = matching
-                        .next()
-                        .map(|r| r.group_name.as_str())
-                        .unwrap_or("來源遺失");
+                    let (name, count) = sources.get(&g.source).copied().unwrap_or(("來源遺失", 0));
+                    format!("#{} {name} · {count} 個節點，啟用時重新載入", g.source)
+                }),
+        )
+        .when(g.source != 0 && !g.sources_open, |v| {
+            let preview = match crate::groups::source_filter(&g.filter) {
+                Ok(test) => {
                     let count = s
                         .rows
                         .iter()
-                        .filter(|p| eligible(p) && p.group == g.source)
+                        .filter(|p| p.group == g.source && eligible(p) && test(&p.name))
                         .count();
-                    format!("{name} · {count} 個節點，啟用時重新載入")
-                }),
-        )
+                    format!("符合 {count} 個訂閱節點")
+                }
+                Err(error) => error.to_string(),
+            };
+            let value = if g.filter.is_empty() && !g.filtering {
+                "點選名稱篩選以輸入正規表示式，Ctrl+V 貼上取代。手動成員不受影響。".into()
+            } else {
+                format!("{}{}", g.filter, if g.filtering { "│" } else { "" })
+            };
+            v.child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_2()
+                    .child(button("名稱篩選"))
+                    .child(button("不限"))
+                    .children(PRESETS.into_iter().map(button))
+                    .child(preview),
+            )
+            .child(
+                div()
+                    .id("group-filter")
+                    .overflow_x_scroll()
+                    .whitespace_nowrap()
+                    .text_xs()
+                    .px_2()
+                    .py_1()
+                    .bg(rgb(0xf7faff))
+                    .cursor_text()
+                    .child(value)
+                    .on_click(cx.listener(|s, _, _, cx| {
+                        run(s, "名稱篩選");
+                        cx.notify();
+                    })),
+            )
+        })
+        .when(g.sources_open, |v| {
+            let options = std::iter::once((0, "僅手動加入".to_string())).chain(
+                sources
+                    .iter()
+                    .map(|(id, (name, n))| (*id, format!("#{id} {name} · {n} 個節點"))),
+            );
+            v.child(
+                div()
+                    .id("group-sources")
+                    .max_h(px(140.))
+                    .overflow_y_scroll()
+                    .children(options.map(|(id, title)| {
+                        div()
+                            .id(("group-source", id))
+                            .py_1()
+                            .px_2()
+                            .cursor_pointer()
+                            .bg(rgb(if g.source == id { 0xb6d8ff } else { 0xf7faff }))
+                            .child(title)
+                            .on_click(cx.listener(move |s, _, _, cx| {
+                                s.builder.source = id;
+                                s.builder.sources_open = false;
+                                cx.notify();
+                            }))
+                    })),
+            )
+        })
         .child(
             div().flex().gap_2().children(
                 [
@@ -391,20 +542,93 @@ fn strategy_switches_and_dynamic_members() {
         source: 7,
         ..Default::default()
     };
-    group.toggle_core();
+    group.set_core(true);
     assert_eq!(group.mode, 3);
     let mut all = [Profile::demo(4), Profile::demo(6)];
     for p in &mut all {
         p.group = 7
     }
-    for mode in &MODES[3..] {
+    for (index, mode) in MODES.iter().enumerate().skip(3) {
+        group.choose_strategy(index);
         let p = group.build(&all).unwrap();
         assert_eq!(p.network, *mode);
         assert_eq!(p.extra["engine"], "Xray");
-        group.cycle_mode();
     }
-    assert_eq!(group.mode, 0);
-    group.toggle_core();
-    group.cycle_mode();
+    group.choose_strategy(2);
+    assert_eq!(group.mode, 7);
+    group.set_core(true);
+    assert_eq!(group.mode, 7);
+    group.set_core(false);
     assert_eq!(group.mode, 1);
+    group.choose_strategy(2);
+    assert_eq!(group.build(&all).unwrap().network, "selector");
+    group.choose_strategy(0);
+    group.set_core(true);
+    assert_eq!(group.mode, 0);
+}
+
+#[test]
+fn subscription_filter_survives_edit_and_refresh_without_filtering_manual_picks() {
+    use crate::groups::{members, resolve};
+    let mut rows = [Profile::demo(4), Profile::demo(6), Profile::demo(4)];
+    for (row, name) in rows.iter_mut().zip(["manual", "JP old", "extra"]) {
+        row.name = name.into();
+        row.group = 7;
+    }
+    let editor = Group {
+        mode: 1,
+        name: "regional".into(),
+        rows: vec![rows[0].clone()],
+        source: 7,
+        filter: "^JP ".into(),
+        ..Default::default()
+    };
+    let saved = editor.build(&rows).unwrap();
+    let snapshot = saved.extra.clone();
+    let mut reopened = Group {
+        name: saved.name.clone(),
+        mode: 1,
+        ..Default::default()
+    };
+    reopened
+        .load_source(&saved, members(&saved).unwrap())
+        .unwrap();
+    assert_eq!(reopened.filter, editor.filter);
+    assert_eq!(reopened.rows.len(), 1);
+    assert_eq!(reopened.build(&rows).unwrap().extra, snapshot);
+    rows[1].name = "changed".into();
+    assert!(resolve(&saved, &rows).is_err());
+    rows[2].name = "JP new".into();
+    let latest = members(&resolve(&saved, &rows).unwrap()).unwrap();
+    assert_eq!(latest.len(), 2);
+    assert_eq!(latest[0].name, "manual");
+    assert_eq!(latest[1].name, "JP new");
+    reopened.filter = "[".into();
+    assert!(reopened.build(&rows).is_err());
+    assert_eq!(saved.extra, snapshot);
+    reopened.filter.clear();
+    let legacy = reopened.build(&rows).unwrap();
+    assert!(legacy.extra.get("filter").is_none());
+    assert_eq!(members(&legacy).unwrap().len(), 3);
+}
+
+#[test]
+fn source_choices_use_stable_ids_and_only_eligible_rows() {
+    let mut rows = [
+        Profile::demo(4),
+        Profile::demo(6),
+        Profile::demo(4),
+        Profile::demo(4),
+        Profile::demo(4),
+    ];
+    for (row, group) in rows.iter_mut().zip([7, 2, 7, 0, 3]) {
+        row.group = group;
+        row.group_name = "same".into();
+    }
+    rows[4].advanced = true;
+    let options = sources(&rows);
+    assert_eq!(
+        options.into_iter().collect::<Vec<_>>(),
+        vec![(2, ("same", 1)), (7, ("same", 2))]
+    );
 }

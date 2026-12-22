@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 140] = [
+const STEPS: [&str; 150] = [
     "row-zero",
     "layout",
     "nodes",
@@ -144,6 +144,16 @@ const STEPS: [&str; 140] = [
     "theme-color",
     "theme-reset",
     "nodes",
+    "menu-options",
+    "options",
+    "tab-app",
+    "font",
+    "home",
+    "pageup",
+    "pagedown",
+    "enter",
+    "escape",
+    "nodes",
 ];
 
 thread_local! {
@@ -222,6 +232,9 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 | "f8"
                 | "ctrl-tab"
                 | "ctrl-f"
+                | "home"
+                | "pageup"
+                | "pagedown"
                 | "q"
                 | "enter"
         );
@@ -307,7 +320,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     11 => "groups",
                     36 => "qr",
                     16 | 40 => "menu-feeds",
-                    21 | 88 | 91 | 95 | 107 | 122 => "menu-options",
+                    21 | 88 | 91 | 95 | 107 | 122 | 140 => "menu-options",
                     96 => "clear-usage",
                     33 | 130 | 132 => "menu-help",
                     _ => "",
@@ -327,7 +340,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 match step {
                     15..=16 => "logs",
                     17..=19 | 41..=47 | 49..=50 => "feeds",
-                    22 => "options",
+                    22 | 141..=148 => "options",
                     23..=27 | 92..=93 => "network",
                     28..=33 | 89 => "rules",
                     34 => "help",
@@ -416,6 +429,11 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                     }
                 );
                 assert_eq!(mode, usize::from(matches!(step, 135..=137)));
+            }
+            if step == 147 {
+                options::check_font_draft(&s.options, Some(12));
+            } else if step == 148 {
+                options::check_font_draft(&s.options, None);
             }
             assert!(s.keys.is_none());
             assert!(s.session.is_none() && s.active.is_none());
