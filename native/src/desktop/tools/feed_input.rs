@@ -231,6 +231,13 @@ impl Panel {
         }
         let k = &ev.keystroke;
         let key = k.key.as_str();
+        if self.tools.pick_previous.is_some() {
+            if key == "escape" {
+                self.tools.pick_previous = None;
+                cx.notify();
+            }
+            return true;
+        }
         if self.tools.feed_input.is_none() {
             match key {
                 "escape" => feeds::action(self, "subcancel", cx),

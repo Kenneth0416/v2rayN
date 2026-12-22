@@ -6,8 +6,10 @@ Mark AddServerWindow 'cmbHeaderTypeKcp txtKcpMtu txtKcpSeed' editor 'KCP 標頭'
 Mark AddServerWindow 'cmbHeaderTypeGrpc txtRequestHostGrpc txtPathGrpc' editor 'gRPC 模式' 'gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray'
 Mark AddServerWindow 'txtRequestHostHttpupgrade txtPathHttpupgrade' editor 'HTTPUpgrade Host' '雙核心 HTTPUpgrade 設定' $true
 Mark MainWindow 'menuAddWireguardServer' editor 'WireGuard' '設定檔直接開啟新增表單並驗證類型。WireGuard 支援 Xray 與 sing-box Endpoint' $true
-Mark AddServerWindow 'txtId9 txtPublicKey9 txtPreSharedKey9 txtPath9 txtRequestHost9 txtShortId9 txtDns' editor 'WireGuard MTU' '雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray'
-Mark AddServerWindow 'txtPath7 txtMinGeckoPacketSize txtMaxGeckoPacketSize txtPorts7 txtHopInt7 txtUpMbps7 txtDownMbps7' editor 'Gecko 最小封包' '雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒'
+Mark AddServerWindow 'txtId9 txtPublicKey9 txtPreSharedKey9 txtPath9 txtRequestHost9 txtShortId9' editor/tunnel 'p.kind == 9' '依原版排列金鑰、保留位、介面與 MTU。雙核心預設 172.16.0.2/32 與 1280' $true
+Mark AddServerWindow 'txtDns' editor 'WireGuard DNS' '多筆遠端 DNS 以 IP 輸入，限 Xray'
+Mark AddServerWindow 'txtPath7 txtMinGeckoPacketSize txtMaxGeckoPacketSize txtPorts7' editor/tunnel 'normalize' '混淆密碼、Gecko 封包範圍與跳埠清單下發雙核心，兩端填零使用 Salamander' $true
+Mark AddServerWindow 'txtHopInt7 txtUpMbps7 txtDownMbps7' editor '跳埠間隔' '雙核心間隔與限速，跳埠至少 5 秒，0 Mbps 與全域值的優先順序尚待對齊'
 Mark AddServerWindow 'txtSpiderX txtMldsa65Verify' editor 'SpiderX' 'Reality 路徑及 ML-DSA-65 驗證金鑰，限 Xray'
 Mark MainWindow 'menuAddMasqueServer' editor 'MASQUE' '設定檔直接開啟新增表單並驗證類型。由編輯器建立 MASQUE，限 Xray' $true
 Mark AddServerWindow 'txtId14 txtSecurity14 txtPath14 txtHeaders14 txtWarpPrivateKey txtWarpPublicKey txtWarpAddress' editor 'MASQUE 路徑' 'Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR'

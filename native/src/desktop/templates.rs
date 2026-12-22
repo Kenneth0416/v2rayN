@@ -7,6 +7,7 @@ pub(super) struct Templates {
     pub core: usize,
     editor: Edit,
     issue: Option<&'static str>,
+    imported: bool,
 }
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -167,6 +168,21 @@ impl Template {
     }
 }
 impl Templates {
+    pub(super) fn begin(&mut self) -> &'static str {
+        self.imported = false;
+        self.editor = Edit::default();
+        self.core = 0;
+        self.draft = self.active.clone();
+        match store::pending() {
+            Ok(Some(items)) => {
+                self.imported = true;
+                self.draft = items;
+                "已載入原版草稿。確認信任並儲存前不會套用"
+            }
+            Ok(None) => "編輯配置範本，儲存後於下次啟動核心時套用",
+            Err(e) => e,
+        }
+    }
     pub(super) fn apply(&self, engine: Engine, cfg: &mut Value) -> Result<()> {
         if let Some(issue) = self.issue {
             return Err(issue);
@@ -202,6 +218,8 @@ mod edit;
 mod store;
 use edit::Edit;
 pub(super) use edit::key;
+#[cfg(windows)]
+pub(super) use store::stage_original;
 impl Default for Templates {
     fn default() -> Self {
         let (active, issue) = match store::load() {
@@ -214,6 +232,7 @@ impl Default for Templates {
             core: 0,
             editor: Edit::default(),
             issue,
+            imported: false,
         }
     }
 }
@@ -341,10 +360,11 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .flex_1()
         .min_h_0()
         .gap_2()
-        .child(
-            t.issue
-                .unwrap_or("範本會取代路由及 DNS。請只使用可信 JSON，未指定入站時沿用原有入口。"),
-        )
+        .child(t.issue.unwrap_or(if t.imported {
+            "原版草稿尚未套用。儲存會同時套用兩個核心的啟用選項，請先檢查兩個分頁。"
+        } else {
+            "範本會取代路由及 DNS。請只使用可信 JSON，未指定入站時沿用原有入口。"
+        }))
         .child(
             row()
                 .child(btn("Xray", t.core == 0))

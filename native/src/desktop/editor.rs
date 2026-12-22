@@ -108,6 +108,7 @@ enum Field {
 }
 use Field::*;
 mod choices;
+mod tunnel;
 use choices::Choice;
 
 pub struct Editor {
@@ -186,6 +187,13 @@ impl Editor {
         let n = &mut self.node;
         if self.blocked {
             return;
+        }
+        if n.kind == 9
+            && n.extra["mtu"]
+                .as_str()
+                .is_none_or(|v| matches!(v, "" | "0"))
+        {
+            n.extra["mtu"] = json!("1280");
         }
         if n.kind == 3 && n.extra["method"].as_str().unwrap_or_default().is_empty() {
             n.extra["method"] = json!("aes-256-gcm")
@@ -280,10 +288,11 @@ impl Editor {
         }
         if n.kind == 7 {
             list.extend([
-                (Realm, "Realm URL", "realm://權杖@主機/名稱?stun=…"),
+                (Secret, "密碼", "請輸入密碼"),
                 (Obfs, "Salamander / Gecko 混淆密碼", "選填"),
                 (GeckoMin, "Gecko 最小封包", "啟用 Gecko 時填寫"),
                 (GeckoMax, "Gecko 最大封包", "啟用 Gecko 時填寫"),
+                (Realm, "Realm URL", "realm://權杖@主機/名稱?stun=…"),
                 (Ports, "跳埠範圍", "例如 2000-2020,3030"),
                 (Hop, "跳埠間隔（秒）", "例如 30 或 8-12"),
                 (Up, "上行（Mbps）", "預設自動"),
@@ -301,11 +310,16 @@ impl Editor {
         }
         if n.kind == 9 {
             list.extend([
+                (Secret, "私鑰", "32 位元組 Base64"),
                 (WgPublic, "對端公鑰", "32 位元組 Base64"),
                 (Psk, "預共享金鑰", "選填"),
-                (Addresses, "介面位址", "CIDR，以逗號分隔"),
                 (Reserved, "保留位", "例如 1,2,3"),
-                (Mtu, "WireGuard MTU", "1420"),
+                (
+                    Addresses,
+                    "介面位址",
+                    "預設 172.16.0.2/32，多筆 CIDR 以逗號分隔",
+                ),
+                (Mtu, "WireGuard MTU", "1280"),
                 (
                     Dns,
                     "WireGuard DNS · Xray",
@@ -313,13 +327,13 @@ impl Editor {
                 ),
             ])
         }
-        list.push(if matches!(n.kind, 1 | 5) {
-            (Secret, "UUID", "請貼上 UUID")
-        } else if n.kind == 9 {
-            (Secret, "私鑰", "32 位元組 Base64")
-        } else {
-            (Secret, "密碼", "請輸入密碼")
-        });
+        if !matches!(n.kind, 7 | 9) {
+            list.push(if matches!(n.kind, 1 | 5) {
+                (Secret, "UUID", "請貼上 UUID")
+            } else {
+                (Secret, "密碼", "請輸入密碼")
+            });
+        }
         if n.security != "none" {
             list.extend([
                 (Sni, "SNI", "伺服器名稱"),
@@ -494,6 +508,7 @@ impl Editor {
             return Err("請先確認 TLS 驗證方式，再儲存節點");
         }
         let mut n = self.node.clone();
+        tunnel::normalize(&mut n)?;
         n.host = n.host.trim().to_owned();
         if n.host.starts_with('[') && n.host.ends_with(']') {
             n.host = n.host[1..n.host.len() - 1].to_owned()

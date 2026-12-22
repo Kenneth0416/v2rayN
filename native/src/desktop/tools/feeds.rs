@@ -19,14 +19,68 @@ pub(crate) struct Prefs {
     pub target: String,
     pub converter: String,
     pub local: bool,
+    pub resolver: String,
+    pub original_core: Option<i64>,
+    pub original_enabled: Option<bool>,
+    pub updated_at: i64,
 }
+fn local_key(slot: usize) -> String {
+    format!("local-group:{slot}")
+}
+pub(super) fn is_local_key(s: &str) -> bool {
+    s.strip_prefix("local-group:")
+        .is_some_and(|n| n.parse::<usize>().is_ok_and(|id| id > 0))
+}
+
+pub(in crate::desktop) fn original_source(
+    r: &rusqlite::Row<'_>,
+    slot: usize,
+) -> Option<(String, Prefs)> {
+    let field = |k: &str| r.get::<_, String>(k).unwrap_or_default();
+    let local = r.get::<_, i64>("SubItemType").ok() == Some(1);
+    let mut url = field("Url").trim().to_owned();
+    if local && !valid(&url) {
+        url = local_key(slot);
+    }
+    if !local && !valid(&url) {
+        return None;
+    }
+    let original_core = r.get::<_, i64>("CustomCoreType").ok();
+    let resolver = field("PreResolver");
+    let pref = Prefs {
+        disabled: true,
+        local,
+        resolver,
+        original_core,
+        original_enabled: r.get::<_, bool>("Enabled").ok(),
+        updated_at: r.get("UpdateTime").unwrap_or_default(),
+        core: match original_core {
+            Some(2) => "Xray",
+            Some(24) => "sing-box",
+            _ => "",
+        }
+        .into(),
+        title: field("Remarks"),
+        memo: field("Memo"),
+        ua: field("UserAgent"),
+        headers: field("RequestHeaders"),
+        filter: field("Filter"),
+        more: field("MoreUrl"),
+        minutes: r.get("AutoUpdateInterval").unwrap_or_default(),
+        order: r.get("Sort").unwrap_or_default(),
+        prev: field("PrevProfile"),
+        next: field("NextProfile"),
+        pre_port: r.get("PreSocksPort").unwrap_or_default(),
+        target: field("ConvertTarget"),
+        ..Default::default()
+    };
+    pref.check().ok()?;
+    Some((url, pref))
+}
+
 impl Prefs {
     pub fn interval(&self) -> Duration {
-        Duration::from_secs(if self.minutes == 0 {
-            21600
-        } else {
-            u64::from(self.minutes) * 60
-        })
+        Duration::from_secs(u64::from(self.minutes) * 60)
     }
     fn pattern(&self) -> Result<regex::Regex, &'static str> {
         regex::RegexBuilder::new(&self.filter)
@@ -35,7 +89,9 @@ impl Prefs {
             .map_err(|_| "無效的過濾正則式")
     }
     fn urls(&self) -> impl Iterator<Item = &str> {
-        self.more.split_whitespace()
+        self.more
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .filter(|s| !s.is_empty())
     }
     pub fn check(&self) -> Result<(), &'static str> {
         if self.urls().count() > 8 || !self.urls().all(valid) {
@@ -167,12 +223,26 @@ fn stage_source(
     pref: Prefs,
     save: impl FnOnce(&[String], &HashMap<String, Prefs>) -> Result<(), &'static str>,
 ) -> Result<(), &'static str> {
-    let url = &t.draft_url;
-    if !valid(url) {
+    if pref.title.trim().is_empty() {
+        return Err("請填寫訂閱或群組名稱");
+    }
+    let local = local_key(
+        t.draft_origin
+            .as_ref()
+            .map_or(t.sources.len() + 1, |(i, _)| i + 1),
+    );
+    let url = if pref.local && t.draft_url.is_empty() {
+        &local
+    } else {
+        &t.draft_url
+    };
+    if !valid(url) && !pref.local {
         return Err("請貼上有效的 HTTPS 訂閱網址");
     }
     pref.check()?;
-    pref.convert(url)?;
+    if !pref.local && !pref.disabled {
+        pref.convert(url)?;
+    }
     let mut sources = t.sources.clone();
     let mut prefs = t.prefs.clone();
     let index = if let Some((i, old)) = &t.draft_origin {
@@ -219,6 +289,7 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
     }
     if matches!(act, "subcancel" | "subadd" | "subedit") {
         t.feed_input = None;
+        t.pick_previous = None;
     } else if let Err(e) = feed_input::commit(t) {
         s.status = e.into();
         return;
@@ -277,7 +348,11 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
     match act {
         "subedit" => {
             t.draft = Some(t.prefs.get(&url).cloned().unwrap_or_default());
-            t.draft_url = url.clone();
+            t.draft_url = if is_local_key(&url) {
+                String::new()
+            } else {
+                url.clone()
+            };
             t.draft_origin = Some((t.index, url));
         }
         "subdelete" => {
@@ -298,6 +373,10 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
         }
         "subconfirm" if !t.pending_delete.is_empty() => s.service_action("forget", cx),
         "subshare" => {
+            if !valid(&url) || t.prefs.get(&url).is_some_and(|p| p.local) {
+                s.status = "本機分組沒有可分享的訂閱網址".into();
+                return;
+            }
             t.share_request = Some((t.index, url));
         }
         "subreveal" | "subcopyurl" => {
@@ -358,20 +437,12 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
                         }
                         .into()
                     }
-                    "subpickprev" | "subpicknext" => {
-                        let field = if act == "subpickprev" {
-                            &mut p.prev
-                        } else {
-                            &mut p.next
-                        };
-                        let mut names = s
-                            .rows
-                            .iter()
-                            .filter(|v| !v.advanced && v.kind < 100 && v.kind != 2)
-                            .map(|v| v.name.clone())
-                            .collect::<Vec<_>>();
-                        names.sort();
-                        *field = names.into_iter().find(|v| *v > *field).unwrap_or_default()
+                    "subpickprev" | "subpicknext" => t.pick_previous = Some(act == "subpickprev"),
+                    "subpickcancel" => t.pick_previous = None,
+                    "subpickclear" => {
+                        if let Some(prev) = t.pick_previous.take() {
+                            if prev { p.prev.clear() } else { p.next.clear() }
+                        }
                     }
                     "subenable" => p.disabled = !p.disabled,
                     _ => {}
@@ -379,6 +450,21 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
             }
         }
     }
+}
+fn candidates(rows: &[Profile]) -> Vec<String> {
+    let mut names = std::collections::BTreeMap::new();
+    for p in rows {
+        let eligible = !p.advanced && p.kind < 100 && p.kind != 2 && !p.name.trim().is_empty();
+        names
+            .entry(&p.name)
+            .and_modify(|ok| *ok = false)
+            .or_insert(eligible);
+    }
+    names
+        .into_iter()
+        .filter(|(_, ok)| *ok)
+        .map(|(name, _)| name.clone())
+        .collect()
 }
 pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
     let t = &s.tools;
@@ -391,14 +477,58 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .flex()
         .flex_col()
         .gap_2();
+    if let Some(prev) = t.pick_previous {
+        let names = candidates(&s.rows);
+        return div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .min_h_0()
+            .flex_1()
+            .child(if prev {
+                "選擇前置節點"
+            } else {
+                "選擇後置節點"
+            })
+            .child("僅列出名稱唯一且可加入代理鏈的節點。")
+            .child(
+                body.children(names.into_iter().enumerate().map(|(i, name)| {
+                    row()
+                        .id(("subscription-link", i))
+                        .flex_none()
+                        .rounded_md()
+                        .cursor_pointer()
+                        .bg(rgb(0xe9eff9))
+                        .text_color(rgb(0x213956))
+                        .p_2()
+                        .child(name.clone())
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            if let Some(p) = &mut s.tools.draft {
+                                if prev {
+                                    p.prev.clone_from(&name)
+                                } else {
+                                    p.next.clone_from(&name)
+                                }
+                            }
+                            s.tools.pick_previous = None;
+                            cx.notify();
+                        }))
+                })),
+            )
+            .child(
+                row()
+                    .child(btn("subpickclear", "清除", false, cx))
+                    .child(btn("subpickcancel", "取消", false, cx)),
+            );
+    }
     if let Some(p) = &t.draft {
         return div().flex().flex_col().min_h_0().flex_1().child(div().id("feed-edit").overflow_y_scroll().flex_1().min_h_0().child(div().flex().flex_col().gap_2()
 .child(row().child(btn("suburl","訂閱網址",true,cx)).child(url::Url::parse(&t.draft_url).ok().and_then(|u|u.host_str().map(String::from)).unwrap_or_else(||"尚未設定".into())))
 .child(row().child(btn("subtype",if p.local{"本地組 · 停止同步"}else{"訂閱組"},p.local,cx)).child(btn("subcore",format!("核心 · {}",if p.core.is_empty(){"自動"}else{&p.core}),false,cx)).child(btn("subresolve","用系統 DNS 預解析主機",p.resolve,cx)))
 .child("啟用轉換會把私密訂閱網址交給指定服務。請只填入自己信任的服務。")
 .child(row().child(btn("subconvert",if p.converter.is_empty(){"HTTPS 轉換服務"}else{"已設定服務 · 點擊更換"},false,cx)).child(btn("subtarget",format!("轉換 · {}",if p.target.is_empty(){"關閉"}else{&p.target}),!p.target.is_empty(),cx)))
-.child(row().child(btn("subpickprev","切換前置節點",false,cx)).child(btn("subpicknext","切換後置節點",false,cx)))
-            .child("點選欄位後可輸入，Ctrl+V 貼上。附加網址以空白分隔，僅主網址使用自訂標頭。")
+.child(row().child(btn("subpickprev","選擇前置節點",false,cx)).child(btn("subpicknext","選擇後置節點",false,cx)))
+            .child("點選欄位後可輸入，Ctrl+V 貼上。附加網址以逗號或空白分隔，僅主網址使用自訂標頭。")
             .children(
                 [
                     ("subprev","前置名稱",p.prev.clone()),("subnext","後置名稱",p.next.clone()),("subport","自訂前置 SOCKS 埠",p.pre_port.to_string()),("subtitle", "名稱", p.title.clone()),
@@ -413,7 +543,7 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     ),
                     (
                         "subminutes",
-                        "每隔幾分鐘更新",
+                        "更新間隔（0 停用）",
                         format!("{} 分鐘", p.interval().as_secs() / 60),
                     ),
                     ("suborder", "列表順序", p.order.to_string()),
@@ -492,7 +622,11 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .ok()
                 .and_then(|u| u.host_str().map(String::from))
                 .unwrap_or_default();
-            let interval = format!("{} 分鐘", p.interval().as_secs() / 60);
+            let interval = if p.minutes == 0 || p.local {
+                "停用".into()
+            } else {
+                format!("{} 分鐘", p.minutes)
+            };
             row()
                 .id(("source", i))
                 .px_3()
@@ -853,4 +987,38 @@ fn subscription_share_must_match_once() {
     t.share_request = Some((0, url));
     t.sources[0] = "https://other.invalid".into();
     assert!(take_share(&mut t).is_none());
+}
+
+#[test]
+fn original_subscription_and_blank_local_group() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    let (u,p)=db.query_row("SELECT 2 SubItemType,'https://a.invalid' Url, 'https://b.invalid, https://c.invalid' MoreUrl, 'Test' Remarks, 'User-Agent: Test' RequestHeaders, 24 CustomCoreType, 120 AutoUpdateInterval, 9 UpdateTime, 1111 PreSocksPort, 'Before' PrevProfile, 'After' NextProfile, 1 Enabled",[],|r|Ok(original_source(r,1).unwrap())).unwrap();
+    assert!(valid(&u) && p.disabled);
+    assert_eq!(p.interval().as_secs(), 7200);
+    assert_eq!(p.urls().count(), 2);
+    assert_eq!(p.original_enabled, Some(true));
+    assert_eq!(p.core, "sing-box");
+    assert_eq!(
+        (p.prev.as_str(), p.next.as_str(), p.pre_port),
+        ("Before", "After", 1111)
+    );
+    let (key, local) = db
+        .query_row("SELECT 1 SubItemType,'Local' Remarks", [], |r| {
+            Ok(original_source(r, 2).unwrap())
+        })
+        .unwrap();
+    assert!(local.local && is_local_key(&key) && !valid(&key));
+    assert!(local.interval().is_zero());
+    let mut t = Tools::default();
+    stage_source(&mut t, local, |_, _| Ok(())).unwrap();
+    assert!(is_local_key(&t.sources[0]));
+}
+
+#[test]
+fn unique_chain_candidates() {
+    let mut p = Profile::demo(1);
+    p.name = "duplicate".into();
+    let mut q = p.clone();
+    q.name = "unique".into();
+    assert_eq!(candidates(&[p.clone(), p, q]), ["unique"]);
 }

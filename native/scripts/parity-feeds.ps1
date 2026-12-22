@@ -16,9 +16,15 @@ Mark SubSettingWindow 'lstSubscription' tools/feeds 'feed_selection' '單選、C
 Mark SubEditWindow 'txtUrl' tools/feeds 'suburl' '逐字輸入或貼上 HTTPS 網址，編輯時遮罩，平時只顯示主機'
 
 Mark SubEditWindow 'txtRequestHeaders txtFilter' tools/feed_input 'subheaders' '標頭遮罩、Shift+Enter 換行及名稱正則輸入，儲存時驗證' $true
-Mark SubEditWindow 'txtPreSocksPort txtPrevProfile txtNextProfile' tools/feed_input 'subport' '可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼'
+Mark SubEditWindow 'txtPreSocksPort txtPrevProfile txtNextProfile' tools/feed_input 'subport' '逐字輸入前置埠與前後置名稱，沿用原版別名匹配並保留自訂設定埠' $true
 
 Mark MainWindow 'menuSubUpdate menuSubUpdateViaProxy menuSubGroupUpdate menuSubGroupUpdateViaProxy' tools/workflow 'update_plan' '全部或目前群組，直接與經代理兩種方式。全部分組下依原版更新所有啟用訂閱' $true
 
 Mark ProfilesView 'lstGroup' tools/subgroups 'group_items' '按排序列出空組與本機分組，點選切換，雙擊編輯訂閱分組' $true
 Mark ProfilesView 'menuMoveToGroup MenuItem cmbMoveToGroup' tools/subgroups 'move_group_picker' '單選或多選後直接點選目的分組，支援空組與移出分組，維持目前檢視' $true
+
+Mark SubEditWindow 'btnSelectPrevProfile btnSelectNextProfile' tools/feeds 'fn candidates' '選擇名稱唯一的前後置節點，支援清除與取消' $true
+Mark SubEditWindow 'cmbSubItemType' tools/feeds 'local_key' '可新增、匯入或編輯不含網址的本機分組，更新佇列排除本機分組' $true
+Mark SubEditWindow 'txtAutoUpdateInterval' tools/feeds 'AutoUpdateInterval' '原版分鐘數與零值停用，使用者啟動本次排程後生效'
+Mark SubEditWindow 'txtMoreUrl' tools/feeds 'MoreUrl' '逗號及空白分隔的附加 HTTPS 網址，上限八項'
+Mark SubEditWindow 'cmbCustomCoreType' tools/feeds 'CustomCoreType' '保留原始列舉，支援 Xray 與 sing-box'

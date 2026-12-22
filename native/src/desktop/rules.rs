@@ -1,5 +1,7 @@
 mod compat;
 mod dns_edit;
+mod dns_menu;
+mod dns_source;
 mod library;
 mod quick;
 pub(super) use quick::{quick_label, quick_open, quick_view, resume_quick};
@@ -15,12 +17,14 @@ pub(super) fn original_policy(dir: &std::path::Path) -> Result<Option<Value>> {
     library::original_policy(dir)
 }
 pub(super) fn import_original(db: &rusqlite::Connection, dir: &std::path::Path) -> Result<usize> {
+    dns_source::import(db, dir)?;
     library::import_original(db, dir)
 }
 #[derive(Default)]
 pub struct Rules {
     compat: compat::Compat,
     dns_edit: Option<dns_edit::Draft>,
+    dns_menu: Option<dns_menu::Menu>,
     library: library::Library,
     quick: quick::Picker,
     region: region::Region,
@@ -419,7 +423,17 @@ impl Rules {
 }
 fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
     let s = &mut p.rules;
+    if dns_menu::Menu::toggle(s, k) {
+        return Ok(());
+    }
     match k {
+        "load-dns-item" => {
+            s.field = "";
+            let skipped = s.compat.load_draft()?;
+            p.status = format!(
+                "已載入所選核心的原版 DNS 草稿，跳過 {skipped} 個不支援欄位。請確認並手動啟用。"
+            );
+        }
         k if k.starts_with("custom-") => {
             s.field = "";
             s.compat.action(k, cx)?
@@ -482,15 +496,6 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
         "stale" => s.stale = !s.stale,
         "parallel" => s.parallel = !s.parallel,
         "happy" => s.happy = !s.happy,
-        "expected" => {
-            s.expected = match s.expected.as_str() {
-                "" => "geoip:cn",
-                "geoip:cn" => "geoip:ir",
-                "geoip:ir" => "geoip:ru",
-                _ => "",
-            }
-            .into()
-        }
         "rule-kind" => {
             if let Some(v) = s.editing.as_mut() {
                 v["ruleType"] = match v["ruleType"].as_u64() {
@@ -502,14 +507,6 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             }
         }
         "tcp" => s.tcp = !s.tcp,
-        "strategy" => {
-            s.strategy = match s.strategy.as_str() {
-                "ipv4" => "ipv6",
-                "ipv6" => "auto",
-                _ => "ipv4",
-            }
-            .into()
-        }
         "aaaa" => {
             s.aaaa = !s.aaaa;
             if s.aaaa {
@@ -563,22 +560,6 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
                 return Err("請啟用 FakeIP 並允許 AAAA 查詢");
             }
             s.fake6 = !s.fake6
-        }
-        "fake-range" => {
-            s.range4 = if s.range4 == "198.18.0.0/15" {
-                "11.0.0.0/8"
-            } else {
-                "198.18.0.0/15"
-            }
-            .into()
-        }
-        "fake-range6" => {
-            s.range6 = if s.range6 == "fc00::/18" {
-                "2001:2::/48"
-            } else {
-                "fc00::/18"
-            }
-            .into()
         }
         "system-hosts" => s.system_hosts = !s.system_hosts,
         "common-hosts" => s.common_hosts = !s.common_hosts,
@@ -756,6 +737,11 @@ fn dispatch(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) {
 pub fn key(p: &mut Panel, ev: &KeyDownEvent, cx: &mut Context<Panel>) {
     let k = &ev.keystroke;
     let name = k.key.as_str();
+    if let Some(m) = p.rules.dns_menu {
+        m.key(&mut p.rules, name);
+        cx.notify();
+        return;
+    }
     if p.rules.dns_edit.is_some() {
         dns_edit::key(p, ev, cx);
         return;
@@ -1141,7 +1127,9 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             );
     }
     if s.compat.visible {
-        return s.compat.render(view, cx, s.field == "bootstrap");
+        return s
+            .compat
+            .render(view, cx, s.field == "bootstrap", s.dns_menu);
     }
     if s.advanced {
         let custom = s.compat.enabled[usize::from(matches!(p.engine, crate::Engine::Sing))];
@@ -1166,7 +1154,9 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .child(
                 row()
                     .child(field("dns", "預設 DNS IP").flex_1())
+                    .child(b("dns-presets", "預設 ▾"))
                     .child(field("direct-dns", "直連 DNS IP · UDP").flex_1())
+                    .child(b("direct-presets", "直連 ▾"))
                     .child(button(
                         cx,
                         "tcp",
@@ -1201,6 +1191,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                     .child(button(cx, "aaaa", "封鎖 AAAA", s.aaaa))
                     .child(button(cx, "binding", "封鎖 HTTPS / SVCB 記錄", s.binding)),
             )
+            .when_some(s.dns_menu, |v, m| v.child(m.render(cx)))
             .child(
                 "查詢類型封鎖僅支援 sing-box，僅作用於由核心處理的 DNS 查詢。TCP 和 UDP 都是明文。",
             )

@@ -20,8 +20,8 @@
 | 例行工作 | [訂閱、地區資料及版本檢查排程](../v2rayN/ServiceLib/Manager/TaskManager.cs) | [Rust](src/desktop/tools.rs) · 自動訂閱依選取來源與執行狀態觸發。未完整重建全部背景排程 |
 | 路由 | [路由清單、活動組與規則](../v2rayN/ServiceLib/Handler/Data/ConfigDbHandler.cs) | [Rust](src/desktop/rules/library.rs) · 標準規則集可匯入並標記活動組，第一條啟用的萬用規則轉成預設出口，保留後續 DNS 規則，無法完整解析的組會略過。自訂路徑與指定本機節點的規則須另核對 |
 | 區域資源 | [更新 Geo 資源](../v2rayN/ServiceLib/Services/UpdateService.cs) | [Rust](src/desktop/rules/region_assets.rs) · 區域清單有雜湊檢查，匯入可另複製標準目錄的 .srs。須驗證缺檔與離線更新 |
-| DNS | [依核心與運作模式生成 DNS](../v2rayN/ServiceLib/Handler/CoreConfigHandler.cs) | [Rust](src/network.rs) · 有 DNS、Hosts、分流及 TUN 設定。匯入工作區未逐筆啟用原版 DNSItem，區域預設也有差異 |
-| 完整範本 | [管理 FullConfigTemplateItem](../v2rayN/ServiceLib/Handler/Data/ConfigDbHandler.cs) | [Rust](src/desktop/templates.rs) · 可編輯雙核心與不同模式範本。原版資料表未直接還原為執行中模板 |
+| DNS | [依核心與運作模式生成 DNS](../v2rayN/ServiceLib/Handler/CoreConfigHandler.cs) | [Rust](src/network.rs) · 有 DNS、Hosts、分流及 TUN 設定。匯入時將原版 DNSItem 支援的欄位存為加密草稿。可在相容 DNS 頁選擇載入，尚未完整支援原版區域預設 |
+| 完整範本 | [管理 FullConfigTemplateItem](../v2rayN/ServiceLib/Handler/Data/ConfigDbHandler.cs) | [Rust](src/desktop/templates.rs) · 可編輯雙核心與不同模式範本。原版資料庫匯入獨立加密草稿，確認信任並儲存後才套用 |
 | 驗證憑證 | [憑證資料管理](../v2rayN/ServiceLib/Manager/CertPemManager.cs) | [Rust](src/profile.rs) · 部分憑證與釘選欄位可轉入。原節點略過 TLS 驗證時需另行確認，無法直接沿用該操作 |
 | 系統代理 | [平台代理操作](../v2rayN/ServiceLib/Handler/SysProxy) | [Rust](src/desktop/tools.rs) · Windows 透過 PowerShell 7 控制，備份及衝突防護會影響切換結果。需檢查其他程式變更、既有 PAC、退出還原 |
 | PAC | [本機 PAC 服務](../v2rayN/ServiceLib/Manager/PacManager.cs) | [Rust](src/desktop/tools/pac.rs) · 回環服務支援內建或自選文件。需驗證相同網域的實際決策及連接埠回收 |

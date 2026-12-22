@@ -26,22 +26,10 @@ fn sources(db: &Connection, dir: &Path, rows: &mut [Profile]) -> Result<usize> {
         }
         let group = 100001 + groups.len();
         groups.insert(id, group);
-        let url = field("Url");
-        if !tools::valid(&url) || prefs.contains_key(&url) {
+        let Some((url, pref)) = tools::feeds::original_source(r, urls.len() + 1) else {
             continue;
-        }
-        let pref = tools::feeds::Prefs {
-            disabled: true,
-            title: field("Remarks"),
-            memo: field("Memo"),
-            ua: field("UserAgent"),
-            filter: field("Filter"),
-            more: field("MoreUrl"),
-            minutes: r.get("AutoUpdateInterval").unwrap_or_default(),
-            order: r.get("Sort").unwrap_or_default(),
-            ..Default::default()
         };
-        if pref.check().is_err() {
+        if prefs.contains_key(&url) {
             continue;
         }
         prefs.insert(url.clone(), pref);
@@ -144,6 +132,7 @@ pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
         .filter(|i| *i < rows.len());
     let n = sources(&db, &dir, &mut rows)?;
     let routes = rules::import_original(&db, &dir)?;
+    let (templates_pending, templates_skipped) = templates::stage_original(&db, &dir)?;
     drop(db);
     let srs = if routes > 0 { copy_srs(src, &dir)? } else { 0 };
     let mut raw = Profile::demo(-2);
@@ -178,7 +167,7 @@ pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
         return Err("匯入驗證失敗");
     }
     let mut report = format!(
-        "profiles={} selected={} subscriptions={n} routes={routes} srs={srs} hotkeys_pending={draft_keys} hotkeys_skipped={skipped_keys}",
+        "profiles={} selected={} subscriptions={n} routes={routes} srs={srs} hotkeys_pending={draft_keys} hotkeys_skipped={skipped_keys} templates_pending={templates_pending} templates_skipped={templates_skipped}",
         rows.len(),
         selected.is_some()
     );

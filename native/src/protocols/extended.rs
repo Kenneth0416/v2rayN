@@ -28,7 +28,11 @@ pub fn wg(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         peer["preSharedKey"] = json!(get("presharedkey"))
     }
     let mut addresses = vec![];
-    for addr in get("address").split(',').map(str::trim) {
+    let interface = match get("address").trim() {
+        "" => "172.16.0.2/32",
+        value => value,
+    };
+    for addr in interface.split(',').map(str::trim) {
         let (ip, prefix) = addr.split_once('/').ok_or("需提供 CIDR 介面位址")?;
         let ip = ip.parse::<IpAddr>().map_err(|_| "無效介面 IP")?;
         if prefix
@@ -39,10 +43,11 @@ pub fn wg(p: &Profile, xray: bool) -> Result<Value, &'static str> {
         }
         addresses.push(addr);
     }
-    let mtu = if get("mtu").is_empty() {
-        1420
+    let mtu = if matches!(get("mtu").trim(), "" | "0") {
+        1280
     } else {
         get("mtu")
+            .trim()
             .parse::<u16>()
             .ok()
             .filter(|n| *n >= 576)

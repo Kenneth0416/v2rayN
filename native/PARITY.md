@@ -13,7 +13,7 @@
 | 快捷鍵 | 41 | 3 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 83 | 60 | 0 | 143 |
-| 設定與操作 | 146 | 236 | 0 | 382 |
+| 設定與操作 | 163 | 219 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -374,24 +374,24 @@
 | [txtId6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L485) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [togmuxEnabled6](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L500) | MuxEnabled | 部分 | [editor](src/desktop/editor.rs) · Xray 多工固定 8 條，Vision 不支援 |
 | [txtId7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L533) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
-| [txtPath7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L553) | SalamanderPass | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
-| [txtMinGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L564) | GeckoMinPacketSize | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
-| [txtMaxGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L570) | GeckoMaxPacketSize | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
+| [txtPath7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L553) | SalamanderPass | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 混淆密碼、Gecko 封包範圍與跳埠清單下發雙核心，兩端填零使用 Salamander |
+| [txtMinGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L564) | GeckoMinPacketSize | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 混淆密碼、Gecko 封包範圍與跳埠清單下發雙核心，兩端填零使用 Salamander |
+| [txtMaxGeckoPacketSize](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L570) | GeckoMaxPacketSize | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 混淆密碼、Gecko 封包範圍與跳埠清單下發雙核心，兩端填零使用 Salamander |
 | [txtHy2RealmUrl](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L582) | Hy2RealmUrl | 部分 | [editor](src/desktop/editor.rs) · 雙核心 Hysteria2 Realm、重複 STUN 參數、分享與匯入，須與節點位址相符 |
-| [txtPorts7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L604) | Ports | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
-| [txtHopInt7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L630) | HopInterval | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
-| [txtUpMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L650) | UpMbps | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
-| [txtDownMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L656) | DownMbps | 部分 | [editor](src/desktop/editor.rs) · 雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒 |
+| [txtPorts7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L604) | Ports | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 混淆密碼、Gecko 封包範圍與跳埠清單下發雙核心，兩端填零使用 Salamander |
+| [txtHopInt7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L630) | HopInterval | 部分 | [editor](src/desktop/editor.rs) · 雙核心間隔與限速，跳埠至少 5 秒，0 Mbps 與全域值的優先順序尚待對齊 |
+| [txtUpMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L650) | UpMbps | 部分 | [editor](src/desktop/editor.rs) · 雙核心間隔與限速，跳埠至少 5 秒，0 Mbps 與全域值的優先順序尚待對齊 |
+| [txtDownMbps7](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L656) | DownMbps | 部分 | [editor](src/desktop/editor.rs) · 雙核心間隔與限速，跳埠至少 5 秒，0 Mbps 與全域值的優先順序尚待對齊 |
 | [txtId8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L686) | SelectedSource.Username | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtSecurity8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L701) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [cmbCongestionControl8](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L716) | CongestionControl | 已接上 | [editor/choices](src/desktop/editor/choices.rs) · TUIC 與 Naive QUIC 依協定選擇擁塞控制 |
-| [txtId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L750) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
-| [txtPublicKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L765) | WgPublicKey | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
-| [txtPreSharedKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L781) | WgPresharedKey | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
-| [txtPath9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L797) | WgReserved | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
-| [txtRequestHost9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L813) | WgInterfaceAddress | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
-| [txtShortId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L829) | WgMtu | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
-| [txtDns](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L846) | WgDns | 部分 | [editor](src/desktop/editor.rs) · 雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray |
+| [txtId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L750) | SelectedSource.Password | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 依原版排列金鑰、保留位、介面與 MTU。雙核心預設 172.16.0.2/32 與 1280 |
+| [txtPublicKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L765) | WgPublicKey | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 依原版排列金鑰、保留位、介面與 MTU。雙核心預設 172.16.0.2/32 與 1280 |
+| [txtPreSharedKey9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L781) | WgPresharedKey | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 依原版排列金鑰、保留位、介面與 MTU。雙核心預設 172.16.0.2/32 與 1280 |
+| [txtPath9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L797) | WgReserved | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 依原版排列金鑰、保留位、介面與 MTU。雙核心預設 172.16.0.2/32 與 1280 |
+| [txtRequestHost9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L813) | WgInterfaceAddress | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 依原版排列金鑰、保留位、介面與 MTU。雙核心預設 172.16.0.2/32 與 1280 |
+| [txtShortId9](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L829) | WgMtu | 已接上 | [editor/tunnel](src/desktop/editor/tunnel.rs) · 依原版排列金鑰、保留位、介面與 MTU。雙核心預設 172.16.0.2/32 與 1280 |
+| [txtDns](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L846) | WgDns | 部分 | [editor](src/desktop/editor.rs) · 多筆遠端 DNS 以 IP 輸入，限 Xray |
 | [txtId11](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L877) | SelectedSource.Password | 已接上 | [editor](src/desktop/editor.rs) · 節點編輯器 |
 | [txtId12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L909) | SelectedSource.Username | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
 | [txtSecurity12](../v2rayN/v2rayN.Windows/Views/AddServerWindow.xaml#L924) | SelectedSource.Password | 部分 | [editor](src/desktop/editor.rs) · sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP |
@@ -497,16 +497,16 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L26) | 確定 | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L32) | 取消 | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L26) | 確定 | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS 及解析策略，提供 5 個原版遠端 IP 預置，未涵蓋 DoH 組合 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L32) | 取消 | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS 及解析策略，提供 5 個原版遠端 IP 預置，未涵蓋 DoH 組合 |
 | [txtBasicDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L64) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 已接上 | [rules](src/desktop/rules.rs) · 顯示目前核心自訂模式的優先權 |
-| [cmbDirectDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L81) | DirectDNS | 部分 | [rules](src/desktop/rules.rs) · 依網域區分 UDP 直連解析器及預設 DNS |
-| [cmbRemoteDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L105) | RemoteDNS | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
-| [cmbBootstrapDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L129) | BootstrapDNS | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
-| [cmbDirectDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L153) | Strategy4Freedom | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
-| [cmbRemoteDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L177) | Strategy4Proxy | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS IP 及 IPv4 / IPv6 解析策略 |
-| [cmbProxyDialDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L201) | Strategy4ProxyDial | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
-| [togParallelQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L225) | ParallelQuery | 部分 | [rules](src/desktop/rules.rs) · Xray 平行查詢與本機 geoip 直連區域檢查 |
+| [cmbDirectDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L81) | DirectDNS | 部分 | [rules](src/desktop/rules.rs) · 提供原版 2 個直連 DNS IP，依網域區分 UDP 直連解析器及預設 DNS |
+| [cmbRemoteDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L105) | RemoteDNS | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS 及解析策略，提供 5 個原版遠端 IP 預置，未涵蓋 DoH 組合 |
+| [cmbBootstrapDNS](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L129) | BootstrapDNS | 部分 | [rules](src/desktop/rules.rs) · 可輸入或從下拉選擇原版兩組啟始 IP，僅 UDP 53 |
+| [cmbDirectDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L153) | Strategy4Freedom | 部分 | [rules](src/desktop/rules.rs) · 下拉選擇 auto、ipv4 或 ipv6，直連及節點策略跨核心共用 |
+| [cmbRemoteDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L177) | Strategy4Proxy | 部分 | [rules](src/desktop/rules.rs) · 本次 DNS 及解析策略，提供 5 個原版遠端 IP 預置，未涵蓋 DoH 組合 |
+| [cmbProxyDialDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L201) | Strategy4ProxyDial | 部分 | [rules](src/desktop/rules.rs) · 下拉選擇 auto、ipv4 或 ipv6，直連及節點策略跨核心共用 |
+| [togParallelQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L225) | ParallelQuery | 部分 | [rules](src/desktop/rules.rs) · Xray 平行查詢 |
 | [togServeStale](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L239) | ServeStale | 已接上 | [rules](src/desktop/rules.rs) · Xray serveStale 與 sing-box optimistic |
 | [togEnableHappyEyeballs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L253) | EnableHappyEyeballs | 已接上 | [rules](src/desktop/rules.rs) · Xray 使用上游 250 ms、交錯 1、並行 4 的預設值 |
 | [txtAdvancedDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L291) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 已接上 | [rules](src/desktop/rules.rs) · 顯示目前核心自訂模式的優先權 |
@@ -518,21 +518,21 @@
 | [cmbFakeIPv6Range](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L382) | FakeIPv6Range | 部分 | [rules](src/desktop/rules.rs) · sing-box TUN 限上游預設網段，使用上游排除清單 |
 | [togBlockBindingQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L407) | BlockBindingQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
 | [togBlockAAAAQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L429) | BlockAAAAQuery | 部分 | [rules](src/desktop/rules.rs) · sing-box 核心查詢類型封鎖 |
-| [cmbDirectExpectedIPs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L451) | DirectExpectedIPs | 部分 | [rules](src/desktop/rules.rs) · Xray 平行查詢與本機 geoip 直連區域檢查 |
+| [cmbDirectExpectedIPs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L451) | DirectExpectedIPs | 已接上 | [rules](src/desktop/rules.rs) · 下拉可選原版 CN、IR、RU 區域及空值，Xray 需本機 geoip 資料 |
 | [txtHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L476) | DNS 主機對應：（每行一組「網域名稱1 ip1 ip2」） | 部分 | [rules](src/desktop/rules.rs) · 多行編輯或貼上 Hosts 精確網域對應，無萬用字元 |
-| [togRayCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L507) | RayCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
+| [togRayCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L507) | RayCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 兩核心可載入原版 DNSItem 加密草稿，分別編輯一般與 TUN JSON，僅支援部分格式 |
 | [btnImportDefConfig4V2rayCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L523) | 點擊匯入預設 DNS 設定 | 已接上 | [rules](src/desktop/rules.rs) · 依原版載入此核心一般與 TUN 兩組預設，另可選基礎範本 |
-| [togUseSystemHostsCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L538) | UseSystemHostsCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
-| [cmbdomainStrategy4FreedomCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L550) | DomainStrategy4FreedomCompatible | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
-| [cmbdomainDNSAddressCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L563) | DomainDNSAddressCompatible | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
-| [txtnormalDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L579) | NormalDNSCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
+| [togUseSystemHostsCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L538) | UseSystemHostsCompatible | 部分 | [rules](src/desktop/rules.rs) · 兩核心可載入原版 DNSItem 加密草稿，分別編輯一般與 TUN JSON，僅支援部分格式 |
+| [cmbdomainStrategy4FreedomCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L550) | DomainStrategy4FreedomCompatible | 部分 | [rules](src/desktop/rules.rs) · 下拉選擇 auto、ipv4 或 ipv6，直連及節點策略跨核心共用 |
+| [cmbdomainDNSAddressCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L563) | DomainDNSAddressCompatible | 部分 | [rules](src/desktop/rules.rs) · 可輸入或從下拉選擇原版兩組啟始 IP，僅 UDP 53 |
+| [txtnormalDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L579) | NormalDNSCompatible | 部分 | [rules](src/desktop/rules.rs) · 兩核心可載入原版 DNSItem 加密草稿，分別編輯一般與 TUN JSON，僅支援部分格式 |
 | [txttunDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L592) | Tun 模式設定 | 部分 | [rules](src/desktop/rules.rs) · Xray TUN 另存獨立相容 DNS，僅明確啟用時使用 |
-| [togSBCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L620) | SBCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
+| [togSBCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L620) | SBCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 兩核心可載入原版 DNSItem 加密草稿，分別編輯一般與 TUN JSON，僅支援部分格式 |
 | [btnImportDefConfig4SingboxCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L636) | 點擊匯入預設 DNS 設定 | 已接上 | [rules](src/desktop/rules.rs) · 依原版載入此核心一般與 TUN 兩組預設，另可選基礎範本 |
-| [cmbdomainStrategy4OutCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L651) | DomainStrategy4Freedom2Compatible | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
-| [cmbdomainDNSAddress2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L664) | DomainDNSAddress2Compatible | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
-| [txtnormalDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L680) | NormalDNS2Compatible | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
-| [txttunDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L693) | Tun 模式設定 | 部分 | [rules](src/desktop/rules.rs) · 分核心多行編輯、貼上或複製相容 DNS JSON，兩核心均支援獨立 TUN 設定 |
+| [cmbdomainStrategy4OutCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L651) | DomainStrategy4Freedom2Compatible | 部分 | [rules](src/desktop/rules.rs) · 下拉選擇 auto、ipv4 或 ipv6，直連及節點策略跨核心共用 |
+| [cmbdomainDNSAddress2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L664) | DomainDNSAddress2Compatible | 部分 | [rules](src/desktop/rules.rs) · 可輸入或從下拉選擇原版兩組啟始 IP，僅 UDP 53 |
+| [txtnormalDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L680) | NormalDNS2Compatible | 部分 | [rules](src/desktop/rules.rs) · 兩核心可載入原版 DNSItem 加密草稿，分別編輯一般與 TUN JSON，僅支援部分格式 |
+| [txttunDNS2Compatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L693) | Tun 模式設定 | 部分 | [rules](src/desktop/rules.rs) · 兩核心可載入原版 DNSItem 加密草稿，分別編輯一般與 TUN JSON，僅支援部分格式 |
 
 ### [FullConfigTemplateWindow.xaml](../v2rayN/v2rayN.Windows/Views/FullConfigTemplateWindow.xaml)
 
@@ -769,23 +769,23 @@
 | [btnSave](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L33) | 確定 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L39) | 取消 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 | [txtRemarks](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L80) | SelectedSource.Remarks | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
-| [cmbSubItemType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L97) | SubItemType | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [cmbSubItemType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L97) | SubItemType | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 可新增、匯入或編輯不含網址的本機分組，更新佇列排除本機分組 |
 | [txtUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L134) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入或貼上 HTTPS 網址，編輯時遮罩，平時只顯示主機 |
-| [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
+| [txtMoreUrl](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L157) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 逗號及空白分隔的附加 HTTPS 網址，上限八項 |
 | [togEnable](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L182) | SelectedSource.Enabled | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
-| [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 附加 HTTPS 來源、主站標頭、名稱正則與本次排程 |
+| [txtAutoUpdateInterval](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L188) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 原版分鐘數與零值停用，使用者啟動本次排程後生效 |
 | [txtFilter](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L214) | 普通分組此處請留空 | 已接上 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 標頭遮罩、Shift+Enter 換行及名稱正則輸入，儲存時驗證 |
 | [cmbConvertTarget](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L231) | 不需要轉換時請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 可指定信任的轉換服務，預解析限系統 DNS |
 | [txtUserAgent](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L246) | 普通分組此處請留空 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 | [cmbPreResolve](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L263) | 普通分組此處請留空 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 可指定信任的轉換服務，預解析限系統 DNS |
 | [txtRequestHeaders](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L281) | SelectedSource.RequestHeaders | 已接上 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 標頭遮罩、Shift+Enter 換行及名稱正則輸入，儲存時驗證 |
 | [txtSort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L303) | SelectedSource.Sort | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
-| [cmbCustomCoreType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L336) | CustomCoreType | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
-| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L351) | *自訂設定的 Socks 埠值，可留空；當設定此值後，將使用 Xray/sing-box (Tun) 額外啟動一個前置 Socks 服務，提供分流和速度顯示等功能 | 部分 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼 |
-| [txtPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L369) | 請確保節點別名存在並且唯一 | 部分 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼 |
-| [btnSelectPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L379) | 選擇節點 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
-| [txtNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L395) | 請確保節點別名存在並且唯一 | 部分 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 可逐字輸入前置埠與前後置名稱，依名稱匹配，未支援原始識別碼 |
-| [btnSelectNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L405) | 選擇節點 | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇 |
+| [cmbCustomCoreType](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L336) | CustomCoreType | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 保留原始列舉，支援 Xray 與 sing-box |
+| [txtPreSocksPort](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L351) | *自訂設定的 Socks 埠值，可留空；當設定此值後，將使用 Xray/sing-box (Tun) 額外啟動一個前置 Socks 服務，提供分流和速度顯示等功能 | 已接上 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 逐字輸入前置埠與前後置名稱，沿用原版別名匹配並保留自訂設定埠 |
+| [txtPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L369) | 請確保節點別名存在並且唯一 | 已接上 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 逐字輸入前置埠與前後置名稱，沿用原版別名匹配並保留自訂設定埠 |
+| [btnSelectPrevProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L379) | 選擇節點 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 選擇名稱唯一的前後置節點，支援清除與取消 |
+| [txtNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L395) | 請確保節點別名存在並且唯一 | 已接上 | [tools/feed_input](src/desktop/tools/feed_input.rs) · 逐字輸入前置埠與前後置名稱，沿用原版別名匹配並保留自訂設定埠 |
+| [btnSelectNextProfile](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L405) | 選擇節點 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 選擇名稱唯一的前後置節點，支援清除與取消 |
 | [txtMemo](../v2rayN/v2rayN.Windows/Views/SubEditWindow.xaml#L421) | SelectedSource.Memo | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 逐字輸入、選取、復原與加密儲存 |
 
 ### [SubscriptionWorkflowView.xaml](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml)

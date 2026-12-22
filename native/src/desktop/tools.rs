@@ -35,6 +35,7 @@ pub(super) struct Tools {
     editing_from_group: bool,
     move_rows: Vec<usize>,
     feed_input: Option<feed_input::Input>,
+    pick_previous: Option<bool>,
     draft_origin: Option<(usize, String)>,
     feed_menu: bool,
     pending_delete: Vec<(usize, String)>,
@@ -690,7 +691,22 @@ impl Panel {
                 self.tools.next = if self.tools.next.is_some() {
                     None
                 } else {
-                    Some(Instant::now() + self.interval())
+                    let interval = self.interval();
+                    if interval.is_zero()
+                        || self.tools.sources.get(self.tools.index).is_none_or(|s| {
+                            !valid(s)
+                                || self
+                                    .tools
+                                    .prefs
+                                    .get(s)
+                                    .is_some_and(|p| p.disabled || p.local)
+                        })
+                    {
+                        self.status = "請先啟用訂閱，並設定大於零的更新間隔".into();
+                        None
+                    } else {
+                        Some(Instant::now() + interval)
+                    }
                 }
             }
             "http" if self.session.is_none() => {
@@ -983,11 +999,7 @@ impl Panel {
                     self.tools.prefs.insert(p.password.clone(), prefs);
                 }
             }
-            self.tools.sources = rows
-                .into_iter()
-                .map(|p| p.password)
-                .map(|u| if valid(&u) { u } else { String::new() })
-                .collect();
+            self.tools.sources = rows.into_iter().map(|p| p.password).collect();
             self.tools.index = self
                 .tools
                 .sources
@@ -1025,7 +1037,9 @@ fn read_sources(path: &std::path::Path) -> Result<Vec<Profile>, &'static str> {
     let rows = crate::vault::load(path)?;
     if rows.iter().any(|r| {
         r.kind != 0
-            || (!r.password.is_empty() && !valid(&r.password))
+            || !(r.password.is_empty()
+                || valid(&r.password)
+                || feeds::is_local_key(&r.password) && r.extra["local"] == true)
             || (!r.extra.is_null()
                 && serde_json::from_value::<feeds::Prefs>(r.extra.clone()).is_err())
     }) {

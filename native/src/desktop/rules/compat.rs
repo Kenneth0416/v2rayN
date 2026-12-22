@@ -7,8 +7,8 @@ pub(super) struct Compat {
     system: bool,
     index: usize,
     values: [Value; 4],
-    direct: String,
-    dial: String,
+    pub(super) direct: String,
+    pub(super) dial: String,
 }
 fn template(i: usize) -> Value {
     if is_ray(i) {
@@ -31,6 +31,38 @@ const DEFAULT_DNS: [&str; 4] = [
     include_str!("../../../../v2rayN/ServiceLib/Sample/dns_v2ray_normal"),
 ];
 impl Compat {
+    pub(super) fn load_draft(&mut self) -> Result<usize> {
+        let idx = core(self.index);
+        let draft = dns_source::load(idx)?;
+        self.apply_draft(draft)
+    }
+    fn apply_draft(&mut self, draft: dns_source::Source) -> Result<usize> {
+        let idx = core(self.index);
+        let (normal, tun) = if idx == 0 { (0, 3) } else { (1, 2) };
+        if draft.normal.is_none() && draft.tun.is_none() {
+            return Err("原版 DNS 草稿無可支援的 JSON");
+        }
+        for v in draft.normal.iter().chain(draft.tun.iter()) {
+            crate::network::check_custom_dns(v, idx == 0)?;
+        }
+        if let Some(v) = draft.normal {
+            self.values[normal] = v;
+        }
+        if let Some(v) = draft.tun {
+            self.values[tun] = v;
+        }
+        self.enabled[idx] = false;
+        if idx == 0 {
+            self.system = draft.system;
+        }
+        if let Some(ip) = draft.address {
+            self.bootstrap = ip;
+        }
+        if let Some(strategy) = draft.strategy {
+            self.direct = strategy;
+        }
+        Ok(draft.skipped)
+    }
     fn restore_defaults(&mut self) -> Result<()> {
         let mut next = self.values.clone();
         for (i, raw) in DEFAULT_DNS.iter().enumerate() {
@@ -90,14 +122,6 @@ impl Compat {
         Ok(())
     }
     pub(super) fn action(&mut self, key: &str, cx: &mut Context<Panel>) -> Result<()> {
-        fn cycle(s: &mut String) {
-            *s = match s.as_str() {
-                "ipv4" => "ipv6",
-                "ipv6" => "auto",
-                _ => "ipv4",
-            }
-            .into()
-        }
         match key {
             "custom-view" => self.visible = !self.visible,
             "custom-x" => self.index = 0,
@@ -109,8 +133,7 @@ impl Compat {
                 self.enabled[i] = !self.enabled[i]
             }
             "custom-hosts" => self.system = !self.system,
-            "custom-direct" => cycle(&mut self.direct),
-            "custom-dial" => cycle(&mut self.dial),
+
             "custom-default" => self.restore_defaults()?,
             "custom-template" => self.values[self.index] = template(self.index),
             "custom-copy" => cx.write_to_clipboard(ClipboardItem::new_string(
@@ -128,7 +151,13 @@ impl Compat {
         }
         Ok(())
     }
-    pub(super) fn render(&self, view: Div, cx: &Context<Panel>, active: bool) -> Div {
+    pub(super) fn render(
+        &self,
+        view: Div,
+        cx: &Context<Panel>,
+        active: bool,
+        menu: Option<dns_menu::Menu>,
+    ) -> Div {
         let row = || div().flex().items_center().gap_2();
         let tab = row()
             .child(button(cx, "custom-x", "Xray", self.index == 0))
@@ -159,6 +188,7 @@ impl Compat {
                 .flex_1()
                 .truncate(),
             )
+            .child(button(cx, "bootstrap-presets", "啟始 ▾", false))
             .child(button(
                 cx,
                 "custom-direct",
@@ -172,8 +202,8 @@ impl Compat {
                 false,
             ));
         view.child("相容 DNS · 啟用後使用此核心的 JSON，取代基本 DNS 與 FakeIP")
-            .child(tab)
-            .child(options)
+            .child(tab.child(button(cx,"load-dns-item","載入原版 DNS",false)))
+            .child(options).when_some(menu,|v,m|v.child(m.render(cx)))
             .child("啟始 DNS 使用 UDP 53。原版預設需 geosite 資料或 geosite-google、geosite-cn 規則集，缺少時可載入基本範本。")
             .child(
                 row()
@@ -237,4 +267,29 @@ fn original_dns_templates_replace_both_modes_of_selected_core() {
         assert!(c.replace_text("{}").is_err());
         assert_eq!(c.text(), text);
     }
+}
+
+#[test]
+fn import_never_enables_or_crosses_modes() {
+    let mut c = Compat::load(&Value::Null, true);
+    let baseline = c.values.clone();
+    c.enabled = [true, true];
+    c.apply_draft(dns_source::Source {
+        tun: Some(json!({"servers":["8.8.8.8"]})),
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(c.enabled, [false, true]);
+    assert_eq!(c.values[..3], baseline[..3]);
+    assert_eq!(c.values[3]["servers"][0], "8.8.8.8");
+    let before = c.values.clone();
+    assert!(
+        c.apply_draft(dns_source::Source {
+            normal: Some(json!({"servers":["1.1.1.1"]})),
+            tun: Some(json!({})),
+            ..Default::default()
+        })
+        .is_err()
+    );
+    assert_eq!(c.values, before);
 }

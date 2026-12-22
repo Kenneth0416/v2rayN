@@ -381,8 +381,7 @@ impl Panel {
                 self.page = act
             }
             "templates" => {
-                self.status = "編輯配置範本，儲存後於下次啟動核心時套用".into();
-                self.templates.draft = self.templates.active.clone();
+                self.status = self.templates.begin().into();
                 self.page = "templates"
             }
             "dav" => self.page = "dav",
