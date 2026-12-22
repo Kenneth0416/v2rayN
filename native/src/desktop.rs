@@ -12,6 +12,7 @@ mod logs;
 mod options;
 mod picker;
 mod rules;
+mod system;
 mod templates;
 mod theme;
 mod tools;

@@ -12,7 +12,7 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 38 | 102 | 3 | 143 |
+| 選單 | 39 | 104 | 0 | 143 |
 | 設定與操作 | 87 | 293 | 2 | 382 |
 
 ## 快捷鍵
@@ -185,8 +185,8 @@
 | [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
 | [menuFullConfigTemplate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L206) | 完整設定範本 | 已接上 | [actions](src/desktop/actions.rs) · 可從網路設定開啟 |
 | [menuGlobalHotkeySetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L210) | 全域快速鍵設定 | 部分 | [hotkeys](src/desktop/hotkeys.rs) · 五組自訂熱鍵，本次執行有效 |
-| [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 待做 | — |
-| [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 待做 | — |
+| [menuRebootAsAdmin](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L215) | 以管理員身份重啟 | 部分 | [system](src/desktop/system.rs) · 確認後透過 Windows UAC 啟動同一程式，重新載入已保存工作區，不保留 CLI 參數 |
+| [menuSettingsSetUWP](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L219) | 解除 Win10 UWP 應用回環代理限制 | 部分 | [system](src/desktop/system.rs) · 確認套件系列名稱後透過 Windows CheckNetIsolation 加入或撤銷豁免 |
 | [menuClearServerStatistics](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L223) | 清除所有服務統計資料 | 部分 | [options](src/desktop/options.rs) · 常用設定中可二次確認清除本機節點用量 |
 | [menuRegionalPresets](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L228) | 區域預置設定 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuRegionalPresetsDefault](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L229) | 預設區域 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
@@ -197,7 +197,7 @@
 | [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 部分 | [actions](src/desktop/actions.rs) · 快捷鍵說明 |
 | [menuCheckUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L267) | 檢查更新 | 部分 | [updates](src/desktop/updates.rs) · 讀取鎖定清單，查詢原版及核心發行記錄，開啟 GitHub |
 | [menuReload](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L273) | 重啟服務 | 已接上 | [actions](src/desktop/actions.rs) · 重新啟動核心 |
-| [menuPromotion](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L290) | 推廣 | 待做 | — |
+| [menuPromotion](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L290) | 推廣 | 已接上 | [system](src/desktop/system.rs) · 顯示原版第三方推廣網址，確認後使用預設瀏覽器開啟 |
 | [menuClose](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L307) | 關閉 | 部分 | [actions](src/desktop/actions.rs) · 有系統匣時隱藏 |
 
 ### [MainWindow.xaml.cs](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml.cs)

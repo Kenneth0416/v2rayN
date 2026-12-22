@@ -424,6 +424,7 @@ impl Panel {
             "builder" => view = view.child(group::render(self, cx)),
             "rules" => view = view.child(rules::render(self, cx)),
             "help" => {
+                view = view.child(system::render(self, cx));
                 view = view.child(
                     row()
                         .child(btn("updates", "檢查更新與核心網站", false, cx))
