@@ -23,7 +23,7 @@ pub fn parse_text(text: &str) -> Result<Vec<Profile>, &'static str> {
     if text.len() > MAX_BYTES {
         return Err("訂閱內容超過 8 MiB");
     }
-    let list = crate::protocols::parse(text.trim_start_matches('\u{feff}').trim());
+    let list = crate::protocols::parse_checked(text.trim_start_matches('\u{feff}').trim())?;
     if list.is_empty() {
         Err("未找到可用節點，請檢查分享連結、SIP008 或 WireGuard 設定。")
     } else {

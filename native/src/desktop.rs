@@ -306,6 +306,27 @@ impl Panel {
         }
     }
 }
+fn core_exit_status(proxy_restored: bool, restore_status: &str) -> String {
+    if proxy_restored {
+        "核心已退出，請檢查連接埠與設定".into()
+    } else {
+        format!("核心已退出，{restore_status}")
+    }
+}
+
+#[test]
+fn core_exit_keeps_proxy_recovery_failure_visible() {
+    let failure = "系統代理還原失敗，請確認 Windows 設定";
+    assert_eq!(
+        core_exit_status(false, failure),
+        format!("核心已退出，{failure}")
+    );
+    assert_eq!(
+        core_exit_status(true, "核心執行中"),
+        "核心已退出，請檢查連接埠與設定"
+    );
+}
+
 pub fn run() {
     #[cfg(windows)]
     {
@@ -395,10 +416,10 @@ pub fn run() {
                                         cx.notify()
                                     }
                                     if s.session.as_mut().is_some_and(|a| !a.alive()) {
-                                        s.restore_proxy();
+                                        let restored = s.restore_proxy();
                                         s.session = None;
                                         s.active = None;
-                                        s.status = "核心已退出，請檢查連接埠與設定".into();
+                                        s.status = core_exit_status(restored, &s.status);
                                         cx.notify()
                                     }
                                 })

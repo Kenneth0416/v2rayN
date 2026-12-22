@@ -190,8 +190,8 @@ pub(super) fn run(
     for extra in p.urls().filter(|_| p.target.is_empty()) {
         check()?;
         list.extend(fetch(extra.to_owned(), via, port, &Prefs::default())?.1);
-        if list.len() > 20000 {
-            return Err("訂閱節點過多");
+        if list.len() > crate::protocols::MAX_PROFILES {
+            return Err(crate::protocols::TOO_MANY);
         }
     }
     list.retain(|v| filter.is_match(&v.name));
@@ -750,13 +750,34 @@ impl Prefs {
             return Err("請指定可信的 HTTPS 訂閱轉換服務");
         }
         let mut u = url::Url::parse(&self.converter).map_err(|_| "無效的轉換服務")?;
-        let combined = std::iter::once(source)
-            .chain(self.urls())
-            .collect::<Vec<_>>()
-            .join("|");
-        u.query_pairs_mut()
-            .append_pair("target", &self.target)
-            .append_pair("url", &combined);
+        // SubscriptionHandler converts only the main URL. Additional feeds may
+        // carry independent credentials and must stay out of this request.
+        let mut has_target = false;
+        let mut has_url = false;
+        for (key, value) in u.query_pairs() {
+            match key.as_ref() {
+                "url" if !has_url && value == "{0}" => has_url = true,
+                "target" if !has_target && matches!(value.as_ref(), "mixed" | "v2ray" | "ss") => {
+                    has_target = true;
+                }
+                "url" | "target" => return Err("轉換服務的 url 或 target 參數無效或重複"),
+                _ => {}
+            }
+        }
+        if has_url {
+            // Only replace a query value, never interpolate into the host or path.
+            let query = u.query_pairs().into_owned().collect::<Vec<_>>();
+            u.set_query(None);
+            for (key, value) in query {
+                u.query_pairs_mut()
+                    .append_pair(&key, if key == "url" { source } else { &value });
+            }
+        } else {
+            u.query_pairs_mut().append_pair("url", source);
+        }
+        if !has_target {
+            u.query_pairs_mut().append_pair("target", &self.target);
+        }
         Ok(u.to_string())
     }
     fn resolve(&self, list: &mut [Profile]) -> Result<(), &'static str> {
@@ -789,6 +810,34 @@ impl Prefs {
         Ok(())
     }
 }
+#[test]
+fn converter_template_preserves_options_and_only_sends_main_feed() {
+    let mut p = Prefs {
+        target: "mixed".into(),
+        converter: "https://example.invalid/sub?url={0}&target=ss&config=a%26b".into(),
+        more: "https://private.invalid/?secret=other".into(),
+        ..Default::default()
+    };
+    let source = "https://feed.invalid/?token=x%2By&mode=1";
+    let converted = url::Url::parse(&p.convert(source).unwrap()).unwrap();
+    assert_eq!(
+        converted.query_pairs().into_owned().collect::<Vec<_>>(),
+        [
+            ("url".into(), source.into()),
+            ("target".into(), "ss".into()),
+            ("config".into(), "a&b".into())
+        ]
+    );
+    p.converter = "https://example.invalid/sub".into();
+    let plain = p.convert(source).unwrap();
+    assert!(!plain.contains("private.invalid"));
+    assert!(plain.contains("target=mixed"));
+    for query in ["url={0}&url={0}", "url=fixed", "target=ss&target=v2ray"] {
+        p.converter = format!("https://example.invalid/sub?{query}");
+        assert!(p.convert(source).is_err());
+    }
+}
+
 #[test]
 fn chain_and_converter() {
     let mut p = Prefs {

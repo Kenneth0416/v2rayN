@@ -2,7 +2,6 @@
 #[cfg(any(test, feature = "desktop"))]
 use super::{Engine, URL_SAFE_NO_PAD};
 use super::{Profile, Value, json};
-#[cfg(any(test, feature = "desktop"))]
 type Result<T> = std::result::Result<T, &'static str>;
 
 #[cfg(any(test, feature = "desktop"))]
@@ -403,16 +402,19 @@ fn entry(obj: &Value, kind: i64) -> Option<Profile> {
     }
     super::supported(&p).then_some(p)
 }
-pub(super) fn parse(text: &str) -> Vec<Profile> {
+pub(super) fn parse(text: &str) -> Result<Vec<Profile>> {
     let mut rows = vec![];
     let mut pending = vec![];
     let mut ids = std::collections::HashMap::new();
-    for line in text
+    for (index, line) in text
         .lines()
         .map(str::trim)
         .filter(|s| !s.is_empty() && s.len() <= 65536)
-        .take(20000)
+        .enumerate()
     {
+        if index == super::MAX_PROFILES {
+            return Err(super::TOO_MANY);
+        }
         if !line
             .get(..9)
             .is_some_and(|s| s.eq_ignore_ascii_case("v2rayn://"))
@@ -504,7 +506,7 @@ pub(super) fn parse(text: &str) -> Vec<Profile> {
             rows.push(group)
         }
     }
-    rows
+    Ok(rows)
 }
 
 #[test]

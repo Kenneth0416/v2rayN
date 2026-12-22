@@ -103,6 +103,7 @@ pub(super) struct Logs {
     caret: usize,
     replace_query: bool,
     drag_start: Option<(usize, usize)>,
+    text_anchor: Option<(usize, usize)>,
     range: Option<((usize, usize), (usize, usize))>,
     rows: Vec<String>,
     visible: Vec<usize>,
@@ -160,21 +161,51 @@ impl Logs {
     fn begin_drag(&mut self, i: usize, offset: usize, ctrl: bool, shift: bool) {
         self.select(i, ctrl, shift);
         if !ctrl && !shift {
-            self.drag_start = Some((i, offset));
+            let line = &self.rows[self.visible[i]];
+            self.text_anchor = Some((i, line.floor_char_boundary(offset.min(line.len()))));
+            self.drag_start = self.text_anchor;
         }
     }
     fn extend_drag(&mut self, i: usize, offset: usize) {
         let Some(start) = self.drag_start else {
             return;
         };
-        let end = (i, offset);
-        if start == end {
+        let line = &self.rows[self.visible[i]];
+        let end = (i, line.floor_char_boundary(offset.min(line.len())));
+        if start == end && self.range.is_none() {
             return;
         }
+        self.select_text(start, end);
+    }
+    fn select_text(&mut self, start: (usize, usize), end: (usize, usize)) {
         let lo = start.min(end);
         let hi = start.max(end);
         self.range = Some((lo, hi));
         self.selected = (lo.0..=hi.0).collect();
+    }
+    fn extend_selection(&mut self, key: &str) -> bool {
+        let Some(start) = self.text_anchor else {
+            return false;
+        };
+        let (i, at) = match self.range {
+            Some((lo, hi)) if lo == start => hi,
+            Some((lo, _)) => lo,
+            None => start,
+        };
+        let line = &self.rows[self.visible[i]];
+        let end = match key {
+            "home" => (i, 0),
+            "end" => (i, line.len()),
+            "left" if at > 0 => (i, line.floor_char_boundary(at - 1)),
+            "right" if at < line.len() => (i, line.ceil_char_boundary(at + 1)),
+            "left" if i > 0 => (i - 1, self.rows[self.visible[i - 1]].len()),
+            "right" if i + 1 < self.visible.len() => (i + 1, 0),
+            "left" | "right" => (i, at),
+            _ => return false,
+        };
+        self.select_text(start, end);
+        self.scroll.scroll_to_item(end.0);
+        true
     }
     fn row_range(&self, index: usize) -> Option<std::ops::Range<usize>> {
         let ((first, start), (last, end)) = self.range?;
@@ -188,6 +219,7 @@ impl Logs {
         Some(a..b)
     }
     fn refresh(&mut self) {
+        self.text_anchor = None;
         self.drag_start = None;
         self.range = None;
         self.selected.clear();
@@ -222,6 +254,7 @@ impl Logs {
         page == "logs" || (page == "nodes" && tab == 0 && self.focused && !typing)
     }
     fn select(&mut self, i: usize, ctrl: bool, shift: bool) {
+        self.text_anchor = None;
         self.range = None;
         self.drag_start = None;
         if !ctrl {
@@ -319,6 +352,7 @@ pub(super) fn poll(p: &mut Panel) -> bool {
     let anchor = l.anchor;
     let range = l.range;
     let drag = l.drag_start;
+    let text_anchor = l.text_anchor;
     l.rows = next;
     l.refresh();
     if same_prefix {
@@ -326,6 +360,7 @@ pub(super) fn poll(p: &mut Panel) -> bool {
         l.anchor = anchor;
         l.range = range;
         l.drag_start = drag;
+        l.text_anchor = text_anchor;
     }
     true
 }
@@ -357,6 +392,7 @@ fn action(p: &mut Panel, id: &str, cx: &mut Context<Panel>) {
             }
         }
         "logs-all" => {
+            l.text_anchor = None;
             l.range = None;
             l.drag_start = None;
             l.selected = (0..l.visible.len()).collect()
@@ -486,6 +522,10 @@ pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel
             _ => {}
         }
         l.refresh();
+        cx.notify();
+        return true;
+    }
+    if k.modifiers.shift && !k.modifiers.control && !k.modifiers.alt && l.extend_selection(&k.key) {
         cx.notify();
         return true;
     }
@@ -840,6 +880,31 @@ mod tests {
 #[cfg(test)]
 mod text_tests {
     use super::*;
+    #[test]
+    fn keyboard_selection_reverses_and_skips_filtered_lines() {
+        let mut l = Logs {
+            rows: vec!["台北".into(), "hidden".into(), "東京".into()],
+            query: "台|東".into(),
+            ..Default::default()
+        };
+        l.refresh();
+        l.begin_drag(0, 3, false, false);
+        l.drag_start = None;
+        assert!(l.extend_selection("left"));
+        assert_eq!(l.text(false), "台");
+        l.extend_selection("right");
+        assert_eq!(l.text(false), "");
+        l.extend_selection("end");
+        l.extend_selection("right");
+        l.extend_selection("right");
+        assert_eq!(l.text(false), "北\n東");
+        l.extend_selection("home");
+        assert_eq!(l.text(false), "北\n");
+        l.extend_selection("left");
+        assert_eq!(l.text(false), "北");
+        l.refresh();
+        assert!(!l.extend_selection("right"));
+    }
     #[test]
     fn selection_across_filtered_rows() {
         let mut l = Logs {

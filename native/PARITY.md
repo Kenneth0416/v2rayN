@@ -579,7 +579,7 @@
 | [btnClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L43) | 清除所有 | 已接上 | [logs](src/desktop/logs.rs) · 清空畫面，不刪除核心日誌檔 |
 | [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L58) | 自動重新整理 | 已接上 | [logs](src/desktop/logs.rs) · 暫停及恢復更新，可自動捲至末行 |
 | [togScrollToEnd](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L69) | 自動滾動到末尾 | 已接上 | [logs](src/desktop/logs.rs) · 暫停及恢復更新，可自動捲至末行 |
-| [txtMsg](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L76) | TextBox | 部分 | [logs](src/desktop/logs.rs) · 切換應用與兩種核心日誌，讀取末 96 KiB、最多 500 行 |
+| [txtMsg](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L76) | TextBox | 部分 | [logs](src/desktop/logs.rs) · 切換應用與兩種核心日誌，讀取末 96 KiB、最多 500 行，點選後可用 Shift 搭配左右鍵或 Home、End 選字 |
 
 ### [OptionSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml)
 
@@ -627,7 +627,7 @@
 | [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 已接上 | [options](src/desktop/options.rs) · 硬體加速或 Windows WARP，重啟後生效 |
 | [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 部分 | [options](src/desktop/options.rs) · sing-box 支援 system、chrome、mozilla 憑證來源 |
 | [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 部分 | [options](src/desktop/options.rs) · 提供 Windows 字型清單，非全部系統字型 |
-| [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每個來源的 HTTPS 轉換服務 |
+| [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每個來源自訂 HTTPS 服務，支援 url={0} 範本，僅傳送主訂閱 |
 | [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
 | [txtautoUpdateInterval](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L871) | AutoUpdateInterval | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
 | [cmbGetFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L887) | GeoFileSourceUrl | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |

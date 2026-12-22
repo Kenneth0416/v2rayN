@@ -47,13 +47,14 @@ pub fn resolve(p: &Profile, all: &[Profile]) -> Result<Profile> {
     };
     let mut rows: Vec<Profile> =
         serde_json::from_value(p.extra["manual"].clone()).map_err(|_| "群組手動成員遺失")?;
-    let base = rows.len();
+    let mut has_usable_source = false;
     for row in all.iter().filter(|r| {
         r.group as u64 == id
             && !r.advanced
             && !matches!(r.kind, 2 | 101 | 102)
             && r.extra["endpoint"] != true
     }) {
+        has_usable_source = true;
         if !rows.iter().any(|r| {
             r.kind == row.kind
                 && r.host == row.host
@@ -65,11 +66,7 @@ pub fn resolve(p: &Profile, all: &[Profile]) -> Result<Profile> {
             rows.push(row.clone())
         }
     }
-    if rows.len() == base
-        && !all
-            .iter()
-            .any(|r| r.group as u64 == id && r.kind < 100 && !r.advanced)
-    {
+    if !has_usable_source {
         return Err("訂閱已不存在或沒有可用節點");
     }
     create(&p.name, p.kind, &p.network, &rows)?;
@@ -219,6 +216,27 @@ fn subscription_group_refresh() {
     rows[1].name = "updated".into();
     let refreshed = resolve(&p, &rows).unwrap();
     assert_eq!(members(&refreshed).unwrap()[1].name, "updated")
+}
+#[test]
+fn manual_members_cannot_hide_an_unusable_subscription() {
+    let rows = [Profile::demo(4), Profile::demo(6)];
+    let mut p = create("group", 101, "leastPing", &rows).unwrap();
+    p.extra["source"] = json!(2);
+    p.extra["manual"] = json!(rows);
+    let mut source = rows[0].clone();
+    source.group = 2;
+    // A usable duplicate still counts as a live source.
+    assert_eq!(
+        members(&resolve(&p, &[source.clone()]).unwrap())
+            .unwrap()
+            .len(),
+        2
+    );
+    source.extra = json!({"endpoint":true});
+    assert!(resolve(&p, &[source.clone()]).is_err());
+    source.extra = json!({});
+    source.kind = 2;
+    assert!(resolve(&p, &[source]).is_err());
 }
 #[test]
 fn preserve_route_exceptions() {

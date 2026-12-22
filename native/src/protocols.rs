@@ -44,15 +44,30 @@ fn unescape(text: &str) -> Option<String> {
     Some(percent_decode_str(text).decode_utf8().ok()?.into_owned())
 }
 
+pub(crate) const MAX_PROFILES: usize = 20_000;
+pub(super) const TOO_MANY: &str = "訂閱節點過多";
+
 /// Accept one link, newline-separated links, or a base64 subscription.
 /// Deliberately skip unrecognized formats and unsupported options.
 pub fn parse(text: &str) -> Vec<Profile> {
+    parse_checked(text).unwrap_or_default()
+}
+
+fn bounded(rows: Vec<Profile>) -> Result<Vec<Profile>, &'static str> {
+    if rows.len() > MAX_PROFILES {
+        Err(TOO_MANY)
+    } else {
+        Ok(rows)
+    }
+}
+
+pub(crate) fn parse_checked(text: &str) -> Result<Vec<Profile>, &'static str> {
     if text.len() > 8 * 1024 * 1024 {
-        return vec![];
+        return Err("訂閱內容超過 8 MiB");
     }
     let input = text.trim().trim_start_matches('\u{feff}');
     if let Some(profiles) = native_import::parse(input.trim()) {
-        return profiles;
+        return bounded(profiles);
     }
     let decoded;
     let links = if input.contains("://") {
@@ -60,12 +75,12 @@ pub fn parse(text: &str) -> Vec<Profile> {
     } else {
         let compact: String = input.split_ascii_whitespace().collect();
         let Some(raw) = plain(&compact) else {
-            return vec![];
+            return Ok(vec![]);
         };
         if let Some(profiles) =
             native_import::parse(raw.trim().trim_start_matches('\u{feff}').trim())
         {
-            return profiles;
+            return bounded(profiles);
         }
         decoded = raw;
         &decoded
@@ -77,14 +92,33 @@ pub fn parse(text: &str) -> Vec<Profile> {
     }) {
         return inner::parse(links);
     }
-    links
-        .lines()
-        .map(str::trim)
-        .filter(|l| l.len() <= 65536)
-        .filter_map(link)
-        .filter(supported)
-        .take(20000)
-        .collect()
+    bounded(
+        links
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.len() <= 65536)
+            .filter_map(link)
+            .filter(supported)
+            .take(MAX_PROFILES + 1)
+            .collect(),
+    )
+}
+
+#[test]
+fn oversized_subscriptions_never_return_a_partial_list() {
+    let link = "socks://example.org:1080\n";
+    let mut text = link.repeat(MAX_PROFILES);
+    assert_eq!(parse_checked(&text).unwrap().len(), MAX_PROFILES);
+    text.push_str(link);
+    assert_eq!(parse_checked(&text).err(), Some(TOO_MANY));
+    assert_eq!(
+        parse_checked(&STANDARD_NO_PAD.encode(&text)).err(),
+        Some(TOO_MANY)
+    );
+    assert_eq!(
+        parse_checked(&format!("v2rayn://bad\n{text}")).err(),
+        Some(TOO_MANY)
+    );
 }
 
 fn link(line: &str) -> Option<Profile> {

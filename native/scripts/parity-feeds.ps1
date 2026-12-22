@@ -7,7 +7,7 @@ Mark SubscriptionWorkflowView 'subscriptionList Remarks subscriptionOptions' too
 Mark ProfilesView 'btnEditSub' tools 'editgroup' '直接編輯目前訂閱分組，儲存或取消後返回節點頁' $true
 Mark SubEditWindow 'cmbSubItemType cmbCustomCoreType txtPreSocksPort txtPrevProfile btnSelectPrevProfile txtNextProfile btnSelectNextProfile' tools/feeds 'subpickprev' '切換已有訂閱為本地組、核心偏好、前置埠與雙向鏈，按名稱選擇'
 Mark SubEditWindow 'cmbConvertTarget cmbPreResolve' tools/feeds 'fn convert' '可指定信任的轉換服務，預解析限系統 DNS'
-Mark OptionSettingWindow 'cmbSubConvertUrl' tools/feeds 'subconvert' '每個來源的 HTTPS 轉換服務'
+Mark OptionSettingWindow 'cmbSubConvertUrl' tools/feeds 'subconvert' '每個來源自訂 HTTPS 服務，支援 url={0} 範本，僅傳送主訂閱'
 
 Mark SubSettingWindow 'menuSubAdd menuSubAdd2 menuSubEdit menuSubEdit2' tools/feeds 'stage_source' '工具列或右鍵新增與編輯，可不下載先儲存，網址限 HTTPS' $true
 Mark SubSettingWindow 'menuSubDelete menuSubDelete2' tools/feeds 'remove_selected' '單選或 Ctrl 多選後確認刪除，保留節點' $true

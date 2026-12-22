@@ -24,7 +24,7 @@ pub(super) fn parse(input: &str) -> Option<Vec<Profile>> {
         rows.iter()
             .filter_map(shadowsocks)
             .filter(supported)
-            .take(20000)
+            .take(super::MAX_PROFILES + 1)
             .collect(),
     )
 }
@@ -105,7 +105,7 @@ fn wireguard(input: &str) -> Vec<Profile> {
             }
             if in_peer && let Some(p) = peer(&interface, &fields, peers.len() + 1) {
                 peers.push(p);
-                if peers.len() == 20000 {
+                if peers.len() > super::MAX_PROFILES {
                     break;
                 }
             }

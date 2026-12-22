@@ -12,20 +12,26 @@ pub(super) fn bootstrap(v: &Value) -> Result<&str> {
 
 pub(super) fn list(raw: &str) -> Result<Vec<&str>> {
     let mut values = vec![];
+    let mut doh = Vec::new();
     for address in raw.split(',').map(str::trim) {
         if values.len() >= 8 || values.contains(&address) {
             return Err("每組 DNS 最多八個且不可重複");
         }
         if address != "localhost" && !address.parse().is_ok_and(valid) {
             let url = url::Url::parse(address).map_err(|_| "無效的 DNS 位址")?;
+            // URL serialization drops the default HTTPS port.
+            let explicit_default = url.port().is_none()
+                && address
+                    .strip_suffix(":443/dns-query")
+                    .is_some_and(|prefix| url.as_str().strip_suffix("/dns-query") == Some(prefix));
             if url.scheme() != "https"
                 || !url.username().is_empty()
                 || url.password().is_some()
-                || url.port().is_some()
+                || url.port() == Some(0)
                 || url.path() != "/dns-query"
                 || url.query().is_some()
                 || url.fragment().is_some()
-                || url.as_str() != address
+                || (url.as_str() != address && !explicit_default)
                 || address.contains('@')
                 || match url.host() {
                     Some(url::Host::Domain(d)) => d.split('.').any(|label| {
@@ -40,8 +46,12 @@ pub(super) fn list(raw: &str) -> Result<Vec<&str>> {
                     None => true,
                 }
             {
-                return Err("DNS 支援 IP、localhost 或 https://主機/dns-query");
+                return Err("DNS 支援 IP、localhost 或 https://主機[:連接埠]/dns-query");
             }
+            if doh.contains(&url) {
+                return Err("每組 DNS 最多八個且不可重複");
+            }
+            doh.push(url);
         }
         values.push(address)
     }
@@ -62,12 +72,15 @@ pub(super) fn sing_servers(
         } else {
             format!("{base}-{i}")
         };
-        let server = if let Some(host) = address
-            .strip_prefix("https://")
-            .and_then(|s| s.strip_suffix("/dns-query"))
+        let server = if let Some(url) = url::Url::parse(address)
+            .ok()
+            .filter(|u| u.scheme() == "https")
         {
-            let host = host.trim_matches(['[', ']']);
+            let host = url.host_str().unwrap_or_default().trim_matches(['[', ']']);
             let mut v = json!({"type":"https","server":host,"path":"/dns-query","tag":tag});
+            if let Some(port) = url.port() {
+                v["server_port"] = json!(port);
+            }
             if host.parse::<IpAddr>().is_err() {
                 v["domain_resolver"] = json!(if bootstrap {
                     "node-bootstrap"
@@ -130,11 +143,30 @@ fn rejects_invalid_resolver_groups() {
         "https://0.0.0.0/dns-query",
         "https://example.org/dns-query#test",
         "https://example.org/dns-query?x=y",
+        "https://example.org:0/dns-query",
+        "https://example.org:65536/dns-query",
+        "https://example.org:08443/dns-query",
+        "https://example.org/dns-query,https://example.org:443/dns-query",
         "http://a/dns-query",
         "224.0.0.1",
     ] {
         assert!(list(bad).is_err(), "{bad}");
     }
+}
+
+#[test]
+fn doh_ports_are_separate_from_sing_box_hosts() {
+    let group = list("https://example.org:8443/dns-query,https://[2606:4700:4700::1111]:9443/dns-query,https://dns.google:443/dns-query").unwrap();
+    let mut servers = vec![];
+    sing_servers(&mut servers, &group, "custom", false, true);
+    assert_eq!(servers[0]["server"], "example.org");
+    assert_eq!(servers[0]["server_port"], 8443);
+    assert_eq!(servers[0]["domain_resolver"], "node-bootstrap");
+    assert_eq!(servers[1]["server"], "2606:4700:4700::1111");
+    assert_eq!(servers[1]["server_port"], 9443);
+    assert!(servers[1].get("domain_resolver").is_none());
+    assert_eq!(servers[2]["server"], "dns.google");
+    assert!(servers[2].get("server_port").is_none());
 }
 
 #[test]

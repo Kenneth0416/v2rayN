@@ -31,6 +31,12 @@ try {
         if($mode -eq 'warp' -and $frames -notcontains 'Windows WARP requested'){throw 'Software rendering was not requested'}
         Write-Host "$mode passed 22 frames"
     }
+    # Run the packaged executable with the same synthetic input checks as CI.
+    $events=@(& $exe --ui-smoke --clicks)
+    if($LASTEXITCODE -or $events -notcontains 'GPUI click suite OK'){
+        throw "Packaged GPUI click regression: $($events | Select-Object -Last 3)"
+    }
+    Write-Host 'Packaged GPUI click suite OK'
     $env:LOCALAPPDATA=$cache
     cargo test --locked -- --include-ignored --skip fetch_test_chain
     if($LASTEXITCODE){throw 'Core fixtures failed'}

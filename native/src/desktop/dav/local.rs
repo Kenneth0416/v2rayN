@@ -119,6 +119,16 @@ fn regular(path: &Path) -> Result<bool> {
         Err(_) => Err(IO),
     }
 }
+// Reject unreadable settings before publishing an archive that cannot be restored.
+fn check_settings(name: &str, path: &Path) -> Result<()> {
+    if name == "sources.v2vault" {
+        crate::vault::load(path)?;
+    } else if name.ends_with(".json") {
+        serde_json::from_reader::<_, serde_json::Value>(File::open(path).map_err(|_| IO)?)
+            .map_err(|_| BAD)?;
+    }
+    Ok(())
+}
 type State = (Vec<Profile>, u8, Engine, Option<usize>);
 fn backup(root: &Path, out: &Path, (rows, layout, engine, selected): State) -> Result<usize> {
     let tmp = tempfile::tempdir().map_err(|_| IO)?;
@@ -167,6 +177,7 @@ fn backup(root: &Path, out: &Path, (rows, layout, engine, selected): State) -> R
         if size > 128 * 1024 * 1024 {
             return Err(TOO_BIG);
         }
+        check_settings(name, path)?;
         info.entries.push(Entry {
             name: name.clone(),
             size,
@@ -234,13 +245,7 @@ fn restore(mut pending: Encrypted, parent: &Path) -> Result<PathBuf> {
         if e.name == FILE && workspace::read(&path)?.0.len() != pending.info.nodes {
             return Err(BAD);
         }
-        if e.name == "sources.v2vault" {
-            crate::vault::load(&path)?;
-        }
-        if e.name.ends_with(".json") {
-            serde_json::from_reader::<_, serde_json::Value>(File::open(path).map_err(|_| IO)?)
-                .map_err(|_| BAD)?;
-        }
+        check_settings(&e.name, &path)?;
     }
     if pending.file.read(&mut [0]).map_err(|_| IO)? != 0 {
         return Err(BAD);
@@ -360,6 +365,20 @@ mod tests {
                 .is_err()
             );
         }
+    }
+    #[cfg(windows)]
+    #[test]
+    fn unreadable_settings_do_not_publish_an_archive() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("backup.v2backup");
+        for name in ["options.json", "sources.v2vault"] {
+            let path = dir.path().join(name);
+            fs::write(&path, b"{invalid").unwrap();
+            assert!(backup(dir.path(), &out, (vec![], 0, Engine::Xray, None)).is_err());
+            assert!(!out.exists());
+            fs::remove_file(path).unwrap();
+        }
+        backup(dir.path(), &out, (vec![], 0, Engine::Xray, None)).unwrap();
     }
     #[cfg(windows)]
     #[test]
