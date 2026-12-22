@@ -21,6 +21,12 @@ fn path() -> Option<std::path::PathBuf> {
     )
 }
 impl Theme {
+    pub fn test_dark() -> Self {
+        Self {
+            mode: 1,
+            ..Default::default()
+        }
+    }
     pub fn load() -> Self {
         let t: Self = path()
             .and_then(|p| std::fs::read(p).ok())

@@ -452,10 +452,71 @@ impl Panel {
 impl Render for Panel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if std::env::args().nth(1).as_deref() == Some("--ui-smoke") {
-            window.on_next_frame(|_, cx| {
-                println!("GPUI frame OK");
-                cx.quit()
-            })
+            let panel = cx.entity();
+            let step = self.smoke_page;
+            window.on_next_frame(move |_, cx| {
+                panel.update(cx, |s, cx| {
+                    if s.smoke_page != step {
+                        return;
+                    }
+                    println!("GPUI frame OK · {} · {}", step, s.page);
+                    s.smoke_page += 1;
+                    match step {
+                        0 => s.layout = 1,
+                        1 => {
+                            s.layout = 2;
+                            s.tab = 3
+                        }
+                        2 => s.tab = 1,
+                        3 => s.tab = 2,
+                        4 => {
+                            s.layout = 0;
+                            s.tab = 0;
+                            s.popup = "servers"
+                        }
+                        5 => s.popup = "more",
+                        6 => {
+                            s.popup = "";
+                            s.editor = Some(editor::Editor::new(None))
+                        }
+                        7 => {
+                            s.editor = None;
+                            s.custom = Some(custom::Custom::new(None, false))
+                        }
+                        8 => {
+                            s.custom = None;
+                            s.page = "network"
+                        }
+                        9 => s.page = "feeds",
+                        10 => s.page = "options",
+                        11 => {
+                            rules::open(s);
+                            s.page = "rules"
+                        }
+                        12 => s.page = "templates",
+                        13 => s.page = "updates",
+                        14 => s.page = "dav",
+                        15 => s.page = "theme",
+                        16 => s.page = "help",
+                        17 => {
+                            s.selected = Some(0);
+                            group::open(s, 0, None)
+                        }
+                        18 => picker::open(s, false),
+                        19 => s.page = "logs",
+                        20 => {
+                            s.page = "nodes";
+                            s.theme = theme::Theme::test_dark()
+                        }
+                        _ => {
+                            println!("GPUI suite OK");
+                            cx.quit();
+                            return;
+                        }
+                    }
+                    cx.notify()
+                });
+            });
         }
         self.theme.apply(window);
         let nav = row()

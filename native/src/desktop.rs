@@ -31,6 +31,7 @@ fn tun() -> bool {
     crate::OPTIONS.get().is_some_and(|o| o["tun"] == true)
 }
 struct Panel {
+    smoke_page: usize,
     rules: rules::Rules,
     options: options::Options,
     #[cfg(windows)]
@@ -375,6 +376,7 @@ pub fn run() {
                     })
                     .detach();
                     let mut panel = Panel {
+                        smoke_page: 0,
                         #[cfg(windows)]
                         keys: None,
                         picker: Default::default(),
