@@ -48,7 +48,7 @@ Mark ProfilesView 'btnAddSub' tools 'subscribe' '剪貼簿加入 HTTPS 來源'
 Mark QrcodeView 'imgQrcode' diagnostic 'fn code' '分享 QR 碼' $true
 Mark StatusBarView 'txtInboundDisplay txtRunningServerDisplay txtRunningInfoDisplay' view 'self.status' '顯示部分執行狀態'
 Mark StatusBarView 'menuExit' tray 'quit' '托盤結束' $true
-Mark StatusBarView 'menuSystemProxySet menuSystemProxySet2 cmbSystemProxy' tools 'proxy(' '支援設定與還原，入口不同'
+Mark StatusBarView 'menuSystemProxySet menuSystemProxySet2 cmbSystemProxy' tools 'proxy_action' '狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證'
 Mark StatusBarView 'togEnableTun cmbRoutings2' tools 'load_policy' '須載入政策或命令列啟用'
 Mark OptionSettingWindow 'togAutoRoute togStrictRoute cmbIpv4Address cmbIpv6Address' tools 'load_policy' '核心設定有固定值，無獨立選項'
 Mark OptionSettingWindow 'togSecondLocalPortEnabled' tools '"http"' '可切換 HTTP 入口'

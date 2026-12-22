@@ -7,7 +7,8 @@ use std::{
     sync::mpsc,
     time::Instant,
 };
-mod feeds;
+pub(super) mod feeds;
+mod manual;
 mod pac;
 type FeedResult = Result<(String, Vec<Profile>), &'static str>;
 #[derive(Default)]
@@ -15,6 +16,7 @@ pub(super) struct Tools {
     pub(super) policy: Option<serde_json::Value>,
     unchanged: bool,
     proxy: bool,
+    cleared: bool,
     pac: Option<pac::Pac>,
     pac_path: Option<PathBuf>,
     hot: Option<[String; 5]>,
@@ -41,9 +43,9 @@ fn command(name: &str) -> Command {
     Command::new(name)
 }
 fn proxy(action: &str, port: u64) -> bool {
-    apply_proxy(action, port, None)
+    apply_proxy(action, port, None, None)
 }
-fn apply_proxy(action: &str, port: u64, pac: Option<&pac::Pac>) -> bool {
+fn apply_proxy(action: &str, port: u64, pac: Option<&pac::Pac>, pid: Option<u32>) -> bool {
     let Ok(path) = std::env::current_exe() else {
         return false;
     };
@@ -52,6 +54,9 @@ fn apply_proxy(action: &str, port: u64, pac: Option<&pac::Pac>) -> bool {
     cmd.args(["-NoProfile", "-NonInteractive", "-File"])
         .arg(script)
         .args(["-Action", action, "-Port", &port.to_string()]);
+    if let Some(id) = pid {
+        cmd.args(["-CorePid", &id.to_string()]);
+    }
     if action == "Enable" {
         options::current().proxy_args(&mut cmd);
     }
@@ -77,7 +82,7 @@ fn save_sources(
     let path = location().ok_or("需要 Windows")?;
     persist_sources(&path, urls, prefs)
 }
-fn persist_sources(
+pub(super) fn persist_sources(
     path: &std::path::Path,
     urls: &[String],
     prefs: &HashMap<String, feeds::Prefs>,
@@ -101,7 +106,7 @@ fn persist_sources(
     crate::vault::save(&file, &rows)?;
     std::fs::rename(file, path).map_err(|_| "無法更新訂閱清單")
 }
-fn valid(url: &str) -> bool {
+pub(super) fn valid(url: &str) -> bool {
     !url.chars()
         .any(|c| c.is_control() || c.is_whitespace() || matches!(c, '"' | '\\'))
         && url::Url::parse(url).is_ok_and(|u| {
@@ -164,12 +169,41 @@ fn fetch(url: String, proxied: bool, port: u16, p: &feeds::Prefs) -> FeedResult 
     Ok((url, list))
 }
 impl Panel {
+    pub(super) fn proxy_action(&self) -> Option<&'static str> {
+        if self.tools.unchanged {
+            Some("unchanged")
+        } else if self.tools.cleared {
+            Some("clear")
+        } else if self.tools.pac.is_some() {
+            Some("pac")
+        } else if self.tools.proxy {
+            Some("enable")
+        } else {
+            None
+        }
+    }
+    pub(super) fn proxy_label(&self) -> &'static str {
+        match self.proxy_action() {
+            Some("clear") => "代理 · 已清除",
+            Some("pac") => "代理 · PAC",
+            Some("enable") => "代理 · 自動",
+            Some("unchanged") => "代理 · 不變更",
+            _ => match options::current().imported_proxy {
+                Some(0) => "代理 ▾ 原設定清除（未套用）",
+                Some(1) => "代理 ▾ 原設定自動（未套用）",
+                Some(2) => "代理 ▾ 原設定不變更",
+                Some(3) => "代理 ▾ 原設定 PAC（未套用）",
+                _ => "系統代理 ▾",
+            },
+        }
+    }
     pub(super) fn restore_proxy(&mut self) -> bool {
         if self.tools.proxy && !proxy("Restore", 17809) {
             self.status = "系統代理還原失敗，請確認 Windows 設定".into();
             return false;
         }
         self.tools.proxy = false;
+        self.tools.cleared = false;
         self.tools.pac = None;
         true
     }
@@ -294,7 +328,7 @@ impl Panel {
                     let old = self
                         .rows
                         .iter()
-                        .filter(|p| p.group == n)
+                        .filter(|p| manual::replace_on_refresh(p, n))
                         .cloned()
                         .collect::<Vec<_>>();
                     let saved = backup_group(n, &old)
@@ -308,6 +342,7 @@ impl Panel {
                     self.tools.draft = None;
                     self.tools.index = n - 1;
                     for p in &mut list {
+                        p.manual = false;
                         p.group = n;
                         if let Some(pref) = self.tools.prefs.get(&url) {
                             p.group_name = pref.title.clone()
@@ -315,7 +350,7 @@ impl Panel {
                     }
                     let count = list.len();
                     let current = self.active.and_then(|i| self.rows.get(i)).cloned();
-                    self.rows.retain(|p| p.group != n);
+                    self.rows.retain(|p| !manual::replace_on_refresh(p, n));
                     self.append(list);
                     self.active = current.and_then(|active| {
                         self.rows.iter().position(|p| {
@@ -560,41 +595,67 @@ impl Panel {
                 self.tools.unchanged = true;
                 self.status = "保留目前代理設定。停止核心仍會還原本程式的代理。".into()
             }
-            "pac" => {
-                self.tools.unchanged = false;
-                if let Some(port) = self.policy()["http_port"].as_u64()
-                    && self.session.is_some()
-                    && !self.tools.proxy
+            "clear" | "enable" | "pac" => {
+                if act != "clear" && self.session.is_none() {
+                    self.toggle();
+                    if self.session.is_none() {
+                        return;
+                    }
+                }
+                if act != "clear"
+                    && self.active.is_some_and(|i| self.rows[i].kind == 2)
+                    && self.policy()["http_port"].as_u64().is_none()
                 {
+                    self.status = "完整自訂設定需先確認 HTTP 入口".into();
+                    return;
+                }
+                let port = self.policy()["http_port"]
+                    .as_u64()
+                    .unwrap_or(self.options.port().into());
+                let next = if act == "pac" {
                     match pac::serve(port as u16, self.tools.pac_path.as_deref()) {
-                        Ok(p) if apply_proxy("Pac", port, Some(&p)) => {
-                            self.tools.pac = Some(p);
-                            self.tools.proxy = true;
-                            self.status = "本機 PAC 已啟動".into()
+                        Ok(p) => Some(p),
+                        Err(e) => {
+                            self.status = e.into();
+                            return;
                         }
-                        Ok(_) => self.status = "無法啟用 PAC，請確認已有設定或備份".into(),
-                        Err(e) => self.status = e.into(),
                     }
                 } else {
-                    self.status = "請先還原舊代理，啟用 HTTP 入口並啟動核心".into()
+                    None
+                };
+                if !self.restore_proxy() {
+                    return;
                 }
-            }
-            "enable" => {
                 self.tools.unchanged = false;
-                if let Some(port) = self.policy()["http_port"].as_u64()
-                    && self.session.is_some()
-                    && proxy("Enable", port)
-                {
+                let action = match act {
+                    "clear" => "Clear",
+                    "pac" => "Pac",
+                    _ => "Enable",
+                };
+                if apply_proxy(
+                    action,
+                    port,
+                    next.as_ref(),
+                    self.session.as_ref().map(Session::pid),
+                ) {
+                    self.tools.pac = next;
                     self.tools.proxy = true;
-                    self.status = "已設定系統代理".into()
+                    self.tools.cleared = act == "clear";
+                    self.status = match act {
+                        "clear" => "已清除系統代理，可還原先前設定",
+                        "pac" => "本機 PAC 已啟動",
+                        _ => "已自動設定系統代理",
+                    }
+                    .into();
                 } else {
-                    self.status = "請確認 HTTP 入口、核心與 PowerShell 7，並檢查是否已有備份".into()
+                    self.status = "代理設定失敗，請檢查核心入口、備份與 PowerShell 7".into()
                 }
             }
             "restore" => {
                 self.tools.unchanged = false;
                 if proxy("Restore", 17809) {
                     self.tools.proxy = false;
+                    self.tools.cleared = false;
                     self.tools.pac = None;
                     self.status = "已還原系統代理".into()
                 } else {
@@ -662,7 +723,7 @@ impl Panel {
                         [
                             ("hot0", "顯示視窗"),
                             ("hot1", "設定代理"),
-                            ("hot2", "還原代理"),
+                            ("hot2", "清除代理"),
                             ("hot3", "不變更代理"),
                             ("hot4", "PAC 模式"),
                         ]
@@ -684,25 +745,25 @@ impl Panel {
                 self.policy()["http_port"]
                     .as_u64()
                     .map(|v| v.to_string())
-                    .unwrap_or("關閉".into())
+                    .unwrap_or("共用混合埠".into())
             ))
             .child(
                 row()
-                    .child(btn("http", "切換 HTTP 入口", false, cx))
+                    .child(btn("http", "切換獨立 HTTP 入口", false, cx))
                     .child(btn("load_policy", "載入 DNS 與路由 JSON", false, cx)).child(btn("templates","完整配置範本",false,cx)),
             )
             .child(format!("DNS  {}     直連 {} 條     封鎖 {} 條    ·    複製 IP 或換行分隔網域後按下列按鈕替換",self.policy()["dns"].as_str().unwrap_or("預設"),self.policy()["direct"].as_array().map_or(0,Vec::len),self.policy()["block"].as_array().map_or(0,Vec::len)))
 .child(row().child(btn("dns","貼上 DNS",false,cx)).child(btn("direct","直連規則",false,cx)).child(btn("block","封鎖規則",false,cx)).child(btn("reset_rules","重設網路設定",false,cx)))
-.child("系統代理會影響其他應用程式。先開啟 HTTP 入口，再啟動節點。")
+.child("系統代理會影響其他應用程式。選取節點後可直接啟用自動代理或 PAC。")
             .child(
                 row()
-                    .child(btn("enable", "設定 Windows 代理", true, cx))
+                    .child(btn("clear","清除系統代理",self.tools.cleared,cx)).child(btn("enable", "自動設定", true, cx))
                     .child(btn("restore", "還原原有代理", false, cx)).child(btn("unchanged","不變更",self.tools.unchanged,cx)).child(btn("pac","啟用 PAC",false,cx)),
             )
             .child(row().child(btn("pacfile","選擇可信 PAC",false,cx)).child(btn("pacdefault","使用內建 PAC",false,cx)).child(self.tools.pac_path.as_ref().map(|v|v.display().to_string()).unwrap_or_else(||"內建 · 本機直連".into())))
 .child("需 PowerShell 7。若程式異常退出，請重開後按還原。")
-            .child("全域熱鍵   ·   顯示視窗、設定代理、還原代理（限本次）")
-            .child("先複製三組按鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")
+            .child("全域熱鍵   ·   顯示視窗、自動設定、清除、不變更與 PAC（限本次）")
+            .child("可複製三組或五組按鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")
             .child(row().child(btn("hot","設定全域熱鍵",false,cx)).child(btn("keys", "從剪貼簿啟用 ／ 停用", false, cx)))
         }
     }

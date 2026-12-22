@@ -37,7 +37,7 @@ pub fn register(text: &str) -> Result<Hotkeys, &'static str> {
         .map(|(i, s)| Some((i as i32 + 1, parse(s)?)))
         .collect::<Option<Vec<_>>>()
         .filter(|v| !v.is_empty() && matches!(text.split(',').count(), 3 | 5))
-        .ok_or("需要三組以逗號隔開的熱鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")?;
+        .ok_or("需要三組或五組以逗號隔開的熱鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")?;
     let (tx, events) = mpsc::channel();
     let (stop, rx) = mpsc::channel();
     let (ready, ok) = mpsc::sync_channel(1);

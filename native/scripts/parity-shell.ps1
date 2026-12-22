@@ -6,4 +6,4 @@ Mark MainWindow 'menuOpenTheFileLocation' actions 'from_directory_path' '開啟�
 Mark StatusBarView 'menuAddServerViaClipboard2 menuAddServerViaScan2' tray '"scan"' '托盤貼上與螢幕 QR 掃描'
 Mark StatusBarView 'menuSubUpdate2 menuSubUpdateViaProxy2' tray '"via"' '更新選取的訂閱'
 Mark StatusBarView 'menuCopyProxyCmdToClipboard' actions 'proxy_command' 'Windows CMD ALL_PROXY'
-Mark StatusBarView 'menuSystemProxyClear menuSystemProxyClear2' tray '"restore"' '還原原有設定，並非無條件清除'
+Mark StatusBarView 'menuSystemProxyClear menuSystemProxyClear2' tray '"clear"' '狀態列與托盤可清除系統代理，另有還原備份，待真機驗證'

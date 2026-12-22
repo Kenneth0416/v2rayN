@@ -18,7 +18,7 @@
 
 [Windows 原版對照表](https://github.com/Kenneth0416/v2rayN/blob/rust-native/native/PARITY.md) 列出 574 個入口，含重複項。159 個已接上，415 個只支援部分行為。Windows 版可在設定切換硬體加速，關閉後重啟改用 WARP 軟體繪製。若無法開啟，可用 --demo 以預設繪圖模式啟動。不能把已接入的入口數視為驗收通過率。
 
-實際系統代理、TUN、開機啟動、UWP、UAC 和外部 WebDAV 尚未完成端到端驗收。未驗證使用者的真實節點及訂閱。區域預置的 DNS 只支援部分原版設定，預設區域使用 UDP，俄羅斯預置只取第一個上游。尚未驗證支援所有語言、核心與資料庫版本。
+實際系統代理、TUN、開機啟動、UWP、UAC 和外部 WebDAV 尚未完成端到端驗收。核心設定檢查無法確認遠端節點連線或訂閱更新。區域預置的 DNS 只支援部分原版設定，預設區域使用 UDP，俄羅斯預置只取第一個上游。尚未驗證支援所有語言、核心與資料庫版本。
 
 ## 第一次使用
 
@@ -26,7 +26,7 @@
 
 1. 退出原版後，從「開啟」選擇可信的 guiConfigs/guiNDB.db 副本，或貼上分享連結、匯入 UTF-8 訂閱檔。支援純文字與 Base64，每次最多 8 MiB 或 20,000 筆。只會加入成功解析的項目。重複匯入會附加到現有清單。
 2. 使用「全部協定」篩選。測試延遲時會直接連線可見節點的 TCP 埠並解析其網域，可取消。延遲無法證明節點認證或外網可用。
-3. 選取節點，點擊底部核心名稱切換 Xray 或 sing-box，再按啟動。測試應用程式可設定 SOCKS5 127.0.0.1:17808。本機入口不要求認證。程式預設不改系統代理、DNS 或路由。托盤可顯示視窗、啟停或退出。
+3. 選取節點，點擊底部核心名稱切換 Xray 或 sing-box，再按啟動。測試應用程式可設定 HTTP 或 SOCKS5，預設共用 127.0.0.1:17808。本機入口不要求認證。程式預設不改系統代理、DNS 或路由。托盤可顯示視窗、啟停或退出。
 4. 按「更多 → 另存加密清單」將完整清單寫入新的 .v2vault。Windows DPAPI 以目前使用者身分加密，需同一帳號環境才能開啟。未儲存的修改在結束後消失。移除只影響本次清單。原始資料庫不會改動。
 
 [進階說明](scripts/README.md)涵蓋 HTTPS 訂閱更新與回退、域名規則、DNS、HTTP 入口、系統代理備份還原及 TUN。解壓縮版請在執行檔旁運行 scripts/ 內的腳本，將文件中的 ./dist/v2rayn-rs.exe 改為 ./v2rayn-rs.exe。若以腳本啟用系統代理，必須在停止核心前執行 Restore。
@@ -34,7 +34,7 @@
 ## 支援範圍
 
 - 支援 SOCKS、HTTP、VMess、VLESS、Trojan、Shadowsocks、Hysteria2、TUIC、WireGuard、AnyTLS、Naive、MASQUE 的常用組合。各核心支援的傳輸與安全選項不同。MASQUE 需要 Xray。Naive 使用隨包附帶的 Cronet。原版停用憑證驗證的節點須重新審核，建議使用可信憑證或憑證釘選。
-- 唯讀解析 ProfileItem、ProtoExtra 與 TransportExtra 的已知欄位。只轉換節點。未保留的原版設定包括 guiNConfig.json、訂閱來源與完整群組屬性、全域分流、DNS、代理鏈和外部自訂設定。加密清單無法還原完整資料庫。
+- 唯讀解析 ProfileItem、ProtoExtra 與 TransportExtra 的已知欄位。直接開啟資料庫只轉換節點。需要連同設定搬移時，請使用「匯入原版 guiConfigs 至獨立視窗」。
 - 核心程序使用標準輸入接收設定，Windows Job Object 在主程式退出時回收子程序。系統代理腳本和 TUN 都需要使用者明確啟用。尚未在真實遠端服務、實機 TUN 或實際系統代理變更下驗證。
 - 核心來源為 [Xray-core](https://github.com/XTLS/Xray-core) 與 [sing-box](https://github.com/SagerNet/sing-box)。版本與 SHA-256 見 compatibility.json。預覽包供本機測試，對外再發行前須核對相應來源、授權、簽章與所需驅動。
 
@@ -76,3 +76,21 @@ cargo clippy --all-targets --locked -- -D warnings
 | [2dust/v2rayN](https://github.com/2dust/v2rayN) 7.25.6 → c7d4106 (8.0.6) | ProfileItem 差異只有 Serializable 標記，EConfigType 相同。CoreInfoManager 新增 Git refs 來源。分開追蹤資料格式、核心與開發分支。 |
 | [v2rayN-R](https://github.com/ds0chic/v2rayn-r-flclash-rust) 2a31c9c | 參考其 7.25.4 相容基準與核心程序管理分工，使用獨立 Session 與 Windows Job Object。 |
 | [Xrose](https://github.com/zuoxinyu/xrose) 6ad27d8 | 參考 GPUI 及核心適配分層，使用 crates.io 版本與虛擬清單，將核心功能與 GUI 特性分開編譯。 |
+
+## 從 Windows 版匯入
+
+在「伺服器」選「匯入原版 guiConfigs 至獨立視窗」，選擇同時含 guiNDB.db 和 guiNConfig.json 的資料夾。程式會在本機應用程式資料目錄的 v2rayN-rs-imports 下建立新工作區。每次匯入都會建立獨立副本，不會修改原始資料或預設工作區。也可使用命令列匯入並逐筆執行兩個核心的設定檢查。
+
+~~~powershell
+$dest = Join-Path $env:LOCALAPPDATA "v2rayN-test"
+./dist/v2rayn-rs.exe --import-config "C:\path\to\guiConfigs" $dest
+if ($LASTEXITCODE -eq 0) {
+    Start-Process ./dist/v2rayn-rs.exe -Environment @{LOCALAPPDATA=$dest}
+}
+~~~
+
+- 目的地必須是新目錄。上述 Start-Process 參數適用於 PowerShell 7.4 以上。再次開啟副本時只需執行啟動步驟。
+- 匯入保留選中的節點、可轉換的路由與原活動路由，並複製相鄰 bin/srss 下的地區規則。可辨識的 HTTPS 訂閱先停用，手動加入的節點會在訂閱更新時保留。剪貼簿、檔案與 QR 碼可混合加入連結和 HTTPS 訂閱。
+- 原始 SQLite 快照及 JSON 以目前 Windows 使用者的 DPAPI 保存在 original.dpapi。節點和訂閱庫同樣加密。轉換後的 options.json、routes.json 與規則檔為一般本機檔案，請勿分享工作區。完整 DNS、自訂核心範本、WebDAV、排程與各項平台設定仍有轉換限制。
+- 匯入不會啟動核心或變更系統代理。請先關閉佔用相同本機埠的舊核心。選取節點後，用底部系統代理選單或托盤選「自動設定系統代理」或「PAC 模式」。切換使用中的節點或按 F5 重載時會嘗試沿用這次的模式。清除會停用 Windows 手動代理及 PAC，還原則會回復備份。若其他程式已修改設定，還原會中止。
+- tls_review 代表原版停用憑證驗證的節點。strict_preview 只在記憶體中測試啟用驗證的設定。請在節點編輯器核對伺服器名稱和憑證後再確認。核心檢查不會測試對外連線。

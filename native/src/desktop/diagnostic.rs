@@ -179,8 +179,33 @@ fn measure(
     }
     Some(out.join(" · "))
 }
+pub fn decode_file(path: &std::path::Path) -> Result<String, &'static str> {
+    use std::io::Read;
+    const MAX: u64 = 32 * 1024 * 1024;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|f| f.take(MAX + 1).read_to_end(&mut bytes))
+        .map_err(|_| "無法讀取圖片")?;
+    if bytes.len() as u64 > MAX {
+        return Err("圖片超過 32 MiB");
+    }
+    let text = decode(&bytes);
+    if text.is_empty() {
+        return Err("圖片無法解碼、尺寸過大或未找到 QR Code");
+    }
+    Ok(text)
+}
 pub fn decode(bytes: &[u8]) -> String {
-    let Ok(im) = image::load_from_memory(bytes) else {
+    let Ok(mut reader) = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format()
+    else {
+        return String::new();
+    };
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(16384);
+    limits.max_image_height = Some(16384);
+    limits.max_alloc = Some(128 * 1024 * 1024);
+    reader.limits(limits);
+    let Ok(im) = reader.decode() else {
         return String::new();
     };
     let mut prepared = rqrr::PreparedImage::prepare(im.to_luma8());
@@ -256,7 +281,14 @@ fn qr_roundtrip() {
             },
         ])
     });
-    let mut buf = std::io::Cursor::new(vec![]);
-    im.write_to(&mut buf, image::ImageFormat::Png).unwrap();
-    assert_eq!(decode(&buf.into_inner()), text);
+    use image::ImageFormat::{Bmp, Gif, Jpeg, Png};
+    for format in [Png, Jpeg, Bmp, Gif] {
+        let mut buf = std::io::Cursor::new(vec![]);
+        image::DynamicImage::ImageLuma8(im.clone())
+            .to_rgb8()
+            .write_to(&mut buf, format)
+            .unwrap();
+        assert_eq!(decode(&buf.into_inner()), text);
+    }
+    assert!(decode(b"invalid").is_empty());
 }

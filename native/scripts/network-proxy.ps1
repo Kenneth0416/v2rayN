@@ -16,10 +16,11 @@ ignore these settings. Use -Action Test to exercise mock data without registry a
 #requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [ValidateSet('Status','Enable','Restore','Test','Pac')][string]$Action='Status',
+    [ValidateSet('Status','Enable','Clear','Restore','Test','Pac')][string]$Action='Status',
     [ValidateRange(1,65535)][int]$Port=17809,
     [ValidateRange(0,65535)][int]$PacPort=0,
     [string]$Token='',
+    [ValidateRange(0,2147483647)][int]$CorePid=0,
     [ValidateSet('Default','Socks','Split','Http')][string]$Protocol='Default',
     [ValidateRange(0,65535)][int]$SocksPort=0,
     [switch]$BypassLocal,
@@ -61,6 +62,9 @@ function New-ProxyState($Before,[int]$Listener,[string]$Mode='Default',[int]$Soc
         $override=if($override){"<local>;$override"}else{'<local>'}
     }
     return [ordered]@{ProxyEnable=1;ProxyServer=$server;ProxyOverride=$override;AutoConfigURL=$Before.AutoConfigURL}
+}
+function New-ClearState($Before){
+    return [ordered]@{ProxyEnable=0;ProxyServer=$Before.ProxyServer;ProxyOverride=$Before.ProxyOverride;AutoConfigURL=$null}
 }
 function New-PacState($Before,[int]$Listener,[string]$Secret){
     if($Before.AutoConfigURL -or $Listener -lt 1 -or $Secret -cnotmatch '^[a-f0-9]{32}$'){throw 'Invalid PAC or existing configuration'}
@@ -116,6 +120,10 @@ if($Action -eq 'Test'){
     $mock|Add-Member ScriptMethod GetValue {param($name) $this.Values[$name]}
     $mock|Add-Member ScriptMethod SetValue {param($name,$value,$kind) $this.Values[$name]=$value}
     $mock|Add-Member ScriptMethod DeleteValue {param($name,$ignore) $this.Values[$name]=$null}
+    $clear=New-ClearState $before
+    Set-State $mock $before $clear
+    Assert-State (Read-Settings $mock) $clear
+    Set-State $mock $clear $before
     foreach($mode in 'Socks','Split','Http','Default'){
         $next=New-ProxyState $before 17809 $mode 17808 $true 'localhost;*.example.test'
         if($next.ProxyOverride -ne '<local>;localhost;*.example.test'){throw 'Invalid bypass list'}
@@ -152,8 +160,9 @@ public static class NativeProxyNotify {
 }
 "@
     }
-    if($Action -in 'Enable','Pac'){
+    if($Action -in 'Enable','Pac','Clear'){
         if(Test-Path $backup){throw "Backup already exists. Restore first. $backup"}
+        if($Action -eq 'Clear'){ $wanted=New-ClearState $current }else{
         $exceptions=if($ReadExceptions){$env:V2RAYN_RS_EXCEPTIONS}else{''}
         $wanted=New-ProxyState $current $Port $Protocol $SocksPort $BypassLocal.IsPresent $exceptions
         if($Action -eq 'Pac'){
@@ -165,9 +174,11 @@ public static class NativeProxyNotify {
         if($listener.Count -ne 1 -or (Get-Process -Id $listener[0].OwningProcess).ProcessName -notin 'xray','sing-box'){
             throw 'Expected one loopback listener belonging to Xray or sing-box'
         }
+        if($CorePid -and $listener[0].OwningProcess -ne $CorePid){throw 'Another core owns this port'}
         if($Action -eq 'Enable' -and $Protocol -in 'Socks','Split'){
             $socks=@(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $SocksPort)
             if($socks.Count -ne 1 -or $socks[0].OwningProcess -ne $listener[0].OwningProcess){throw 'Expected SOCKS and HTTP listeners on same core'}
+        }
         }
         [IO.Directory]::CreateDirectory($folder) | Out-Null
         $payload=@{before=$current;applied=$wanted} | ConvertTo-Json -Depth 4

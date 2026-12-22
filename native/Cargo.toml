@@ -20,7 +20,7 @@ uuid={version='1',features=['v4']}
 rfd={version='0.15',optional=true}
 tempfile='3'
 gpui = {path="vendor/gpui",version="=0.2.2", optional=true}
-rusqlite={version="0.37",features=["bundled"]}
+rusqlite={version="0.37",features=["bundled","backup"]}
 serde_json="1"
 [features]
 default=["desktop"]

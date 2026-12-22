@@ -7,6 +7,13 @@ use gpui::{ClipboardItem, Context, Div, KeyDownEvent, div, prelude::*, px, rgb};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 type Result<T> = std::result::Result<T, &'static str>;
+#[cfg(windows)]
+pub(super) fn original_policy(dir: &std::path::Path) -> Result<Option<Value>> {
+    library::original_policy(dir)
+}
+pub(super) fn import_original(db: &rusqlite::Connection, dir: &std::path::Path) -> Result<usize> {
+    library::import_original(db, dir)
+}
 #[derive(Default)]
 pub struct Rules {
     compat: compat::Compat,
@@ -107,18 +114,59 @@ fn import(raw: &str) -> Result<Vec<Value>> {
     if raw.len() > 4 * 1024 * 1024 {
         return Err("檔案超過 4 MiB");
     }
-    let data: Vec<Value> = serde_json::from_str(raw.trim_start_matches('\u{feff}'))
+    let mut data: Vec<Value> = serde_json::from_str(raw.trim_start_matches('\u{feff}'))
         .map_err(|_| "需要 v2rayN JSON 規則陣列")?;
     if data.is_empty() || data.len() > 4096 {
         return Err("規則筆數須為 1 到 4096");
     }
-    for v in &data {
+    for v in &mut data {
+        // SQLite stores the .NET property names, while exported rules use camelCase.
+        let fields = v.as_object_mut().ok_or("需要 JSON 規則物件")?;
+        for key in [
+            "id",
+            "port",
+            "network",
+            "inboundTag",
+            "outboundTag",
+            "ip",
+            "domain",
+            "protocol",
+            "process",
+            "enabled",
+            "remarks",
+            "ruleType",
+        ] {
+            let mut original = key.to_owned();
+            original[..1].make_ascii_uppercase();
+            if let Some(value) = fields.remove(&original)
+                && fields.insert(key.to_owned(), value).is_some()
+            {
+                return Err("規則欄位大小寫重複");
+            }
+        }
         if crate::network::profile_name(v).is_some() {
             return Err("匯入規則不可自動指定本機節點，請改用 proxy 後手動選擇");
+        }
+        // Upstream presets use this sentinel for every destination port.
+        if v["port"] == "0-65535" {
+            v["port"] = json!("1-65535");
         }
         validate(v)?;
     }
     Ok(data)
+}
+#[test]
+fn original_rule_property_names() {
+    let rows=import(r#"[{"Domain":["domain:example.invalid"],"Enabled":false,"Id":"a","Ip":null,"InboundTag":null,"Network":"tcp","OutboundTag":"direct","Port":"443","Protocol":null,"Process":null,"Remarks":"test","RuleType":1}]"#).unwrap();
+    assert_eq!(
+        import(r#"[{"Port":"0-65535","OutboundTag":"proxy"}]"#).unwrap()[0]["port"],
+        "1-65535"
+    );
+    assert_eq!(rows[0]["enabled"], false);
+    assert_eq!(rows[0]["outboundTag"], "direct");
+    assert_eq!(rows[0]["ruleType"], 1);
+    assert!(rows[0].get("Domain").is_none());
+    assert!(import(r#"[{"network":"tcp","OutboundTag":"block","outboundTag":"proxy"}]"#).is_err());
 }
 impl Rules {
     fn text(&self, k: &str) -> String {

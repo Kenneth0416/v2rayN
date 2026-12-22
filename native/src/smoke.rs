@@ -70,6 +70,39 @@ pub fn run() {
         assert_eq!(&reply, b"pong");
         drop(client);
         drop(server);
+        // Exercise HTTP CONNECT on the very same port used by SOCKS5.
+        let mut http = TcpStream::connect_timeout(&addr, LIMIT).unwrap();
+        http.set_read_timeout(Some(LIMIT)).unwrap();
+        http.write_all(b"CONNECT 192.0.2.1:443 HTTP/1.1\r\nHost: 192.0.2.1:443\r\n\r\n")
+            .unwrap();
+        let deadline = Instant::now() + LIMIT;
+        let mut peer = loop {
+            assert!(Instant::now() < deadline, "HTTP mixed inbound unavailable");
+            if let Ok((c, _)) = mock.accept() {
+                break c;
+            }
+            thread::sleep(Duration::from_millis(10));
+        };
+        peer.set_nonblocking(false).unwrap();
+        peer.set_read_timeout(Some(LIMIT)).unwrap();
+        fn headers(stream: &mut TcpStream) -> Vec<u8> {
+            let mut buf = vec![];
+            let mut byte = [0];
+            while !buf.ends_with(b"\r\n\r\n") {
+                assert!(buf.len() < 8192);
+                stream.read_exact(&mut byte).unwrap();
+                buf.push(byte[0]);
+            }
+            buf
+        }
+        assert!(headers(&mut peer).starts_with(b"CONNECT 192.0.2.1:443 "));
+        peer.write_all(b"HTTP/1.1 200 OK\r\n\r\n").unwrap();
+        assert!(headers(&mut http).starts_with(b"HTTP/1.1 200"));
+        http.write_all(b"ping").unwrap();
+        peer.read_exact(&mut reply).unwrap();
+        assert_eq!(&reply, b"ping");
+        drop(http);
+        drop(peer);
         drop(session);
         drop(TcpListener::bind(addr).expect("listener leaked"));
     }

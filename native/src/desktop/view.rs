@@ -614,7 +614,10 @@ impl Render for Panel {
                         0x92a3ba
                     })),
             )
-            .child(hint(format!("SOCKS5   127.0.0.1:{}", self.options.port())))
+            .child(hint(format!(
+                "混合代理   127.0.0.1:{}",
+                self.options.port()
+            )))
             .child(btn("engine", self.engine.name(), false, cx))
             .child(btn(
                 "policy",
@@ -630,7 +633,7 @@ impl Render for Panel {
             .when_some(self.options.traffic.label(), |row, text| {
                 row.child(hint(text))
             })
-            .child(btn("sysproxy", "系統代理", false, cx))
+            .child(btn("sysproxy", self.proxy_label(), false, cx))
             .child(
                 hint(
                     self.active
@@ -674,6 +677,18 @@ impl Render for Panel {
         if !self.popup.is_empty() {
             let mut inner = card().w(px(420.)).p_5().gap_2();
             inner = match self.popup {
+                "sysproxy" => inner.child("系統代理").children(
+                    [
+                        ("clear", "清除系統代理"),
+                        ("enable", "自動設定系統代理"),
+                        ("unchanged", "不變更系統代理"),
+                        ("pac", "PAC 模式"),
+                        ("restore", "還原先前設定"),
+                        ("network", "更多網路設定"),
+                    ]
+                    .into_iter()
+                    .map(|(key, title)| btn(key, title, self.proxy_action() == Some(key), cx)),
+                ),
                 "servers" => inner.child("伺服器").children(
                     [
                         ("new", "新增伺服器"),
@@ -687,6 +702,8 @@ impl Render for Panel {
                         ("image", "從圖片匯入"),
                         ("file", "載入訂閱檔"),
                         ("open", "開啟資料庫或加密清單"),
+                        #[cfg(windows)]
+                        ("import-config", "匯入原版 guiConfigs 至獨立視窗"),
                         ("save", "另存加密清單"),
                     ]
                     .into_iter()

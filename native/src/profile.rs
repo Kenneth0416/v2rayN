@@ -4,6 +4,8 @@ use std::path::Path;
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Profile {
     #[serde(default)]
+    pub manual: bool,
+    #[serde(default)]
     pub group: usize,
     #[serde(default)]
     pub group_name: String,
@@ -44,6 +46,7 @@ impl Profile {
     }
     pub fn demo(kind: i64) -> Self {
         Self {
+            manual: false,
             group: 0,
             group_name: String::new(),
             extra: serde_json::Value::Null,
@@ -116,15 +119,21 @@ pub fn load(path: &Path) -> rusqlite::Result<Vec<Profile>> {
     };
     let insecure = optional_bool("AllowInsecure");
     let mux = optional_bool("MuxEnabled");
+    let manual = if db.prepare("SELECT IsSub FROM ProfileItem LIMIT 0").is_ok() {
+        "lower(trim(cast(IsSub as text))) IN ('false','0')"
+    } else {
+        "0"
+    };
     let sub = if has_group { "Subid" } else { "''" };
     let sql=format!("SELECT Remarks, ConfigType, Address, Port, Username, Password, Network, StreamSecurity, Sni,
- coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none'), ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify},Finalmask,Cert,CertSha,EchConfigList,VerifyPeerCertByName,{insecure},{mux}
+ coalesce(PreSocksPort,0)<>0 OR coalesce(HeaderType,'') NOT IN ('','none'), ProtoExtra,TransportExtra,Flow,PublicKey,ShortId,Fingerprint,Alpn,{sub},{spider},{verify},Finalmask,Cert,CertSha,EchConfigList,VerifyPeerCertByName,{insecure},{mux},{manual}
  FROM ProfileItem ORDER BY rowid");
     let mut query = db.prepare(&sql)?;
     query
         .query_map([], |r| {
             let s = |i: usize| r.get::<_, Option<String>>(i).map(Option::unwrap_or_default);
             let mut p = Profile {
+                manual: r.get::<_, Option<bool>>(27)?.unwrap_or_default(),
                 group: 0,
                 group_name: String::new(),
                 extra: serde_json::Value::Null,
@@ -240,10 +249,12 @@ fn readonly() {
 fn imported_tls_requires_approval() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("legacy.db");
-    Connection::open(&path).unwrap().execute_batch(r#"CREATE TABLE ProfileItem(Remarks,ConfigType,Address,Port,Username,Password,Network,StreamSecurity,Sni,PreSocksPort,HeaderType,Alpn,Fingerprint,Cert,CertSha,EchConfigList,VerifyPeerCertByName,Finalmask,TransportExtra,Flow,ProtoExtra,PublicKey,ShortId,Subid,AllowInsecure,MuxEnabled);
- INSERT INTO ProfileItem(Remarks,ConfigType,Address,Port,Password,StreamSecurity,AllowInsecure,MuxEnabled)
- VALUES('A',6,'example.invalid',443,'test','tls','True',1),('B',6,'example.invalid',443,'test','tls',0,0)"#).unwrap();
+    Connection::open(&path).unwrap().execute_batch(r#"CREATE TABLE ProfileItem(Remarks,ConfigType,Address,Port,Username,Password,Network,StreamSecurity,Sni,PreSocksPort,HeaderType,Alpn,Fingerprint,Cert,CertSha,EchConfigList,VerifyPeerCertByName,Finalmask,TransportExtra,Flow,ProtoExtra,PublicKey,ShortId,Subid,AllowInsecure,MuxEnabled,IsSub);
+ INSERT INTO ProfileItem(Remarks,ConfigType,Address,Port,Password,StreamSecurity,AllowInsecure,MuxEnabled,IsSub)
+ VALUES('A',6,'example.invalid',443,'test','tls','True',1,0),('B',6,'example.invalid',443,'test','tls',0,0,1)"#).unwrap();
     let profiles = load(&path).unwrap();
+    assert!(profiles[0].manual);
+    assert!(!profiles[1].manual);
     assert_eq!(profiles[0].extra["reviewTls"], true);
     assert_eq!(profiles[0].extra["mux"], "1");
     assert!(!profiles[0].advanced);

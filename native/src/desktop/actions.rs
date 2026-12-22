@@ -291,6 +291,8 @@ impl Panel {
             "remember" => self.remember(),
             "previous" => self.resume(true),
             "open" => self.open(),
+            #[cfg(windows)]
+            "import-config" => migration::choose(self),
             "sort" => {
                 let mut order: Vec<_> = (0..self.rows.len()).collect();
                 order.sort_by_key(|i| self.latency.get(i).copied().flatten().unwrap_or(u64::MAX));
@@ -327,12 +329,13 @@ impl Panel {
             }
             "image" => {
                 if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("PNG", &["png"])
+                    .add_filter("QR Code 圖片", &["png", "jpg", "jpeg", "bmp", "gif"])
                     .pick_file()
                 {
-                    self.import(&diagnostic::decode(
-                        &std::fs::read(path).unwrap_or_default(),
-                    ))
+                    match diagnostic::decode_file(&path) {
+                        Ok(text) => self.import(&text),
+                        Err(e) => self.status = e.into(),
+                    }
                 }
             }
             "find" => self.typing = true,
@@ -343,7 +346,7 @@ impl Panel {
                 self.refresh()
             }
             "filter" => self.filter_next(),
-            "sysproxy" => self.page = "network",
+            "sysproxy" => self.popup = "sysproxy",
             "policy" | "rules" => {
                 rules::open(self);
                 self.page = "rules"
@@ -390,10 +393,16 @@ impl Panel {
                 if act == "reload" && self.active.is_some() {
                     self.selected = self.active
                 }
+                let mode = self.proxy_action();
                 if self.selected.is_some() && self.restore_proxy() {
                     self.session.take();
                     self.active = None;
-                    self.toggle()
+                    self.toggle();
+                    if self.session.is_some()
+                        && let Some(action) = mode
+                    {
+                        self.service_action(action, cx)
+                    }
                 }
             }
             "moveto" if i.is_some() => picker::open(self, true),

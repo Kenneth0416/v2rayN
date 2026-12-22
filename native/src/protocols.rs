@@ -36,7 +36,7 @@ fn decode64(text: &str) -> Option<Vec<u8>> {
         .or_else(|_| URL_SAFE_NO_PAD.decode(raw))
         .ok()
 }
-fn plain(text: &str) -> Option<String> {
+pub(crate) fn plain(text: &str) -> Option<String> {
     String::from_utf8(decode64(text)?).ok()
 }
 fn unescape(text: &str) -> Option<String> {
@@ -83,14 +83,15 @@ fn link(line: &str) -> Option<Profile> {
     if matches!(scheme, "hysteria2+realm" | "hysteria2+realm+http") {
         return realm::parse(line);
     }
-    if scheme == "vmess" {
+    if scheme == "vmess" && !rest.contains('@') {
         return vmess(rest);
     }
     let kind = match scheme {
+        "vmess" => 1,
         "vless" => 5,
         "trojan" => 6,
         "ss" => 3,
-        "socks" | "socks5" => 4,
+        "socks" | "socks4" | "socks5" => 4,
         "hysteria2" | "hy2" => 7,
         "tuic" => 8,
         "wireguard" => 9,
@@ -120,7 +121,7 @@ fn link(line: &str) -> Option<Profile> {
             continue;
         }
         match k.as_ref() {
-            "pcs" | "ech" | "vcn" if matches!(kind, 5..=7) => {}
+            "pcs" | "ech" | "vcn" if matches!(kind, 1 | 5..=7) => {}
             "pinSHA256" if kind == 7 => {}
             "uot" if matches!(kind, 3 | 12) && v == "1" => {}
             "publickey" | "presharedkey" | "reserved" | "address" | "mtu" | "dns" if kind == 9 => {}
@@ -129,7 +130,8 @@ fn link(line: &str) -> Option<Profile> {
             "type" | "security" | "sni" | "flow" | "fp" | "pbk" | "sid" | "host" | "path"
             | "alpn" => {}
             "authority" | "serviceName" | "mode" | "seed" | "mtu" | "headerType"
-                if matches!(kind, 5 | 6) => {}
+                if matches!(kind, 1 | 5 | 6) => {}
+            "encryption" if kind == 1 => {}
             "encryption" | "headerType" if v == "none" => continue,
             "encryption" if kind == 5 => {}
             "insecure-concurrency" if kind == 12 => {}
@@ -140,6 +142,7 @@ fn link(line: &str) -> Option<Profile> {
             _ => return None,
         }
         let key = match k.as_ref() {
+            "encryption" if kind == 1 => "method",
             "pcs" | "pinSHA256" => "pin",
             "vcn" => "verify",
             other => other,
@@ -148,6 +151,9 @@ fn link(line: &str) -> Option<Profile> {
             return None;
         }
         args[key] = Value::String(v.into_owned());
+    }
+    if kind == 1 {
+        args["aid"] = json!("0");
     }
     if kind == 7 && args["obfs"] == "gecko" {
         if args["minPacketSize"].is_null() {
@@ -233,7 +239,7 @@ fn vmess(raw: &str) -> Option<Profile> {
     let v: Value = serde_json::from_str(&plain(raw)?).ok()?;
     // Reject malformed security fields instead of interpreting them as plaintext.
     for key in [
-        "net", "tls", "sni", "fp", "alpn", "type", "host", "path", "scy",
+        "net", "tls", "sni", "fp", "alpn", "type", "host", "path", "scy", "pcs", "vcn",
     ] {
         if !v[key].is_null() && !v[key].is_string() {
             return None;
@@ -268,6 +274,18 @@ fn vmess(raw: &str) -> Option<Profile> {
     p.security = get("tls").to_owned();
     p.sni = get("sni").to_owned();
     p.extra = json!({"method":get("scy"),"host":get("host"),"path":get("path"),"alpn":get("alpn"),"fp":get("fp")});
+    if !v["insecure"].is_null()
+        && !matches!(v["insecure"].as_str(), Some("" | "0" | "false"))
+        && v["insecure"] != 0
+        && v["insecure"] != false
+    {
+        return None;
+    }
+    for (key, field) in [("pcs", "pin"), ("vcn", "verify")] {
+        if !get(key).is_empty() {
+            p.extra[field] = json!(get(key));
+        }
+    }
     if !v["aid"].is_null() && v["aid"] != "" {
         let aid = v["aid"].as_u64().or_else(|| get("aid").parse().ok())?;
         p.extra["aid"] = json!(aid.to_string());
@@ -605,4 +623,47 @@ mod tests {
             assert!(parse(value).is_empty())
         }
     }
+}
+
+#[test]
+fn standard_vmess_uri_and_certificate_roundtrip() {
+    let id = "829023ea-7265-4d26-8bcd-4da848ac5b93";
+    let pin = "ab".repeat(32);
+    let uri = format!(
+        "vmess://{id}@example.invalid:443?security=tls&type=ws&path=%2Fa&encryption=aes-128-gcm&pcs={pin}&vcn=example.invalid#A%20B"
+    );
+    let node = parse(&uri).pop().unwrap();
+    assert_eq!(node.name, "A B");
+    assert_eq!(node.extra["method"], "aes-128-gcm");
+    assert_eq!(node.extra["pin"], pin);
+    assert_eq!(node.extra["verify"], "example.invalid");
+    assert_eq!(node.extra["path"], "/a");
+    let link = share(&node).unwrap();
+    let copy = parse(&link).pop().unwrap();
+    assert_eq!(outbound(&node, true), outbound(&copy, true));
+    let mut vm: Value = serde_json::from_str(&plain(&link[8..]).unwrap()).unwrap();
+    vm["insecure"] = json!("1");
+    assert!(
+        parse(&format!(
+            "vmess://{}",
+            STANDARD_NO_PAD.encode(vm.to_string())
+        ))
+        .is_empty()
+    );
+    assert!(
+        parse(&format!(
+            "vmess://{id}@example.invalid:443?encryption=none&encryption=auto"
+        ))
+        .is_empty()
+    );
+}
+
+#[test]
+fn socks4_alias_like_upstream_socks_fmt() {
+    let p = parse("socks4://u:p@example.invalid:1080#Test")
+        .pop()
+        .unwrap();
+    assert_eq!(p.kind, 4);
+    assert_eq!(p.user, "u");
+    assert_eq!(p.password, "p");
 }

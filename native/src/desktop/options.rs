@@ -1,5 +1,6 @@
 use super::*;
 mod fragment;
+mod import;
 mod lan;
 mod legacy;
 pub(super) use legacy::start_legacy;
@@ -156,6 +157,7 @@ pub(super) struct Settings {
     exclude_private: bool,
     cache: bool,
     port: u16,
+    pub imported_proxy: Option<u8>,
     udp: bool,
     sniff: bool,
     route_only: bool,
@@ -219,6 +221,7 @@ impl Default for Settings {
             exclude_private: false,
             cache: false,
             port: 17808,
+            imported_proxy: None,
             udp: false,
             sniff: false,
             route_only: true,
@@ -577,10 +580,11 @@ fn apply_saved(
     for input in ins {
         match engine {
             Engine::Xray => {
-                if input["protocol"] == "socks" {
+                let socks = input["protocol"] == "socks" || input["protocol"] == "mixed";
+                if socks {
                     input["settings"]["udp"] = json!(d.udp)
                 }
-                if d.sniff && (input["protocol"] == "socks" || input["protocol"] == "http") {
+                if d.sniff && (socks || input["protocol"] == "http") {
                     let target = match d.dest {
                         1 => json!(["http", "tls"]),
                         2 => json!(["http"]),

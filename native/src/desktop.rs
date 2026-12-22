@@ -9,6 +9,8 @@ mod group;
 #[cfg(windows)]
 mod hotkeys;
 mod logs;
+#[cfg(windows)]
+pub(crate) mod migration;
 mod options;
 mod picker;
 mod rules;
@@ -114,10 +116,7 @@ impl Panel {
         self.refresh()
     }
     fn import(&mut self, text: &str) {
-        match batch::parse_text(text) {
-            Ok(rows) => self.append(rows),
-            Err(err) => self.status = err.into(),
-        }
+        self.import_manual(text)
     }
     fn filter_next(&mut self) {
         let mut kinds = self.rows.iter().map(|p| p.kind).collect::<Vec<_>>();
@@ -368,7 +367,7 @@ pub fn run() {
                                                 _window.activate_window()
                                             }
                                             2 => s.service_action("enable", cx),
-                                            3 => s.service_action("restore", cx),
+                                            3 => s.service_action("clear", cx),
                                             4 => s.service_action("unchanged", cx),
                                             5 => s.service_action("pac", cx),
                                             _ => {}

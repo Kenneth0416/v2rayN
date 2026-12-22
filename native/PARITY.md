@@ -284,10 +284,10 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuSystemProxyClear](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L113) | 清除系統代理 | 部分 | [tray](src/desktop/tray.rs) · 還原原有設定，並非無條件清除 |
-| [menuSystemProxyClear2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L119) | BlSystemProxyClear | 部分 | [tray](src/desktop/tray.rs) · 還原原有設定，並非無條件清除 |
-| [menuSystemProxySet](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L128) | 自動設定系統代理 | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
-| [menuSystemProxySet2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L134) | BlSystemProxySet | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
+| [menuSystemProxyClear](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L113) | 清除系統代理 | 部分 | [tray](src/desktop/tray.rs) · 狀態列與托盤可清除系統代理，另有還原備份，待真機驗證 |
+| [menuSystemProxyClear2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L119) | BlSystemProxyClear | 部分 | [tray](src/desktop/tray.rs) · 狀態列與托盤可清除系統代理，另有還原備份，待真機驗證 |
+| [menuSystemProxySet](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L128) | 自動設定系統代理 | 部分 | [tools](src/desktop/tools.rs) · 狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證 |
+| [menuSystemProxySet2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L134) | BlSystemProxySet | 部分 | [tools](src/desktop/tools.rs) · 狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證 |
 | [menuSystemProxyNothing](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L143) | 不改變系統代理 | 部分 | [tools](src/desktop/tools.rs) · 保持目前設定，停止核心時還原由此程式啟用的代理 |
 | [menuSystemProxyNothing2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L149) | BlSystemProxyNothing | 部分 | [tools](src/desktop/tools.rs) · 保持目前設定，停止核心時還原由此程式啟用的代理 |
 | [menuSystemProxyPac](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L158) | PAC 模式 | 部分 | [tools](src/desktop/tools.rs) · 本機 PAC 及 WinINet 還原，尚待真機驗證 |
@@ -757,7 +757,7 @@
 | [txtInboundDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L43) | InboundDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
 | [txtInboundLanDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L45) | InboundLanDisplay | 部分 | [options](src/desktop/options.rs) · 本次啟用後顯示 LAN 入口 |
 | [togEnableTun](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L60) | 啟用 Tun | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |
-| [cmbSystemProxy](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L73) | 系統代理 | 部分 | [tools](src/desktop/tools.rs) · 支援設定與還原，入口不同 |
+| [cmbSystemProxy](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L73) | 系統代理 | 部分 | [tools](src/desktop/tools.rs) · 狀態列與托盤提供四種代理模式，支援依選定節點啟動，待真機驗證 |
 | [cmbRoutings2](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L87) | 路由 | 部分 | [tools](src/desktop/tools.rs) · 須載入政策或命令列啟用 |
 | [txtRunningServerDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L99) | RunningServerDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |
 | [txtRunningInfoDisplay](../v2rayN/v2rayN.Windows/Views/StatusBarView.xaml#L101) | RunningInfoDisplay | 部分 | [view](src/desktop/view.rs) · 顯示部分執行狀態 |

@@ -82,7 +82,8 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
     }
     if p.kind != 4 {
         if p.extra["cert"].as_str().is_some_and(|v| !v.is_empty())
-            || !matches!(p.kind, 5..=7)
+            || (p.kind == 1 && p.extra["ech"].as_str().is_some_and(|s| !s.is_empty()))
+            || !matches!(p.kind, 1 | 5..=7)
                 && ["pin", "verify", "ech"]
                     .iter()
                     .any(|k| p.extra[*k].as_str().is_some_and(|s| !s.is_empty()))
@@ -99,7 +100,7 @@ pub fn share(p: &Profile) -> Result<String, &'static str> {
     }
     let get = |k: &str| source.extra[k].as_str().unwrap_or_default();
     if p.kind == 1 {
-        let vm = json!({"v":"2","ps":p.name,"add":p.host,"port":p.port.to_string(),"id":p.password,"aid":if get("aid").is_empty(){"0"}else{get("aid")},"scy":get("method"),"net":p.network,"type":if !get("mode").is_empty(){get("mode")}else if !get("headerType").is_empty(){get("headerType")}else{"none"},"host":if p.network=="grpc"{get("authority")}else{get("host")},"path":match p.network.as_str(){"grpc"=>get("serviceName"),"kcp"=>get("seed"),_=>get("path")},"tls":p.security,"sni":p.sni,"alpn":get("alpn"),"fp":get("fp")});
+        let vm = json!({"v":"2","ps":p.name,"add":p.host,"port":p.port.to_string(),"id":p.password,"aid":if get("aid").is_empty(){"0"}else{get("aid")},"scy":get("method"),"net":p.network,"type":if !get("mode").is_empty(){get("mode")}else if !get("headerType").is_empty(){get("headerType")}else{"none"},"host":if p.network=="grpc"{get("authority")}else{get("host")},"path":match p.network.as_str(){"grpc"=>get("serviceName"),"kcp"=>get("seed"),_=>get("path")},"tls":p.security,"sni":p.sni,"alpn":get("alpn"),"fp":get("fp"),"pcs":get("pin"),"vcn":get("verify"),"insecure":"0"});
         return Ok(format!(
             "vmess://{}",
             STANDARD_NO_PAD.encode(vm.to_string())

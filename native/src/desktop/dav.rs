@@ -197,7 +197,7 @@ fn transfer(
         if rows.is_empty() {
             return Err("不允許上傳空白工作區");
         }
-        workspace::write(&file, &rows, layout, engine)?;
+        workspace::write(&file, &rows, layout, engine, None)?;
         Some(file.as_path())
     } else {
         None
@@ -209,7 +209,7 @@ fn transfer(
         if snapshot.0.is_empty() || snapshot.0.len() > 20_000 {
             return Err("工作區須為 1 至 20,000 筆");
         }
-        Ok(Some(snapshot))
+        Ok(Some((snapshot.0, snapshot.1, snapshot.2)))
     } else {
         Ok(None)
     }

@@ -78,6 +78,15 @@ fn checks() -> Result<(), &'static str> {
 fn run() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        #[cfg(all(windows, feature = "desktop"))]
+        Some("--import-config") if args.len() == 3 => {
+            return desktop::migration::run(
+                std::path::Path::new(&args[1]),
+                std::path::Path::new(&args[2]),
+                true,
+            )
+            .map(|s| println!("{s}"));
+        }
         Some("--smoke") => {
             smoke::run();
             return Ok(());
@@ -173,7 +182,7 @@ fn run() -> Result<(), &'static str> {
         Some("--demo") | Some("--ui-smoke") | None => {}
         _ => {
             return Err(
-                "Options: --network FILE [--allow-tun] | --check-cores | --smoke | --ui-smoke | --inspect-db FILE | --migrate DB FILE.v2vault | --benchmark | --check-links",
+                "Options: --import-config guiConfigs NEW_DIRECTORY | --network FILE [--allow-tun] | --check-cores | --smoke | --ui-smoke | --inspect-db FILE | --migrate DB FILE.v2vault | --benchmark | --check-links",
             );
         }
     }

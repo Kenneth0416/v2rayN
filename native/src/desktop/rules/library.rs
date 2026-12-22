@@ -8,6 +8,8 @@ use std::{
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Bundle {
+    #[serde(default)]
+    original_active: bool,
     remarks: String,
     sort: i32,
     rules: Vec<Value>,
@@ -86,6 +88,17 @@ fn load(path: &Path) -> Result<Vec<Bundle>> {
     let mut items: Vec<Bundle> = serde_json::from_slice(&bytes).map_err(|_| "規則集檔案損毀")?;
     check(&items)?;
     items.sort_by_key(|v| v.sort);
+    if let Some(dir) = path
+        .parent()
+        .map(|dir| dir.join("srss"))
+        .filter(|p| p.is_dir())
+    {
+        for item in &mut items {
+            if item.srs_dir.is_empty() && item.region.is_empty() {
+                item.srs_dir = dir.display().to_string();
+            }
+        }
+    }
     Ok(items)
 }
 fn persist(path: &Path, items: &[Bundle]) -> Result<()> {
@@ -102,6 +115,128 @@ fn persist(path: &Path, items: &[Bundle]) -> Result<()> {
         .map_err(|_| "儲存失敗")?;
     tmp.persist(path).map_err(|_| "無法更新規則集")?;
     Ok(())
+}
+/// Import complete, representable bundles only. Original URLs, local paths and
+/// activation flags never trigger downloads, file access or policy changes.
+pub(super) fn import_original(db: &rusqlite::Connection, dir: &Path) -> Result<usize> {
+    let path = dir.join("routes.json");
+    if path.try_exists().map_err(|_| "無法檢查路由資料")? {
+        return Err("目的地已有規則集");
+    }
+    if !db
+        .table_exists(None, "RoutingItem")
+        .map_err(|_| "無法查詢路由表")?
+    {
+        return Ok(0);
+    }
+    let mut query = db
+        .prepare("SELECT * FROM RoutingItem LIMIT 257")
+        .map_err(|_| "無法讀取路由表")?;
+    let mut rows = query.query([]).map_err(|_| "無法查詢路由")?;
+    let mut items: Vec<Bundle> = vec![];
+    let mut count = 0;
+    let mut bytes = 0u64;
+    while let Some(row) = rows.next().map_err(|_| "無法讀取路由")? {
+        count += 1;
+        if count > 256 {
+            return Err("規則集最多 256 組");
+        }
+        let field = |key: &str| -> rusqlite::Result<String> {
+            match row.get::<_, Option<String>>(key) {
+                Ok(value) => Ok(value.unwrap_or_default()),
+                Err(rusqlite::Error::InvalidColumnName(_)) => Ok(String::new()),
+                Err(e) => Err(e),
+            }
+        };
+        let read = || -> rusqlite::Result<Bundle> {
+            let raw = field("RuleSet")?;
+            let rules = if raw
+                .trim()
+                .strip_prefix('[')
+                .is_some_and(|s| s.trim() == "]")
+            {
+                vec![]
+            } else {
+                import(&raw).map_err(|_| rusqlite::Error::InvalidQuery)?
+            };
+            let mut final_tag = field("FinalOutboundTag")?;
+            if final_tag.is_empty() {
+                final_tag = "proxy".into();
+            }
+            let mut domain_strategy = field("DomainStrategy")?;
+            if domain_strategy.is_empty() {
+                domain_strategy = as_is();
+            }
+            let mut resolve_strategy = field("DomainStrategy4Singbox")?;
+            if resolve_strategy.is_empty() {
+                resolve_strategy = automatic();
+            }
+            Ok(Bundle {
+                original_active: row.get("IsActive").unwrap_or(false),
+                remarks: field("Remarks")?,
+                sort: row.get("Sort").unwrap_or(count),
+                rules,
+                final_tag,
+                domain_strategy,
+                resolve_strategy,
+                srs_dir: String::new(),
+                icon: String::new(),
+                region: String::new(),
+            })
+        };
+        let Ok(item) = read() else {
+            continue;
+        };
+        if !matches!(
+            item.domain_strategy.as_str(),
+            "AsIs" | "IPIfNonMatch" | "IPOnDemand"
+        ) || !matches!(
+            item.resolve_strategy.as_str(),
+            "auto" | "ipv4_only" | "ipv6_only" | "prefer_ipv4" | "prefer_ipv6"
+        ) || items.iter().any(|i| i.remarks == item.remarks)
+            || check(std::slice::from_ref(&item)).is_err()
+        {
+            continue;
+        }
+        bytes += serde_json::to_vec(&item)
+            .map_err(|_| "規則集編碼失敗")?
+            .len() as u64;
+        if bytes > MAX {
+            return Err("規則集總計超過 8 MiB");
+        }
+        items.push(item);
+    }
+    if !items.is_empty() {
+        items.sort_by_key(|i| i.sort);
+        persist(&path, &items)?;
+    }
+    Ok(items.len())
+}
+#[cfg(windows)]
+pub(super) fn original_policy(dir: &Path) -> Result<Option<Value>> {
+    Ok(load(&dir.join("routes.json"))?.into_iter().find(|item|item.original_active).map(|item|
+        json!({"rules":item.rules,"srs_dir":item.srs_dir,"final":item.final_tag,"domain_strategy":item.domain_strategy,"resolve_strategy":item.resolve_strategy})))
+}
+#[test]
+fn original_routes_are_complete_and_inactive() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(import_original(&db, dir.path()), Ok(0));
+    db.execute_batch(r#"CREATE TABLE RoutingItem(Remarks,RuleSet,FinalOutboundTag,Sort,DomainStrategy,IsActive);
+    INSERT INTO RoutingItem VALUES
+    ('A','[{"domain":["domain:example.invalid"],"outboundTag":"direct"}]','block',2,'IPOnDemand',1),
+    ('B','[ ]','',1,'',0),
+    ('C','[{"network":"tcp","outboundTag":"proxy"},{"port":"443","outboundTag":"local-node"}]','',3,'',0),
+    ('D','[]','local-node',4,'',0);"#).unwrap();
+    assert_eq!(import_original(&db, dir.path()), Ok(2));
+    let items = load(&dir.path().join("routes.json")).unwrap();
+    assert_eq!(items[0].final_tag, "proxy");
+    assert!(items[1].original_active);
+    assert_eq!(items[1].final_tag, "block");
+    assert_eq!(items[1].domain_strategy, "IPOnDemand");
+    assert_eq!(items[1].rules[0]["outboundTag"], "direct");
+    assert!(import_original(&db, dir.path()).is_err());
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }
 impl Library {
     fn one(&self) -> Result<usize> {
@@ -150,11 +285,11 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
             l.name.clear();
             l.icon.clear();
             l.sort = ((l.items.len() + 1) * 10).to_string();
-            if let Some(i) = l
-                .items
-                .iter()
-                .position(|v| Some(&v.remarks) == previous.as_ref())
-            {
+            if let Some(i) = l.items.iter().position(|v| {
+                previous
+                    .as_ref()
+                    .map_or(v.original_active, |name| name == &v.remarks)
+            }) {
                 l.select(i, false)
             }
         }
@@ -235,6 +370,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                         }
                         let (rules, tag) = preset(raw)?;
                         items.push(Bundle {
+                            original_active: false,
                             remarks: label.into(),
                             sort: (items.len() as i32 + 1) * 10,
                             rules,
@@ -253,6 +389,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                     ] {
                         if !items.iter().any(|v| v.remarks == label) {
                             items.push(Bundle {
+                                original_active: false,
                                 remarks: label.into(),
                                 sort: (items.len() as i32 + 1) * 10,
                                 rules: vec![],
@@ -268,6 +405,7 @@ pub(super) fn action(p: &mut Panel, k: &str) -> Result<()> {
                 }
                 _ => {
                     let item = Bundle {
+                        original_active: false,
                         remarks: l.name.trim().into(),
                         sort: l.sort.trim().parse().map_err(|_| "排序須為整數")?,
                         rules: s.rows.clone(),
@@ -327,7 +465,15 @@ pub(super) fn list(s: &Rules, cx: &Context<Panel>) -> impl IntoElement + 'static
                 } else {
                     0xf6f9fc
                 }))
-                .child(format!("{:03}", item.sort))
+                .child(format!(
+                    "{:03} {}",
+                    item.sort,
+                    if item.original_active {
+                        "原使用中"
+                    } else {
+                        ""
+                    }
+                ))
                 .child(icon(&item.icon))
                 .child(div().flex_1().truncate().child(item.remarks.clone()))
                 .child(format!(
@@ -354,6 +500,7 @@ mod tests {
         let path = dir.path().join("sets.json");
         assert!(load(&path).unwrap().is_empty());
         let a = Bundle {
+            original_active: false,
             remarks: "測試".into(),
             sort: 20,
             rules: vec![json!({"network":"udp","outboundTag":"proxy"})],

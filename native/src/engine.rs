@@ -131,9 +131,9 @@ impl Engine {
         let out = self.outbound(p)?;
         let inbound = match self {
             Self::Xray => {
-                json!({"protocol":"socks","listen":"127.0.0.1","port":local,"settings":{"auth":"noauth","udp":false}})
+                json!({"protocol":"mixed","listen":"127.0.0.1","port":local,"settings":{"auth":"noauth","udp":false}})
             }
-            Self::Sing => json!({"type":"socks","listen":"127.0.0.1","listen_port":local}),
+            Self::Sing => json!({"type":"mixed","listen":"127.0.0.1","listen_port":local}),
         };
         Ok(json!({"inbounds":[inbound],"outbounds":[out]}))
     }
@@ -330,6 +330,10 @@ impl Session {
             }
         }
         vec![]
+    }
+    #[cfg(feature = "desktop")]
+    pub fn pid(&self) -> u32 {
+        self.child.id()
     }
     pub fn alive(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))

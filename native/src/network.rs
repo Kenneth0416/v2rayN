@@ -299,7 +299,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 let kind = input[if xray { "protocol" } else { "type" }]
                     .as_str()
                     .ok_or("無法辨識入站標籤")?;
-                input["tag"] = json!(kind)
+                input["tag"] = json!(if kind == "mixed" { "socks" } else { kind })
             }
             if xray && sniff {
                 input["sniffing"] =

@@ -8,6 +8,7 @@ pub(super) fn write(
     rows: &[Profile],
     layout: u8,
     engine: Engine,
+    selected: Option<usize>,
 ) -> Result<(), &'static str> {
     let dir = path.parent().ok_or("無法定位工作區")?;
     std::fs::create_dir_all(dir).map_err(|_| "工作區無法建立")?;
@@ -15,6 +16,7 @@ pub(super) fn write(
     let mut info = Profile::demo(-1);
     info.name = "workspace-1".into();
     info.port = layout.into();
+    info.group = selected.filter(|i| *i < rows.len()).map_or(0, |i| i + 1);
     info.host = engine.name().into();
     let mut data = vec![info];
     data.extend_from_slice(rows);
@@ -28,7 +30,7 @@ pub(super) fn write(
     }
     std::fs::rename(stage, path).map_err(|_| "無法保存工作區")
 }
-pub(super) fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine), &'static str> {
+pub(super) fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine, Option<usize>), &'static str> {
     let mut data = crate::vault::load(path)?;
     if data
         .first()
@@ -37,6 +39,7 @@ pub(super) fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine), &'static s
         return Err("工作區版本不符");
     }
     let info = data.remove(0);
+    let selected = info.group.checked_sub(1).filter(|i| *i < data.len());
     Ok((
         data,
         info.port as u8,
@@ -45,14 +48,20 @@ pub(super) fn read(path: &Path) -> Result<(Vec<Profile>, u8, Engine), &'static s
         } else {
             Engine::Xray
         },
+        selected,
     ))
 }
 impl Panel {
     pub(super) fn remember(&mut self) {
-        self.status = match path()
-            .ok_or("需要 Windows")
-            .and_then(|p| write(&p, &self.rows, self.layout, self.engine))
-        {
+        self.status = match path().ok_or("需要 Windows").and_then(|p| {
+            write(
+                &p,
+                &self.rows,
+                self.layout,
+                self.engine,
+                self.active.or(self.selected),
+            )
+        }) {
             Ok(()) => "已加密保存清單、核心及佈局，下次啟動會開啟此快照".into(),
             Err(e) => e.into(),
         }
@@ -75,7 +84,7 @@ impl Panel {
                 return;
             }
             match read(&p) {
-                Ok((rows, layout, engine)) => {
+                Ok((rows, layout, engine, selected)) => {
                     if !previous {
                         self.layout = layout;
                         if layout == 2 {
@@ -88,9 +97,26 @@ impl Panel {
                     if previous {
                         self.append_import(rows)
                     } else {
-                        self.append(rows)
+                        self.append(rows);
+                        self.selected = selected
                     }
-                    self.status = "已開啟工作區快照，尚未啟動核心".into()
+                    self.status = "已開啟工作區快照，尚未啟動核心".into();
+                    #[cfg(windows)]
+                    if !previous
+                        && crate::OPTIONS.get().is_none()
+                        && let Some(dir) = p.parent()
+                        && dir.join("original.dpapi").is_file()
+                    {
+                        match rules::original_policy(dir) {
+                            Ok(Some(policy)) => {
+                                self.tools.policy = Some(policy);
+                                self.status =
+                                    "已載入原版工作區與活動路由，尚未啟動核心或系統代理".into();
+                            }
+                            Ok(None) => self.status = "已載入工作區，未套用原版活動路由".into(),
+                            Err(e) => self.status = e.into(),
+                        }
+                    }
                 }
                 Err(e) => self.status = e.into(),
             }
@@ -102,9 +128,9 @@ impl Panel {
 fn snapshot_versions() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("x.v2vault");
-    write(&path, &[Profile::demo(5)], 1, Engine::Sing).unwrap();
-    write(&path, &[Profile::demo(6)], 2, Engine::Xray).unwrap();
-    let (a, b, _) = read(&path).unwrap();
+    write(&path, &[Profile::demo(5)], 1, Engine::Sing, Some(0)).unwrap();
+    write(&path, &[Profile::demo(6)], 2, Engine::Xray, None).unwrap();
+    let (a, b, _, _) = read(&path).unwrap();
     assert_eq!((a[0].kind, b), (6, 2));
     assert_eq!(
         read(&path.with_extension("previous.v2vault")).unwrap().0[0].kind,

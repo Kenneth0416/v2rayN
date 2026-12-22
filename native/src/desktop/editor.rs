@@ -94,6 +94,7 @@ pub struct Editor {
 impl Editor {
     pub fn new(p: Option<&Profile>) -> Self {
         let mut node = p.cloned().unwrap_or_else(|| Profile {
+            manual: true,
             group: 0,
             group_name: String::new(),
             name: String::new(),

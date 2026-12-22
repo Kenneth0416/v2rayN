@@ -45,7 +45,7 @@ pub(super) fn complete(engine: Engine, p: &Profile, local: u16) -> Result<Value>
         }
         found |= match engine {
             Engine::Xray => {
-                input["protocol"] == "socks"
+                matches!(input["protocol"].as_str(), Some("socks" | "mixed"))
                     && input["port"] == local
                     && matches!(input["settings"]["auth"].as_str(), None | Some("noauth"))
             }

@@ -26,7 +26,10 @@ pub fn build() -> Option<TrayIcon> {
         ("scan", "掃描螢幕 QR 碼"),
         ("update", "直接更新選取的訂閱"),
         ("via", "透過代理更新選取的訂閱"),
-        ("enable", "設定系統代理"),
+        ("clear", "清除系統代理"),
+        ("enable", "自動設定系統代理"),
+        ("unchanged", "不變更系統代理"),
+        ("pac", "PAC 模式"),
         ("restore", "還原系統代理"),
         ("proxycmd", "複製代理環境變數"),
         ("folder", "開啟程式目錄"),
@@ -66,7 +69,17 @@ pub fn poll(panel: &mut Panel, window: &mut Window, cx: &mut Context<Panel>) {
                     && !matches!(panel.page, "pick" | "builder")
                     && panel.popup.is_empty()
                     && let Some(act) = [
-                        "paste", "scan", "update", "via", "enable", "restore", "proxycmd", "folder",
+                        "paste",
+                        "scan",
+                        "update",
+                        "via",
+                        "enable",
+                        "clear",
+                        "unchanged",
+                        "pac",
+                        "restore",
+                        "proxycmd",
+                        "folder",
                     ]
                     .into_iter()
                     .find(|k| *k == id)
