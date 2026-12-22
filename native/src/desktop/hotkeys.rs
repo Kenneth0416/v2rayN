@@ -1,6 +1,30 @@
 //! Register only explicit user-selected commands. No keyboard hook.
 use std::{sync::mpsc, time::Duration};
 use windows_sys::Win32::UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*};
+pub const ACTIONS: [(&str, &str); 5] = [
+    ("顯示視窗", "show"),
+    ("清除代理", "clear"),
+    ("自動設定代理", "enable"),
+    ("不變更代理", "unchanged"),
+    ("PAC 模式", "pac"),
+];
+#[test]
+fn original_action_order() {
+    let original = include_str!("../../../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs");
+    for (i, (name, action)) in [
+        ("ShowForm", "show"),
+        ("SystemProxyClear", "clear"),
+        ("SystemProxySet", "enable"),
+        ("SystemProxyUnchanged", "unchanged"),
+        ("SystemProxyPac", "pac"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert!(original.contains(&format!("{name} = {i}")));
+        assert_eq!(ACTIONS[i].1, *action);
+    }
+}
 pub struct Hotkeys {
     pub events: mpsc::Receiver<usize>,
     stop: mpsc::Sender<()>,

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v2rayN 8.0.6 ｜ Rust 桌面版對照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#192e44;font:15px/1.65 "Microsoft JhengHei",sans-serif}
+main{max-width:1500px;margin:auto;padding:3vw}header{background:#122f44;color:white;border-radius:18px;padding:24px 30px}
+h1{font-size:clamp(24px,3vw,38px);margin:6px 0}small{color:#82dece;letter-spacing:2px}header p{color:#d9e4ee;margin:6px 0}
+button,input,select{color:inherit;font:inherit;border:1px solid #ced9e5;background:white;padding:8px 14px;border-radius:9px}button,select{cursor:pointer}button:hover{border-color:#067765}button[aria-pressed=true]{background:#056457;color:white}nav,.tools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}input{flex:1;min-width:180px}a{color:#075aa9;text-underline-offset:3px}
+table{background:white;border-spacing:0;width:100%;min-width:850px;table-layout:fixed}th,td{text-align:left;padding:13px;vertical-align:top;border-bottom:1px solid #e4eaf0;overflow-wrap:anywhere}th{background:#e4edf4;position:sticky;top:0}td:first-child{color:#47637b}tbody tr:hover{background:#f5fbfa}b{display:inline-block;background:#fff0d7;color:#83511a;padding:2px 8px;border-radius:7px;font-size:14px}b[data-s=已接上]{background:#d9f1ed;color:#185d56}b[data-s=缺少],b[data-s=阻斷替代]{background:#ffe2e3;color:#992636}section{max-height:63vh;overflow:auto;border-radius:12px}output{align-self:center}footer{padding:14px 0;color:#53677a}
+</style>
+<main><header><small>V2RAYN　8.0.6　 /　 RUST　GPUI</small><h1>功能、畫面與操作對照</h1>
+<p>尚未達成完整替代。Windows 已接上 __CONNECTED__ 處，部分支援 __PARTIAL__ 處。已接上只表示有程式路徑，仍需兩版實機驗收。</p>
+<p>先看操作流程中的「阻斷替代」，再依畫面和控制項追查原始碼。各頁範圍重疊，請分開判讀。</p></header>
+<nav id="tabs"></nav><div class="tools"><input id="query" type="search" placeholder="搜尋名稱、快捷鍵、控制項或 Rust 模組" aria-label="搜尋">
+<select aria-label="狀態" id="state"><option value="">全部狀態</option></select><button id="reset">清除篩選</button><output id="total"></output></div>
+<section><table><colgroup><col style="width:16%"><col style="width:24%"><col style="width:11%"><col style="width:26%"><col></colgroup>
+<thead><tr><th>範圍</th><th>原版入口與行為</th><th>判定</th><th>Rust 行為與證據</th><th>驗收與待確認項目</th></tr></thead><tbody id="list"></tbody></table></section>
+<footer>WPF 補查與 Avalonia 依常用控制項類型掃描，可能包含樣板或重複項。配置欄位只檢查 Config 與 ConfigItems 的公開屬性，字串命中不代表轉換正確。動態選單、核心內部行為及跨平台互動仍須另測。連結指向本機原始碼。</footer></main>
+<script>
+const rows=__DATA__;
+const by=id=>document.getElementById(id),q=by('query'),statusBox=by('state'),list=by('list');
+let tab='操作流程';
+function cell(tr,text){
+ const td=tr.insertCell();
+ let pos=0;
+ text=text.replaceAll('**','').replaceAll('&#124;','|').replaceAll(String.fromCharCode(96),'');
+ for(const m of text.matchAll(/\[([^\]]+)\]\(((?:src\/|\.\.\/v2rayN\/|scripts\/|compatibility\.ps1)[^)]*)\)/g)){
+  const a=document.createElement('a');a.textContent=m[1];a.href=m[2];a.target='_blank';a.rel='noopener';
+  td.append(text.slice(pos,m.index),a);pos=m.index+m[0].length;
+ }
+ td.append(text.slice(pos));
+}
+function show(){
+ const terms=q.value.toLowerCase().trim().split(/\s+/);
+ const hits=rows.filter(r=>(tab==='全部'||tab===r[0])&&(!statusBox.value||r[3]===statusBox.value)&&terms.every(t=>r.join(' ').toLowerCase().includes(t)));
+ by('total').textContent=hits.length+' 筆';list.replaceChildren();
+ for(const [cat,area,title,s,rust,test] of hits){
+  const tr=list.insertRow();cell(tr,tab==='全部'?cat+' · '+area:area);cell(tr,title);
+  const badge=document.createElement('b');badge.dataset.s=badge.textContent=s;tr.insertCell().append(badge);
+  cell(tr,rust);cell(tr,test);
+ }
+ list.closest('section').scrollTop=0;
+ for(const b of by('tabs').children)b.setAttribute('aria-pressed',String(b.value===tab));
+}
+for(const name of ['操作流程','介面設計','Windows','WPF 補查','Avalonia','核心服務','配置欄位','WebAPI','全部']){
+ const b=document.createElement('button');b.value=name;b.textContent=name+' '+rows.filter(r=>name==='全部'||name===r[0]).length;
+ b.onclick=()=>{tab=name;statusBox.value='';show()};by('tabs').append(b);
+}
+for(const s of new Set(rows.map(r=>r[3])))statusBox.add(new Option(s,s));
+q.oninput=statusBox.onchange=show;by('reset').onclick=()=>{q.value=statusBox.value='';show()};show();
+</script></html>

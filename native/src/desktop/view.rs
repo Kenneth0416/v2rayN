@@ -549,14 +549,14 @@ impl Render for Panel {
             )
             .children(
                 [
-                    ("nodes", "伺服器"),
-                    ("feeds", "訂閱群組"),
+                    ("nodes", "設定檔"),
+                    ("feeds", "訂閱分組"),
                     ("options", "設定"),
                     ("network", "網路"),
                     ("rules", "路由"),
                     ("logs", "日誌"),
                     ("help", "說明"),
-                    ("reload", "重新載入"),
+                    ("reload", "重啟服務"),
                 ]
                 .into_iter()
                 .map(|(id, l)| btn(id, l, self.page == id, cx).border_0()),
@@ -689,25 +689,42 @@ impl Render for Panel {
                     .into_iter()
                     .map(|(key, title)| btn(key, title, self.proxy_action() == Some(key), cx)),
                 ),
-                "servers" => inner.child("伺服器").children(
-                    [
-                        ("new", "新增伺服器"),
-                        ("custom", "自訂完整設定"),
-                        ("outbound", "自訂出站"),
-                        ("chain", "新增代理鏈"),
-                        ("urltest", "新增測速策略群組"),
-                        ("selector", "新增固定順序群組"),
-                        ("paste", "從剪貼簿匯入   Ctrl+V"),
-                        ("scan", "掃描螢幕 QR 碼   Ctrl+S"),
-                        ("image", "從圖片匯入"),
-                        ("file", "載入訂閱檔"),
-                        ("open", "開啟資料庫或加密清單"),
-                        #[cfg(windows)]
-                        ("import-config", "匯入原版 guiConfigs 至獨立視窗"),
-                        ("save", "另存加密清單"),
-                    ]
-                    .into_iter()
-                    .map(|(id, text)| btn(id, text, false, cx)),
+                "servers" => inner.child("設定檔").child(
+                    div()
+                        .id("server-actions")
+                        .max_h(px(400.))
+                        .overflow_y_scroll()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .children(
+                            [
+                                ("paste", "從剪貼簿匯入   Ctrl+V"),
+                                ("scan", "掃描螢幕 QR 碼   Ctrl+S"),
+                                ("image", "從圖片匯入"),
+                                ("custom", "自訂完整設定"),
+                                ("urltest", "新增測速策略群組"),
+                                ("selector", "新增固定順序群組"),
+                                ("chain", "新增代理鏈"),
+                                ("outbound", "自訂出站"),
+                            ]
+                            .into_iter()
+                            .map(|(id, label)| btn(id, label, false, cx).flex_none()),
+                        )
+                        .children(editor::ADD.into_iter().map(|(id, _)| {
+                            btn(id, format!("新增 [{id}] 節點"), false, cx).flex_none()
+                        }))
+                        .children(
+                            [
+                                ("file", "載入訂閱檔"),
+                                ("open", "開啟資料庫或加密清單"),
+                                #[cfg(windows)]
+                                ("import-config", "匯入原版 guiConfigs 至獨立視窗"),
+                                ("save", "另存加密清單"),
+                            ]
+                            .into_iter()
+                            .map(|(id, label)| btn(id, label, false, cx).flex_none()),
+                        ),
                 ),
                 "qr" => inner
                     .bg(gpui::rgb(0xffffff))

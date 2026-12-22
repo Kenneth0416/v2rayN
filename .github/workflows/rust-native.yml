@@ -2,10 +2,10 @@ name: Rust native compatibility
 on:
   push:
     branches: [rust-native]
-    paths: ['native/**', 'v2rayN/v2rayN.Windows/Views/**', 'v2rayN/ServiceLib/Enums/EGlobalHotkey.cs', '.github/workflows/rust-native.yml']
+    paths: ['native/**', 'v2rayN/**', '.github/workflows/rust-native.yml']
   pull_request:
     branches: [rust-native]
-    paths: ['native/**', 'v2rayN/v2rayN.Windows/Views/**', 'v2rayN/ServiceLib/Enums/EGlobalHotkey.cs', '.github/workflows/rust-native.yml']
+    paths: ['native/**', 'v2rayN/**', '.github/workflows/rust-native.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
       - run: rustup update stable --no-self-update
       - run: cargo fmt --check
       - run: ./scripts/parity.ps1 -Check
+      - run: python scripts/inventory.py --check
       - run: ./build.ps1
       - name: Validate installed cores against local fixtures and TUN configurations
         run: |

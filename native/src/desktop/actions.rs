@@ -219,6 +219,16 @@ impl Panel {
         }
         self.typing = false;
         self.popup = "";
+        if let Some(editor) = editor::direct(act) {
+            if self.session.is_some() {
+                self.status = "請先停止核心再新增節點".into()
+            } else {
+                self.editing = None;
+                self.editor = Some(editor);
+            }
+            cx.notify();
+            return;
+        }
         let ids = self.indices();
         let i = self.selected;
         if self.session.is_some()

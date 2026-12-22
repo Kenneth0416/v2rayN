@@ -2,13 +2,21 @@
 
 非官方 Rust + GPUI 桌面客戶端。原始碼位於 [rust-native 分支](https://github.com/Kenneth0416/v2rayN/tree/rust-native/native)。保留原版 .NET 程式供比對。倉庫採 GPL-3.0，另附核心原始授權。此為未簽署的測試版本，請保留原版設定備份。
 
+## 功能與操作對照
+
+以本分支保留的 v2rayN 8.0.6 為基準。下載倉庫後用瀏覽器開啟 [可搜尋清單](INVENTORY.html)。目前有三項直接影響日常替代的差異，包括關閉視窗時的核心生命週期、編輯後的自動保存及狀態列 TUN 開關。原始碼有對應分支仍需逐項實測。
+
+- [Windows 控制項與按鍵](PARITY.md) · [操作驗收步驟](WORKFLOWS.md) · [畫面設計與 DPI](DESIGN.md) · [核心服務及 WebAPI](SERVICES.md)
+- 在 native 目錄執行 pwsh -File scripts/parity.ps1，再用 Python 3.10 以上執行 python scripts/inventory.py。CI 會檢查產物、畫面清單和 HTTP 端點差異。上游改動後要重新核對每個動作的實際處理與驗收結果。
+- 這批修改把全域熱鍵的第二、三個位置調整為清除、自動設定。若沿用舊版的逗號分隔快捷鍵清單，請交換這兩個位置以保留原鍵位的功能。
+
 ## 0.4.0 操作與限制
 
 本版保留頂部選單、訂閱分組、節點清單、資訊／代理／連線與底部狀態列。右上方可依序切換上下、左右及頁籤。預設不接管網路。此版仍未完整替代官方版本，請以 [Windows 原版對照表](https://github.com/Kenneth0416/v2rayN/blob/rust-native/native/PARITY.md) 查核各入口。數量包含重複控制項，不能當成完成百分比。
 
 ### 主要操作
 
-- 在「伺服器」新增、匯入、編輯節點或建立策略組與代理鏈。訂閱更新前保留每組最近一次節點備份。從加密清單或 WebDAV 附加的群組會重新編號，避免被同編號訂閱替換。
+- 在「設定檔」新增、匯入、編輯節點或建立策略組與代理鏈。訂閱更新前保留每組最近一次節點備份。從加密清單或 WebDAV 附加的群組會重新編號，避免被同編號訂閱替換。
 - 「說明」提供快捷鍵、外觀、版本查詢、WebDAV 和 Windows 工具。淺色、深色和跟隨系統適用於主視窗。進階面板仍使用淺色，導覽以外的文字多為繁體中文。
 - 「設定」可選核心偏好、調整入口、測試與流量統計。sing-box 的連線及策略控制需要啟用本機 API。Xray 統計可選擇開啟，其他本機程式可能讀取或清零計數。
 - 「網路」包括系統代理、PAC、全域熱鍵及完整範本。只載入可信的設定和 PAC。啟動 TUN 需要指定 DNS 與 --allow-tun。預設為 sing-box，Xray 可用 tun_engine 選取。請先在隔離環境驗證。
@@ -79,7 +87,7 @@ cargo clippy --all-targets --locked -- -D warnings
 
 ## 從 Windows 版匯入
 
-在「伺服器」選「匯入原版 guiConfigs 至獨立視窗」，選擇同時含 guiNDB.db 和 guiNConfig.json 的資料夾。程式會在本機應用程式資料目錄的 v2rayN-rs-imports 下建立新工作區。每次匯入都會建立獨立副本，不會修改原始資料或預設工作區。也可使用命令列匯入並逐筆執行兩個核心的設定檢查。
+在「設定檔」選「匯入原版 guiConfigs 至獨立視窗」，選擇同時含 guiNDB.db 和 guiNConfig.json 的資料夾。程式會在本機應用程式資料目錄的 v2rayN-rs-imports 下建立新工作區。每次匯入都會建立獨立副本，不會修改原始資料或預設工作區。也可使用命令列匯入並逐筆執行兩個核心的設定檢查。
 
 ~~~powershell
 $dest = Join-Path $env:LOCALAPPDATA "v2rayN-test"

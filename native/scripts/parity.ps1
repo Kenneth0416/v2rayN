@@ -26,11 +26,11 @@ function Mark([string]$view,[string]$names,[string]$source,[string]$needle,[stri
 }
 Mark MainWindow 'menuAddServerViaClipboard' actions '"paste"' '貼上可解析的分享連結或訂閱內容'
 Mark MainWindow 'menuAddServerViaScan menuAddServerViaImage' actions '"scan"' '螢幕或圖片 QR 匯入，限支援的連結'
-Mark MainWindow 'menuAddVmessServer menuAddVlessServer menuAddShadowsocksServer menuAddTrojanServer menuAddHysteria2Server menuAddSocksServer menuAddHttpServer menuAddTuicServer menuAddAnytlsServer' editor 'KINDS' '新增面板可切換協定，進階欄位見下表'
+Mark MainWindow 'menuAddVmessServer menuAddVlessServer menuAddShadowsocksServer menuAddTrojanServer menuAddHysteria2Server menuAddSocksServer menuAddHttpServer menuAddTuicServer menuAddAnytlsServer' editor 'KINDS' '設定檔 → 指定協定直接新增，進階欄位見下表'
 Mark MainWindow 'menuServers menuSetting' view 'nodes' '頂部選單及工具列'
 Mark MainWindow 'menuSubscription menuSubSetting menuSubUpdate menuSubUpdateViaProxy menuSubGroupUpdate menuSubGroupUpdateViaProxy' tools 'feed_start' '直接或經代理更新目前 HTTPS 來源，未實作完整群組管理'
 Mark MainWindow 'menuRoutingSetting menuDNSSetting menuOptionSetting' tools 'load_policy' '載入 JSON 網路政策，未涵蓋全部欄位'
-Mark MainWindow 'menuBackupAndRestore' actions '"save"' '只含 Windows 加密節點清單'
+Mark MainWindow 'menuBackupAndRestore' view '"dav"' '說明 → 備份與還原，WebDAV 工作區不含完整原版設定'
 Mark MainWindow 'menuReload' actions '"reload"' '重新啟動核心' $true
 Mark MainWindow 'menuHelp' actions '"help"' '快捷鍵說明'
 $map['MainWindow/menuCheckUpdate']=@('部分','[更新腳本](scripts/update-core.ps1) · 可檢查核心版本，未接入 GUI')
@@ -145,7 +145,7 @@ foreach($s in Get-Content "$up/ServiceLib/Enums/EGlobalHotkey.cs"){
     $ln++
     if($s -match '^\s*(\w+)\s*=\s*\d+'){
         $binding=$null
-        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定')}
+        if($Matches[1] -in 'ShowForm','SystemProxySet','SystemProxyClear','SystemProxyUnchanged','SystemProxyPac'){$binding=@('部分','[熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC')}
         AddRow '全域熱鍵' 'ServiceLib/Enums/EGlobalHotkey.cs' $ln $Matches[1] 'EGlobalHotkey' $binding
     }
 }

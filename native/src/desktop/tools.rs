@@ -722,8 +722,8 @@ impl Panel {
                     .children(
                         [
                             ("hot0", "顯示視窗"),
-                            ("hot1", "設定代理"),
-                            ("hot2", "清除代理"),
+                            ("hot1", "清除代理"),
+                            ("hot2", "自動設定代理"),
                             ("hot3", "不變更代理"),
                             ("hot4", "PAC 模式"),
                         ]
@@ -762,7 +762,7 @@ impl Panel {
             )
             .child(row().child(btn("pacfile","選擇可信 PAC",false,cx)).child(btn("pacdefault","使用內建 PAC",false,cx)).child(self.tools.pac_path.as_ref().map(|v|v.display().to_string()).unwrap_or_else(||"內建 · 本機直連".into())))
 .child("需 PowerShell 7。若程式異常退出，請重開後按還原。")
-            .child("全域熱鍵   ·   顯示視窗、自動設定、清除、不變更與 PAC（限本次）")
+            .child("全域熱鍵   ·   顯示視窗、清除、自動設定、不變更與 PAC（限本次）")
             .child("可複製三組或五組按鍵，例如 Ctrl+Alt+V, Ctrl+Alt+P, Ctrl+Alt+R")
             .child(row().child(btn("hot","設定全域熱鍵",false,cx)).child(btn("keys", "從剪貼簿啟用 ／ 停用", false, cx)))
         }

@@ -312,7 +312,7 @@ pub fn run() {
             }
         })
         .detach();
-        let bounds = Bounds::centered(None, size(px(1180.), px(746.)), cx);
+        let bounds = Bounds::centered(None, size(px(1200.), px(800.)), cx);
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -366,10 +366,10 @@ pub fn run() {
                                                 cx.activate(true);
                                                 _window.activate_window()
                                             }
-                                            2 => s.service_action("enable", cx),
-                                            3 => s.service_action("clear", cx),
-                                            4 => s.service_action("unchanged", cx),
-                                            5 => s.service_action("pac", cx),
+                                            2..=5 => {
+                                                s.service_action(hotkeys::ACTIONS[key - 1].1, cx)
+                                            }
+
                                             _ => {}
                                         }
                                         cx.notify()

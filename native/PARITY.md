@@ -102,11 +102,11 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
-| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
-| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
-| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
-| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。清除採還原，不變更保留當下設定 |
+| [ShowForm](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L5) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [SystemProxyClear](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L6) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [SystemProxySet](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L7) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [SystemProxyUnchanged](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L8) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
+| [SystemProxyPac](../v2rayN/ServiceLib/Enums/EGlobalHotkey.cs#L9) | EGlobalHotkey | 部分 | [熱鍵](src/desktop/hotkeys.rs) · 五種熱鍵，本次執行有效。按原版順序顯示、清除、自動設定、不變更及 PAC |
 
 ## 選單
 
@@ -160,17 +160,17 @@
 | [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78) | 新增策略組 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
 | [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82) | 新增鏈式代理 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
 | [menuAddCustomOutboundServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L86) | 新增自訂出站 | 部分 | [custom](src/desktop/custom.rs) · 信任確認後保存 JSON 快照，限 Xray 和 sing-box |
-| [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91) | 新增 [VMess] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95) | 新增 [VLESS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddShadowsocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L99) | 新增 [Shadowsocks] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddTrojanServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L103) | 新增 [Trojan] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddHysteria2Server](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L107) | 新增 [Hysteria2] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91) | 新增 [VMess] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
+| [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95) | 新增 [VLESS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
+| [menuAddShadowsocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L99) | 新增 [Shadowsocks] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
+| [menuAddTrojanServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L103) | 新增 [Trojan] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
+| [menuAddHysteria2Server](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L107) | 新增 [Hysteria2] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
 | [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 部分 | [editor](src/desktop/editor.rs) · WireGuard 支援 Xray 與 sing-box Endpoint |
 | [menuAddMasqueServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L115) | 新增 [MASQUE] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由編輯器建立 MASQUE，限 Xray |
-| [menuAddSocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L119) | 新增 [SOCKS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddTuicServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L128) | 新增 [TUIC] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
-| [menuAddAnytlsServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L132) | 新增 [Anytls] 節點 | 部分 | [editor](src/desktop/editor.rs) · 新增面板可切換協定，進階欄位見下表 |
+| [menuAddSocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L119) | 新增 [SOCKS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
+| [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
+| [menuAddTuicServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L128) | 新增 [TUIC] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
+| [menuAddAnytlsServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L132) | 新增 [Anytls] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
 | [menuAddNaiveServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L136) | 新增 [NaïveProxy] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由節點編輯器新增，使用附帶 Cronet 的 sing-box |
 | [menuSubscription](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L144) | 訂閱分組 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L154) | 訂閱分組設定 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
@@ -192,7 +192,7 @@
 | [menuRegionalPresetsDefault](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L229) | 預設區域 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuRegionalPresetsRussia](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L233) | 俄羅斯 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
 | [menuRegionalPresetsIran](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L237) | 伊朗 | 部分 | [rules](src/desktop/rules.rs) · 上游 V4、RUv1、IR 路由及核心分區檔案，DNS 為支援的子集 |
-| [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 部分 | [actions](src/desktop/actions.rs) · 只含 Windows 加密節點清單 |
+| [menuBackupAndRestore](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L242) | 備份和還原 | 部分 | [view](src/desktop/view.rs) · 說明 → 備份與還原，WebDAV 工作區不含完整原版設定 |
 | [menuOpenTheFileLocation](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L246) | 打開儲存所在的位置 | 已接上 | [actions](src/desktop/actions.rs) · 開啟程式目錄 |
 | [menuHelp](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L254) | 說明 | 部分 | [actions](src/desktop/actions.rs) · 快捷鍵說明 |
 | [menuCheckUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L267) | 檢查更新 | 部分 | [updates](src/desktop/updates.rs) · 讀取鎖定清單，查詢原版及核心發行記錄，開啟 GitHub |

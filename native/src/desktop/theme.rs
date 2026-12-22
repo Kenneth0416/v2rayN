@@ -165,7 +165,7 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                 .flex()
                 .gap_2()
                 .child(btn("theme-reset", "還原預設", false, cx))
-                .child(btn("nodes", "伺服器", true, cx)),
+                .child(btn("nodes", "設定檔", true, cx)),
         )
 }
 #[test]

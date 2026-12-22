@@ -17,6 +17,35 @@ const KINDS: [(i64, &str); 12] = [
     (12, "NaïveProxy"),
     (14, "MASQUE"),
 ];
+pub(super) const ADD: [(&str, i64); 12] = [
+    ("VMess", 1),
+    ("VLESS", 5),
+    ("Shadowsocks", 3),
+    ("Trojan", 6),
+    ("Hysteria2", 7),
+    ("WireGuard", 9),
+    ("MASQUE", 14),
+    ("SOCKS", 4),
+    ("HTTP", 10),
+    ("TUIC", 8),
+    ("AnyTLS", 11),
+    ("NaïveProxy", 12),
+];
+pub(super) fn direct(id: &str) -> Option<Editor> {
+    let (_, kind) = ADD.iter().find(|(key, _)| *key == id)?;
+    let mut editor = Editor::new(None);
+    editor.kind(*kind);
+    Some(editor)
+}
+#[test]
+fn direct_protocols() {
+    assert_eq!(ADD.len(), KINDS.len());
+    for (key, kind) in ADD {
+        assert_eq!(direct(key).unwrap().node.kind, kind);
+        assert!(KINDS.iter().any(|(n, _)| *n == kind));
+    }
+    assert!(direct("edit").is_none());
+}
 const BLUE: u32 = 0x1464ea;
 #[derive(Copy, Clone, PartialEq, Eq)]
 enum Field {
