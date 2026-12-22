@@ -17,6 +17,46 @@ fn number(v: &Value, choices: &[u32]) -> usize {
         .and_then(|n| choices.iter().position(|&x| u64::from(x) == n))
         .unwrap_or(0)
 }
+// Match only the presets offered by ServiceLib.Global. Do not persist arbitrary
+// URLs (which can contain credentials) or activate a background update timer.
+fn routing_sources(config: &Value) -> sources::Sources {
+    let current = field(config, "RoutingBasicItem");
+    let old = field(config, "ConstItem");
+    let source = |key: &str| {
+        field(current, key)
+            .as_str()
+            .or_else(|| field(old, key).as_str())
+            .unwrap_or("")
+    };
+    let geo = match source("GeoSourceUrl") {
+        "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/{0}.dat" => {
+            1
+        }
+        "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/{0}.dat" => 2,
+        _ => 0,
+    };
+    let srs = match source("SrsSourceUrl") {
+        "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/sing-box/rule-set-{0}/{1}.srs" => {
+            1
+        }
+        "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/{1}.srs" => 2,
+        _ => 0,
+    };
+    let rules = match source("RouteRulesTemplateSourceUrl") {
+        "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/template.json" => {
+            1
+        }
+        "https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/template.json" => 2,
+        _ => 0,
+    };
+    sources::Sources {
+        geo,
+        srs,
+        rules,
+        via: field(field(config, "CheckUpdateItem"), "UpdateViaProxy") == true,
+        interval: 0,
+    }
+}
 fn intervals(obj: &Value, key: &str, legacy: &str, fallback: &str) -> String {
     if let Some(items) = field(obj, key).as_array().filter(|a| !a.is_empty()) {
         return items
@@ -50,6 +90,12 @@ impl Settings {
                 "TunModeItem",
                 "SpeedTestItem",
                 "SystemProxyItem",
+                "RoutingBasicItem",
+                "ConstItem",
+                "HysteriaItem",
+                "CheckUpdateItem",
+                "Mux4RayItem",
+                "Fragment4RayItem",
             ]
             .iter()
             .any(|k| section(k).is_object())
@@ -128,7 +174,20 @@ impl Settings {
             0
         };
         let tun = section("TunModeItem");
-        flags!(tun,"AutoRoute"=>auto_route,"StrictRoute"=>strict,"EnableIPv6Address"=>ipv6);
+        flags!(tun,"AutoRoute"=>auto_route,"StrictRoute"=>strict,"EnableIPv6Address"=>ipv6,"EnableLegacyProtect"=>legacy);
+        // A single Rust toggle represents exactly the three RFC 1918 ranges.
+        // Do not broaden a partial exclusion to include the other networks.
+        if let Some(ranges) = field(tun, "RouteExcludeAddress").as_array() {
+            let private = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"];
+            s.exclude_private = private.iter().all(|cidr| {
+                ranges
+                    .iter()
+                    .any(|v| v.as_str().map(str::trim) == Some(*cidr))
+            }) && ranges.iter().all(|v| {
+                v.as_str()
+                    .is_some_and(|cidr| private.contains(&cidr.trim()))
+            });
+        }
         s.stack = choice(field(tun, "Stack"), &STACKS);
         s.icmp = choice(field(tun, "IcmpRouting"), &ICMP);
         s.dns_mode = choice(field(tun, "DnsMode"), &TUN_DNS);
@@ -184,7 +243,7 @@ impl Settings {
         s.download = choice(field(test, "SpeedTestUrl"), &DOWNLOAD);
         s.udp_target = choice(field(test, "UdpTestTarget"), &diagnostic::UDP_TARGETS);
         s.ip_api = choice(field(test, "IPAPIUrl"), &diagnostic::IP_APIS);
-        s.sources.via = field(section("CheckUpdateItem"), "UpdateViaProxy") == true;
+        s.sources = routing_sources(&v);
         let hy = section("HysteriaItem");
         s.up = number(field(hy, "UpMbps"), &RATES);
         s.down = number(field(hy, "DownMbps"), &RATES);
@@ -284,6 +343,38 @@ mod tests {
         let path = dir.path().join("options.json");
         s.save_import(&path).unwrap();
         assert_eq!(load(&path).unwrap(), s);
+    }
+
+    #[test]
+    fn imports_only_known_sources_with_per_key_legacy_fallback() {
+        let s=Settings::from_v2rayn(br#"{
+          "ConstItem":{
+            "GeoSourceUrl":"https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/{0}.dat",
+            "SrsSourceUrl":"https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/{1}.srs"
+          },
+          "RoutingBasicItem":{
+            "GeoSourceUrl":"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/{0}.dat",
+            "RouteRulesTemplateSourceUrl":"https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/template.json",
+            "AutoUpdateInterval":1
+          },
+          "CheckUpdateItem":{"UpdateViaProxy":true}
+        }"#).unwrap();
+        assert_eq!((s.sources.geo, s.sources.srs, s.sources.rules), (1, 2, 2));
+        assert!(s.sources.via);
+        assert_eq!(s.sources.interval, 0);
+        let s=Settings::from_v2rayn(br#"{"RoutingBasicItem":{"GeoSourceUrl":"https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/{0}.dat?token=secret"}}"#).unwrap();
+        assert_eq!(s.sources.geo, 0);
+        assert!(!serde_json::to_string(&s).unwrap().contains("secret"));
+    }
+
+    #[test]
+    fn imports_legacy_bridge_and_exact_private_exclusions() {
+        let mut input = json!({"TunModeItem":{"EnableLegacyProtect":true,"RouteExcludeAddress":["192.168.0.0/16","10.0.0.0/8","172.16.0.0/12"]}});
+        let convert = |v: &Value| Settings::from_v2rayn(&serde_json::to_vec(v).unwrap()).unwrap();
+        let s = convert(&input);
+        assert!(s.legacy && s.exclude_private);
+        input["TunModeItem"]["RouteExcludeAddress"] = json!(["10.0.0.0/8"]);
+        assert!(!convert(&input).exclude_private);
     }
 
     #[test]

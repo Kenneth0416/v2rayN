@@ -98,7 +98,7 @@ fn next(s: &str) -> &'static str {
     }
 }
 fn split(s: &str) -> Vec<&str> {
-    s.split(|c: char| c.is_whitespace() || c == ',')
+    s.split(|c: char| c.is_whitespace() || matches!(c, ',' | '，'))
         .filter(|t| !t.is_empty())
         .collect()
 }
@@ -115,6 +115,34 @@ fn validate(v: &Value) -> Result<()> {
     crate::network::convert(&active, true)?;
     Ok(())
 }
+// Mirrors RoutingRuleUtils.Normalize. A disabled rule cannot shadow any later rules.
+fn catch_all(v: &Value) -> bool {
+    v["enabled"] != false
+        && v["ruleType"] != 2
+        && ["domain", "inboundTag", "process", "protocol"]
+            .iter()
+            .all(|k| v[*k].is_null() || v[*k].as_array().is_some_and(Vec::is_empty))
+        && (v["ip"].is_null()
+            || v["ip"].as_array().is_some_and(|a| {
+                a.iter()
+                    .all(|ip| matches!(ip.as_str(), Some("0.0.0.0/0" | "::/0")))
+            }))
+        && (v["port"].is_null() || matches!(v["port"].as_str(), Some("" | "0-65535" | "1-65535")))
+        && (v["network"].is_null()
+            || matches!(v["network"].as_str(), Some("" | "tcp,udp" | "udp,tcp")))
+}
+
+fn migrate_fallback(rows: &mut Vec<Value>, final_tag: &mut String) {
+    if let Some(i) = rows.iter().position(catch_all) {
+        if let Some(tag) = rows[i]["outboundTag"].as_str() {
+            *final_tag = tag.into();
+        }
+        let mut tail = rows.split_off(i);
+        tail.retain(|v| v["ruleType"] == 2);
+        rows.append(&mut tail);
+    }
+}
+
 fn import(raw: &str) -> Result<Vec<Value>> {
     if raw.len() > 4 * 1024 * 1024 {
         return Err("檔案超過 4 MiB");
@@ -152,9 +180,24 @@ fn import(raw: &str) -> Result<Vec<Value>> {
         if crate::network::profile_name(v).is_some() {
             return Err("匯入規則不可自動指定本機節點，請改用 proxy 後手動選擇");
         }
+        for key in ["port", "network"] {
+            if let Some(text) = v[key].as_str() {
+                v[key] = json!(text.trim());
+            }
+        }
+        if let Some(ips) = v["ip"].as_array_mut() {
+            for ip in ips {
+                if let Some(text) = ip.as_str() {
+                    *ip = json!(text.trim());
+                }
+            }
+        }
         // Upstream presets use this sentinel for every destination port.
-        if v["port"] == "0-65535" {
+        if v["port"] == "0-65535" || catch_all(v) {
             v["port"] = json!("1-65535");
+        }
+        if v["network"] == "udp,tcp" {
+            v["network"] = json!("tcp,udp");
         }
         validate(v)?;
     }
@@ -162,6 +205,11 @@ fn import(raw: &str) -> Result<Vec<Value>> {
 }
 #[test]
 fn original_rule_property_names() {
+    let padded = import(
+        r#"[{"Ip":[" ::/0 "],"Network":" udp,tcp ","Port":" 0-65535 ","OutboundTag":"direct"}]"#,
+    )
+    .unwrap();
+    assert!(catch_all(&padded[0]));
     let rows=import(r#"[{"Domain":["domain:example.invalid"],"Enabled":false,"Id":"a","Ip":null,"InboundTag":null,"Network":"tcp","OutboundTag":"direct","Port":"443","Protocol":null,"Process":null,"Remarks":"test","RuleType":1}]"#).unwrap();
     assert_eq!(
         import(r#"[{"Port":"0-65535","OutboundTag":"proxy"}]"#).unwrap()[0]["port"],
@@ -247,8 +295,8 @@ impl Rules {
             let value = self.text(k);
             let mut items = if k == "process" {
                 value
-                    .split([',', '\n'])
-                    .map(str::trim)
+                    .split([',', '，', '\n', '\r'])
+                    .map(|s| s.trim().trim_matches('"').trim())
                     .filter(|s| !s.is_empty())
                     .collect()
             } else {
@@ -274,6 +322,18 @@ impl Rules {
         self.field = "";
         Ok(())
     }
+    fn export_selected(&self) -> Result<String> {
+        if self.selected.is_empty() {
+            return Err("未選取規則");
+        }
+        let mut data = Vec::new();
+        for &i in &self.selected {
+            let mut item = self.rows.get(i).ok_or("請重新選取規則")?.clone();
+            item.as_object_mut().ok_or("規則格式錯誤")?.remove("id");
+            data.push(item);
+        }
+        serde_json::to_string_pretty(&data).map_err(|_| "無法編碼選取的規則")
+    }
     fn merge(&mut self, replace: bool) -> Result<()> {
         if self.incoming.is_empty() {
             return Err("尚無規則");
@@ -285,6 +345,7 @@ impl Rules {
         if replace {
             self.rows.clear()
         }
+        migrate_fallback(&mut self.incoming, &mut self.final_tag);
         for mut v in self.incoming.drain(..) {
             v["id"] = json!(uuid::Uuid::new_v4().simple().to_string());
             self.rows.push(v)
@@ -519,13 +580,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             s.field = ""
         }
         "copy" => {
-            if s.selected.is_empty() {
-                return Err("未選取規則");
-            }
-            let data = s.selected.iter().map(|&i| &s.rows[i]).collect::<Vec<_>>();
-            cx.write_to_clipboard(ClipboardItem::new_string(
-                serde_json::to_string_pretty(&data).unwrap(),
-            ));
+            cx.write_to_clipboard(ClipboardItem::new_string(s.export_selected()?));
             p.status = "已複製選取的規則".into()
         }
         "from-url" => {
@@ -780,6 +835,12 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                 s.incoming.len(),
                 s.rows.len()
             ))
+            .when_some(s.incoming.iter().find(|v| catch_all(v)), |d, v| {
+                d.child(format!(
+                    "將預設出口設為 {}，略過其後的路由規則並保留 DNS 規則",
+                    v["outboundTag"]
+                ))
+            })
             .child(
                 div()
                     .id("rule-preview")
@@ -1250,4 +1311,30 @@ fn has_regions(rows: &[Value]) -> bool {
                 })
             })
     })
+}
+
+#[test]
+fn legacy_fallback_keeps_dns_and_export_omits_local_ids() {
+    let mut r=Rules{incoming:import(r#"[{"port":"443","outboundTag":"proxy"},{"network":"udp,tcp","outboundTag":"block","enabled":false},{"outboundTag":"direct"},{"port":"22","outboundTag":"block"},{"domain":["domain:example.invalid"],"outboundTag":"proxy","ruleType":2}]"#).unwrap(),..Default::default()};
+    r.merge(true).unwrap();
+    assert_eq!(r.final_tag, "direct");
+    assert_eq!(r.rows.len(), 3);
+    assert_eq!(r.rows[2]["ruleType"], 2);
+    let exported = import(&r.export_selected().unwrap()).unwrap();
+    assert!(exported.iter().all(|v| v.get("id").is_none()));
+    assert!(r.rows[0]["id"].is_string());
+    assert_eq!(exported[0]["port"], "443");
+}
+
+#[test]
+fn original_editor_handles_cjk_commas_and_quoted_processes() {
+    let mut r = Rules {
+        editing: Some(
+            json!({"domain":"a.invalid，b.invalid","process":"\"Browser App.exe\"，test.exe","outboundTag":"proxy"}),
+        ),
+        ..Default::default()
+    };
+    r.commit().unwrap();
+    assert_eq!(r.rows[0]["process"], json!(["Browser App.exe", "test.exe"]));
+    assert_eq!(r.rows[0]["domain"], json!(["a.invalid", "b.invalid"]));
 }

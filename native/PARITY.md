@@ -210,8 +210,8 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuMsgViewSelectAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L92) | 全選 · Ctrl+A | 部分 | [logs](src/desktop/logs.rs) · 可全選、Ctrl 或 Shift 選取多行，支援複製整行 |
-| [menuMsgViewCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L97) | 複製 · Ctrl+C | 部分 | [logs](src/desktop/logs.rs) · 可全選、Ctrl 或 Shift 選取多行，支援複製整行 |
+| [menuMsgViewSelectAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L92) | 全選 · Ctrl+A | 部分 | [logs](src/desktop/logs.rs) · 支援右鍵選單、Ctrl+A 全選、Ctrl+C 複製整行、Ctrl+F 篩選，Ctrl 或 Shift 多選 |
+| [menuMsgViewCopy](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L97) | 複製 · Ctrl+C | 部分 | [logs](src/desktop/logs.rs) · 支援右鍵選單、Ctrl+A 全選、Ctrl+C 複製整行、Ctrl+F 篩選，Ctrl 或 Shift 多選 |
 | [menuMsgViewCopyAll](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L102) | 複製所有 | 已接上 | [logs](src/desktop/logs.rs) · 複製目前顯示的所有記錄 |
 | [menuMsgViewClear](../v2rayN/v2rayN.Windows/Views/MsgView.xaml#L106) | 清除所有 | 已接上 | [logs](src/desktop/logs.rs) · 清空畫面，不刪除核心日誌檔 |
 

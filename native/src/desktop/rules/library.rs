@@ -150,7 +150,7 @@ pub(super) fn import_original(db: &rusqlite::Connection, dir: &Path) -> Result<u
         };
         let read = || -> rusqlite::Result<Bundle> {
             let raw = field("RuleSet")?;
-            let rules = if raw
+            let mut rules = if raw
                 .trim()
                 .strip_prefix('[')
                 .is_some_and(|s| s.trim() == "]")
@@ -163,6 +163,7 @@ pub(super) fn import_original(db: &rusqlite::Connection, dir: &Path) -> Result<u
             if final_tag.is_empty() {
                 final_tag = "proxy".into();
             }
+            migrate_fallback(&mut rules, &mut final_tag);
             let mut domain_strategy = field("DomainStrategy")?;
             if domain_strategy.is_empty() {
                 domain_strategy = as_is();

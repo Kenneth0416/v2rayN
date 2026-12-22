@@ -18,14 +18,14 @@
 | 訂閱來源 | [來源管理及更新](../v2rayN/ServiceLib/Handler/SubscriptionHandler.cs) | [Rust](src/desktop/tools/manual.rs) · 手動匯入可混合 HTTPS 來源與分享連結。HTTP 訂閱未對齊，從原始資料庫轉入的來源預設停用 |
 | 訂閱更新 | [訂閱更新及後續操作](../v2rayN/ServiceLib/Handler/SubscriptionWorkflowHandler.cs) | [Rust](src/desktop/tools/feeds.rs) · 有過濾、附加網址、轉換及更新後測試排序。需比對失敗回退、附加來源與手動節點保留 |
 | 例行工作 | [訂閱、地區資料及版本檢查排程](../v2rayN/ServiceLib/Manager/TaskManager.cs) | [Rust](src/desktop/tools.rs) · 自動訂閱依選取來源與執行狀態觸發。未完整重建全部背景排程 |
-| 路由 | [路由清單、活動組與規則](../v2rayN/ServiceLib/Handler/Data/ConfigDbHandler.cs) | [Rust](src/desktop/rules/library.rs) · 標準規則集可匯入並標記活動組，無法完整解析的組會略過。自訂路徑與指定本機節點的規則須另核對 |
+| 路由 | [路由清單、活動組與規則](../v2rayN/ServiceLib/Handler/Data/ConfigDbHandler.cs) | [Rust](src/desktop/rules/library.rs) · 標準規則集可匯入並標記活動組，第一條啟用的萬用規則轉成預設出口，保留後續 DNS 規則，無法完整解析的組會略過。自訂路徑與指定本機節點的規則須另核對 |
 | 區域資源 | [更新 Geo 資源](../v2rayN/ServiceLib/Services/UpdateService.cs) | [Rust](src/desktop/rules/region_assets.rs) · 區域清單有雜湊檢查，匯入可另複製標準目錄的 .srs。須驗證缺檔與離線更新 |
 | DNS | [依核心與運作模式生成 DNS](../v2rayN/ServiceLib/Handler/CoreConfigHandler.cs) | [Rust](src/network.rs) · 有 DNS、Hosts、分流及 TUN 設定。匯入工作區未逐筆啟用原版 DNSItem，區域預設也有差異 |
 | 完整範本 | [管理 FullConfigTemplateItem](../v2rayN/ServiceLib/Handler/Data/ConfigDbHandler.cs) | [Rust](src/desktop/templates.rs) · 可編輯雙核心與不同模式範本。原版資料表未直接還原為執行中模板 |
 | 驗證憑證 | [憑證資料管理](../v2rayN/ServiceLib/Manager/CertPemManager.cs) | [Rust](src/profile.rs) · 部分憑證與釘選欄位可轉入。原節點略過 TLS 驗證時需另行確認，無法直接沿用該操作 |
 | 系統代理 | [平台代理操作](../v2rayN/ServiceLib/Handler/SysProxy) | [Rust](src/desktop/tools.rs) · Windows 透過 PowerShell 7 控制，備份及衝突防護會影響切換結果。需檢查其他程式變更、既有 PAC、退出還原 |
 | PAC | [本機 PAC 服務](../v2rayN/ServiceLib/Manager/PacManager.cs) | [Rust](src/desktop/tools/pac.rs) · 回環服務支援內建或自選文件。需驗證相同網域的實際決策及連接埠回收 |
-| 管理員與 TUN | [提權與核心運作](../v2rayN/ServiceLib/Manager/CoreAdminManager.cs) | [Rust](src/desktop/system.rs) · 支援 Windows 提權入口。TUN 要求命令列指定設定與 --allow-tun，操作路徑有差異 |
+| 管理員與 TUN | [提權與核心運作](../v2rayN/ServiceLib/Manager/CoreAdminManager.cs) | [Rust](src/desktop/system.rs) · 支援 Windows 提權入口。管理員可從狀態列切換 TUN，命令列仍需 --allow-tun。匯入支援相容橋接與完整私有網段排除 |
 | 開機啟動 | [設定系統自動啟動](../v2rayN/ServiceLib/Handler/AutoStartupHandler.cs) | [Rust](src/desktop/options/startup.rs) · Windows 有啟動選項，匯入不會直接修改系統。需登入後驗收 |
 | 測速 | [延遲、下載及綜合測試](../v2rayN/ServiceLib/Services/SpeedtestService.cs) | [Rust](src/desktop/diagnostic.rs) · 有 TCP、真實延遲、下載、UDP 與 IP 診斷。成功解析配置不代表遠端連線成功 |
 | 流量統計 | [核心流量及統計資料](../v2rayN/ServiceLib/Manager/StatisticsManager.cs) | [Rust](src/desktop/options/usage.rs) · 有本機統計與歷史紀錄。舊 ServerStatItem 未隨工作區還原，需比對累計及重設 |
