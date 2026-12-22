@@ -17,7 +17,9 @@ Mark RoutingSettingWindow 'cmbdomainStrategy cmbdomainStrategy4Singbox' rules 'd
 Mark RoutingRuleSettingWindow 'cmbdomainStrategy cmbdomainStrategy4Singbox' rules 'resolve-mode' '具名規則集保留雙核心策略，sing-box 主動解析須指定 DNS'
 Mark RoutingRuleDetailsWindow 'clbProtocol' rules 'bittorrent' '協定多選，自動啟用路由嗅探' $true
 Mark RoutingRuleDetailsWindow 'clbInboundTag' rules 'in-socks' '支援 SOCKS、HTTP、TUN 入站，未啟用時拒絕套用'
-Mark RoutingRuleDetailsWindow 'txtProcess' rules '程序名稱' '支援 sing-box 精確程序名稱'
+Mark RoutingRuleDetailsWindow 'txtProcess' rules '程序名稱' '支援 Xray 與 sing-box 精確程序名稱'
+Mark DNSSettingWindow 'togEnableHappyEyeballs' rules 'happy_eyeballs' 'Xray 使用上游 250 ms、交錯 1、並行 4 的預設值' $true
+Mark DNSSettingWindow 'txttunDNSCompatible' rules 'compat.write' 'Xray TUN 另存獨立相容 DNS，僅明確啟用時使用'
 Mark DNSSettingWindow 'togUseSystemHosts togAddCommonHosts' rules 'system-hosts' '僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先' $true
 Mark DNSSettingWindow 'togFakeIP cmbFakeIPRange togFakeIPv6 cmbFakeIPv6Range' rules 'fake-range6' 'sing-box TUN 限上游預設網段，使用上游排除清單'
 Mark RoutingRuleSettingWindow 'txtUrl menuImportRulesFromUrl' rules 'fetch-rules' '本次 HTTPS 直連下載與匯入預覽，網址不持久化，支援取代或附加'

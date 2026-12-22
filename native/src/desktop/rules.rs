@@ -29,6 +29,7 @@ pub struct Rules {
     direct_dns: String,
     stale: bool,
     parallel: bool,
+    happy: bool,
     expected: String,
     tcp: bool,
     strategy: String,
@@ -69,6 +70,7 @@ fn from_policy(o: &Value, x: bool) -> Rules {
         direct_dns: o["direct_dns"].as_str().unwrap_or_default().to_owned(),
         stale: o["serve_stale"] == true,
         parallel: o["parallel_query"] == true,
+        happy: o["happy_eyeballs"] == true,
         expected: o["expected_ips"].as_str().unwrap_or_default().to_owned(),
         dns: o["dns"].as_str().unwrap_or("").into(),
         ..Default::default()
@@ -98,9 +100,7 @@ fn validate(v: &Value) -> Result<()> {
     }
     active["enabled"] = json!(true);
     crate::network::convert(&active, false)?;
-    if active["process"].as_array().is_none_or(Vec::is_empty) {
-        crate::network::convert(&active, true)?;
-    }
+    crate::network::convert(&active, true)?;
     Ok(())
 }
 fn import(raw: &str) -> Result<Vec<Value>> {
@@ -342,6 +342,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
         }
         "stale" => s.stale = !s.stale,
         "parallel" => s.parallel = !s.parallel,
+        "happy" => s.happy = !s.happy,
         "expected" => {
             s.expected = match s.expected.as_str() {
                 "" => "geoip:cn",
@@ -536,6 +537,7 @@ fn run(p: &mut Panel, k: &'static str, cx: &mut Context<Panel>) -> Result<()> {
             }
             v["serve_stale"] = json!(p.rules.stale);
             v["parallel_query"] = json!(p.rules.parallel);
+            v["happy_eyeballs"] = json!(p.rules.happy);
             v["expected_ips"] = json!(p.rules.expected);
             v["dns_strategy"] = json!(p.rules.strategy);
             v["hosts"] = json!(p.rules.hosts);
@@ -884,7 +886,7 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
             .child(inbound)
             .child(field("domain", "網域"))
             .child(field("ip", "IP / CIDR"))
-            .child(field("process", "程序名稱 · 僅 sing-box"))
+            .child(field("process", "程序名稱"))
             .child("網域支援 domain:、full:、keyword:。連接埠範例 80,443,8000-8010。")
             .child("用逗號分隔多個值，Delete 清空欄位，Ctrl+V 貼上。");
         let footer = row()
@@ -952,7 +954,8 @@ pub fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + 'static 
                     } else {
                         "核心 DNS 設定 · 不變更系統 DNS"
                     })
-                    .child(button(cx, "custom-view", "相容 DNS 與解析策略", custom)),
+                    .child(button(cx, "custom-view", "相容 DNS 與解析策略", custom))
+                    .child(button(cx, "happy", "Happy Eyeballs · Xray", s.happy)),
             )
             .child(
                 row()

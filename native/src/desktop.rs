@@ -434,7 +434,15 @@ pub fn run() {
                         hidden: None,
                         #[cfg(windows)]
                         _tray: tray::build(),
-                        engine: if tun() { Engine::Sing } else { Engine::Xray },
+                        engine: if tun()
+                            && !crate::OPTIONS
+                                .get()
+                                .is_some_and(|o| o["tun_engine"] == "xray")
+                        {
+                            Engine::Sing
+                        } else {
+                            Engine::Xray
+                        },
                         session: None,
                         status: "待命".into(),
                     };

@@ -1,6 +1,8 @@
 use super::*;
 mod fragment;
 mod lan;
+mod legacy;
+pub(super) use legacy::start_legacy;
 mod sources;
 pub(super) use sources::poll;
 #[cfg(windows)]
@@ -23,6 +25,50 @@ fn exception_char(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b".*_:[];-".contains(&b)
 }
 const LOG_LEVEL: [&str; 4] = ["warning", "error", "info", "debug"];
+const TABS: [(&str, &str); 6] = [
+    ("tab-core", "核心設定"),
+    ("tab-app", "應用程式"),
+    ("tab-test", "測速設定"),
+    ("tab-system", "系統代理"),
+    ("tab-tun", "TUN 模式"),
+    ("tab-engine", "核心類型"),
+];
+const V4: [&str; 9] = [
+    "預設",
+    "172.18.0.1/30",
+    "172.31.0.1/30",
+    "172.20.0.1/30",
+    "172.16.0.1/30",
+    "192.168.100.1/30",
+    "10.10.14.1/30",
+    "10.1.0.1/30",
+    "10.0.0.1/30",
+];
+const V6: [&str; 9] = [
+    "預設",
+    "3fff::172:18:0:1/126",
+    "3fff::172:31:0:1/126",
+    "3fff::172:20:0:1/126",
+    "3fff::172:16:0:1/126",
+    "3fff::192:168:100:1/126",
+    "3fff::10:10:14:1/126",
+    "3fff::10:1:0:1/126",
+    "3fff::10:0:0:1/126",
+];
+fn tab(id: &str) -> usize {
+    match id {
+        "autorun" | "hide-startup" | "layout" | "font" | "autofit" | "drag" | "activation"
+        | "keep_older" | "xstats" | "stats" | "modes" | "history" | "clear-history" | "speed"
+        | "cert" | "geo-source" | "srs-source" | "rules-source" | "rules-via"
+        | "rules-interval" | "rules-update" => 1,
+        "workers" | "timeout" | "ping" | "udp-target" | "ip-api" | "download" => 2,
+        "protocol" | "bypass" | "exceptions" => 3,
+        "stack" | "mtu" | "auto_route" | "strict" | "ipv6" | "ipv4-address" | "ipv6-address"
+        | "icmp" | "dns_mode" | "exclude" | "legacy" => 4,
+        _ if id.starts_with("core") => 5,
+        _ => 0,
+    }
+}
 const TUN_DNS: [&str; 4] = ["預設", "disabled", "native", "hijack"];
 const CERT: [&str; 3] = ["system", "chrome", "mozilla"];
 const CORES: [&str; 3] = ["跟隨目前核心", "Xray", "sing-box"];
@@ -116,6 +162,9 @@ pub(super) struct Settings {
     mtu: usize,
     auto_route: bool,
     strict: bool,
+    legacy: bool,
+    v4: usize,
+    v6: usize,
     ipv6: bool,
     fp: usize,
     ua: usize,
@@ -174,6 +223,9 @@ impl Default for Settings {
             mtu: 0,
             auto_route: true,
             strict: true,
+            legacy: false,
+            v4: 0,
+            v6: 0,
             ipv6: true,
             fp: 0,
             ua: 0,
@@ -221,6 +273,8 @@ impl Settings {
 
     fn valid(&self) -> bool {
         self.port > 0
+            && self.v4 < V4.len()
+            && self.v6 < V6.len()
             && self.sources.valid()
             && self.protocol < PROTOCOLS.len()
             && self.exceptions.len() <= 2048
@@ -327,6 +381,7 @@ fn load(path: &Path) -> Option<Settings> {
         .filter(Settings::valid)
 }
 pub(super) struct Options {
+    tab: usize,
     job: sources::Job,
     pub traffic: Traffic,
     saved: Settings,
@@ -367,6 +422,7 @@ impl Default for Options {
         }
         *active().write().unwrap() = saved.clone();
         Self {
+            tab: 0,
             job: Default::default(),
             traffic: Traffic::default(),
             entry: saved.port.to_string(),
@@ -411,6 +467,9 @@ impl Options {
         });
         #[cfg(not(windows))]
         persist(file, &self.draft)
+    }
+    pub fn legacy(&self) -> bool {
+        self.saved.legacy
     }
     pub fn keep_older(&self) -> bool {
         self.saved.keep_older
@@ -534,6 +593,17 @@ fn apply_saved(
                 }
                 input["auto_route"] = json!(d.auto_route);
                 input["strict_route"] = json!(d.strict && d.auto_route);
+                if let Some(items) = input["address"].as_array_mut() {
+                    for value in items {
+                        if let Some(address) = value.as_str() {
+                            if address.contains(':') && d.v6 != 0 {
+                                *value = json!(V6[d.v6]);
+                            } else if !address.contains(':') && d.v4 != 0 {
+                                *value = json!(V4[d.v4]);
+                            }
+                        }
+                    }
+                }
                 if !d.ipv6
                     && let Some(addresses) = input["address"].as_array_mut()
                 {
@@ -669,6 +739,10 @@ fn change(p: &mut Panel, id: &'static str) {
         o.confirm_clear = false
     }
     o.editing = "";
+    if let Some(index) = TABS.iter().position(|&(key, _)| key == id) {
+        o.tab = index;
+        return;
+    }
     let d = &mut o.draft;
     if let Some(&(i, _, _)) = KINDS.iter().find(|(_, key, _)| *key == id) {
         d.cores[i] = (d.cores[i] + 1) % CORES.len();
@@ -736,6 +810,9 @@ fn change(p: &mut Panel, id: &'static str) {
         "mtu" => d.mtu = (d.mtu + 1) % MTUS.len(),
         "auto_route" => d.auto_route = !d.auto_route,
         "strict" => d.strict = !d.strict,
+        "legacy" => d.legacy = !d.legacy,
+        "ipv4-address" => d.v4 = (d.v4 + 1) % V4.len(),
+        "ipv6-address" => d.v6 = (d.v6 + 1) % V6.len(),
         "ipv6" => d.ipv6 = !d.ipv6,
         "fp" => d.fp = (d.fp + 1) % FP.len(),
         "layout" => d.layout = (d.layout + 1) % 3,
@@ -836,6 +913,11 @@ fn change(p: &mut Panel, id: &'static str) {
 pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel>) {
     let k = &ev.keystroke;
     match k.key.as_str() {
+        "tab" if k.modifiers.control => {
+            let delta = if k.modifiers.shift { TABS.len() - 1 } else { 1 };
+            let id = TABS[(p.options.tab + delta) % TABS.len()].0;
+            change(p, id);
+        }
         "enter" => change(p, "save"),
         "escape" => change(p, "cancel"),
         "a" if k.modifiers.control && !p.options.editing.is_empty() => p.options.replace = true,
@@ -1038,7 +1120,10 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ),
         ("auto_route", "TUN 自動路由", on(d.auto_route)),
         ("strict", "TUN 嚴格路由（需啟用自動路由）", on(d.strict)),
+        ("legacy", "Xray 相容橋接（需 TUN 自動路由）", on(d.legacy)),
+        ("ipv4-address", "sing-box IPv4 位址", V4[d.v4].into()),
         ("ipv6", "TUN IPv6 位址", on(d.ipv6)),
+        ("ipv6-address", "sing-box IPv6 位址", V6[d.v6].into()),
         ("icmp", "TUN ICMP 路由", ICMP[d.icmp].into()),
         ("dns_mode", "TUN DNS 模式", TUN_DNS[d.dns_mode].into()),
         (
@@ -1128,43 +1213,66 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         .flex_1()
         .min_h_0()
         .gap_3()
-        .child("點擊欄位可輸入或貼上，Delete 清空，Enter 儲存，Esc 取消。")
+        .child(
+            div().flex().flex_wrap().gap_1().text_sm().children(
+                TABS.into_iter()
+                    .enumerate()
+                    .map(|(i, (id, title))| button(id, title, i == o.tab, cx)),
+            ),
+        )
+        .child(div().text_xs().text_color(rgb(0x60728b)).child(
+            "Ctrl+Tab 切換頁籤 · 點擊欄位後可輸入或貼上 · Delete 清空 · Enter 儲存 · Esc 取消",
+        ))
         .child(
             div()
-                .id("options-scroll")
+                .id(("options-scroll", o.tab))
                 .min_h_0()
                 .min_w_0()
                 .overflow_y_scroll()
                 .flex_1()
-                .children(fields.into_iter().map(|(id, title, value)| {
-                    let section = match id {
-                        "port" => Some("一般與顯示"),
-                        "lan" => Some("區域網路 · 僅限可信網路，帳密不寫入設定檔"),
-                        "cache" => Some("核心與傳輸"),
-                        "stack" => Some("TUN 虛擬網路介面"),
-                        "ua" => Some("多路複用與標頭"),
-                        "geo-source" => Some("規則來源 · 僅檢查檔案格式，未驗證簽章"),
-                        "workers" => Some("連線測試"),
-                        "core1" => Some("按協定選擇啟動核心"),
-                        _ => None,
-                    };
-                    div()
-                        .when_some(section, |v, heading| {
-                            v.child(div().pt_3().pb_1().text_color(rgb(0x1464ea)).child(heading))
-                        })
-                        .child(
+                .children(
+                    fields
+                        .into_iter()
+                        .filter(|(id, _, _)| tab(id) == o.tab)
+                        .map(|(id, title, value)| {
+                            let section = match id {
+                                "port" => Some("本機代理"),
+                                "layout" => Some("介面與操作"),
+                                "xstats" => Some("流量統計"),
+                                "protocol" => Some("Windows 系統代理 · 於下次啟用時生效"),
+                                "lan" => Some("區域網路 · 僅限可信網路，帳密不寫入設定檔"),
+                                "cache" => Some("核心與傳輸"),
+                                "stack" => Some("TUN 虛擬網路介面"),
+                                "ua" => Some("多路複用與標頭"),
+                                "geo-source" => Some("規則來源 · 僅檢查檔案格式，未驗證簽章"),
+                                "workers" => Some("連線測試"),
+                                "core1" => Some("按協定選擇啟動核心"),
+                                _ => None,
+                            };
                             div()
-                                .flex()
-                                .items_center()
-                                .justify_between()
-                                .border_b_1()
-                                .border_color(rgb(0xe2e9f4))
-                                .py_2()
-                                .gap_2()
-                                .child(div().min_w(px(98.)).child(title))
-                                .child(button(id, value, id == o.editing, cx)),
-                        )
-                })),
+                                .when_some(section, |v, heading| {
+                                    v.child(
+                                        div()
+                                            .pt_3()
+                                            .pb_1()
+                                            .text_color(rgb(0x1464ea))
+                                            .child(heading),
+                                    )
+                                })
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .justify_between()
+                                        .border_b_1()
+                                        .border_color(rgb(0xe2e9f4))
+                                        .py_2()
+                                        .gap_2()
+                                        .child(div().min_w(px(98.)).child(title))
+                                        .child(button(id, value, id == o.editing, cx)),
+                                )
+                        }),
+                ),
         )
         .child(
             div()
@@ -1610,6 +1718,7 @@ mod tests {
     #[test]
     fn core_preferences() {
         let mut o = Options {
+            tab: 0,
             job: Default::default(),
             traffic: Traffic::default(),
             saved: Settings::default(),
@@ -1755,6 +1864,36 @@ mod tests {
         s.protocol = PROTOCOLS.len();
         s.exceptions.clear();
         assert!(!s.valid());
+    }
+    #[test]
+    fn tabs_and_tun_addresses() {
+        assert_eq!(tab("port"), 0);
+        assert_eq!(tab("layout"), 1);
+        assert_eq!(tab("timeout"), 2);
+        assert_eq!(tab("protocol"), 3);
+        assert_eq!(tab("ipv4-address"), 4);
+        for (_, id, _) in KINDS {
+            assert_eq!(tab(id), 5)
+        }
+        for index in 1..V4.len() {
+            let mut cfg = Engine::Sing
+                .configured(
+                    &Profile::demo(6),
+                    17808,
+                    &serde_json::json!({"tun":true,"dns":"1.1.1.1"}),
+                )
+                .unwrap();
+            let s = Settings {
+                v4: index,
+                v6: index,
+                ..Default::default()
+            };
+            apply_saved(&s, &mut cfg, Engine::Sing).unwrap();
+            assert_eq!(
+                cfg["inbounds"][1]["address"],
+                serde_json::json!([V4[index], V6[index]])
+            );
+        }
     }
     #[test]
     fn roundtrip() {

@@ -201,6 +201,10 @@ impl Panel {
             .configured(&self.effective(i)?, self.options.port(), &self.policy())
     }
     pub(super) fn start_node(&mut self, i: usize) -> Result<Session, &'static str> {
+        if tun() && matches!(self.engine, Engine::Xray) && self.options.legacy() {
+            let profile = self.effective(i)?;
+            return options::start_legacy(self, &profile);
+        }
         let mut cfg = self.node_config(i)?;
         self.apply_profile_options(i, &mut cfg)?;
         if self.rows[i].kind != 2 {

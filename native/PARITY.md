@@ -13,7 +13,7 @@
 | 快捷鍵 | 32 | 12 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
 | 選單 | 38 | 102 | 3 | 143 |
-| 設定與操作 | 86 | 291 | 5 | 382 |
+| 設定與操作 | 87 | 293 | 2 | 382 |
 
 ## 快捷鍵
 
@@ -508,7 +508,7 @@
 | [cmbProxyDialDNSStrategy](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L201) | Strategy4ProxyDial | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
 | [togParallelQuery](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L225) | ParallelQuery | 部分 | [rules](src/desktop/rules.rs) · Xray 平行查詢與本機 geoip 直連區域檢查 |
 | [togServeStale](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L239) | ServeStale | 已接上 | [rules](src/desktop/rules.rs) · Xray serveStale 與 sing-box optimistic |
-| [togEnableHappyEyeballs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L253) | EnableHappyEyeballs | 待做 | — |
+| [togEnableHappyEyeballs](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L253) | EnableHappyEyeballs | 已接上 | [rules](src/desktop/rules.rs) · Xray 使用上游 250 ms、交錯 1、並行 4 的預設值 |
 | [txtAdvancedDNSSettingsInvalid](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L291) | 已啟用自訂 DNS，此頁面的設定將不會生效 | 已接上 | [rules](src/desktop/rules.rs) · 顯示目前核心自訂模式的優先權 |
 | [togUseSystemHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L308) | UseSystemHosts | 已接上 | [rules](src/desktop/rules.rs) · 僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先 |
 | [togAddCommonHosts](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L322) | AddCommonHosts | 已接上 | [rules](src/desktop/rules.rs) · 僅讀取系統 Hosts，上游常用 DNS 主機共 14 組。自訂優先 |
@@ -526,7 +526,7 @@
 | [cmbdomainStrategy4FreedomCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L550) | DomainStrategy4FreedomCompatible | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
 | [cmbdomainDNSAddressCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L563) | DomainDNSAddressCompatible | 部分 | [rules](src/desktop/rules.rs) · 共用節點解析 DNS IP，僅 UDP 53 |
 | [txtnormalDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L579) | NormalDNSCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
-| [txttunDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L592) | Tun 模式設定 | 待做 | — |
+| [txttunDNSCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L592) | Tun 模式設定 | 部分 | [rules](src/desktop/rules.rs) · Xray TUN 另存獨立相容 DNS，僅明確啟用時使用 |
 | [togSBCustomDNSEnableCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L620) | SBCustomDNSEnableCompatible | 部分 | [rules](src/desktop/rules.rs) · 分核心可貼上或複製相容 DNS JSON，sing-box 支援獨立 TUN 設定 |
 | [btnImportDefConfig4SingboxCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L636) | 點擊匯入預設 DNS 設定 | 部分 | [rules](src/desktop/rules.rs) · 提供不需外部地理資料的基礎範本 |
 | [cmbdomainStrategy4OutCompatible](../v2rayN/v2rayN.Windows/Views/DNSSettingWindow.xaml#L651) | DomainStrategy4Freedom2Compatible | 部分 | [rules](src/desktop/rules.rs) · 可選 auto、ipv4 或 ipv6 |
@@ -651,10 +651,10 @@
 | [cmbMtu](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1232) | TunMtu | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
 | [cmbIcmpRoutingPolicy](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1249) | TunIcmpRouting | 已接上 | [options](src/desktop/options.rs) · sing-box TUN 支援全部五種 ICMP 路由策略 |
 | [togEnableIPv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1265) | TunEnableIPv6Address | 部分 | [options](src/desktop/options.rs) · 套用至明確啟用的 sing-box TUN，僅預設值或預設組合 |
-| [togEnableLegacyProtect](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1279) | TunEnableLegacyProtect | 待做 | — |
+| [togEnableLegacyProtect](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1279) | TunEnableLegacyProtect | 部分 | [options/legacy](src/desktop/options/legacy.rs) · Xray 一般節點可透過本機驗證 SOCKS 與 sing-box TUN 橋接，尚未實際啟用虛擬網卡驗證 |
 | [txtRouteExcludeAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1302) | TunRouteExcludeAddress | 部分 | [options](src/desktop/options.rs) · TUN 自動路由可略過三段私有 IPv4 網址 |
-| [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
-| [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 部分 | [tools](src/desktop/tools.rs) · 核心設定有固定值，無獨立選項 |
+| [cmbIpv4Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1330) | TunIPv4Address | 部分 | [options](src/desktop/options.rs) · sing-box TUN 可各自選用原版八個 IPv4 和 IPv6 網段 |
+| [cmbIpv6Address](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1346) | TunIPv6Address | 部分 | [options](src/desktop/options.rs) · sing-box TUN 可各自選用原版八個 IPv4 和 IPv6 網段 |
 | [cmbDnsMode](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1362) | TunDnsMode | 已接上 | [options](src/desktop/options.rs) · TUN DNS 模式支援預設、disabled、native 及 hijack |
 | [cmbCoreType1](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1399) | CoreType1 | 部分 | [options](src/desktop/options.rs) · 按節點協定指定啟動核心，支援 Xray 和 sing-box |
 | [cmbCoreType2](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1414) | CoreType2 | 部分 | [options](src/desktop/options.rs) · 新增自訂完整設定可指定預設核心，既有設定沿用原核心 |
@@ -720,7 +720,7 @@
 | [btnCancel](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L244) | 取消 | 已接上 | [rules](src/desktop/rules.rs) · 編輯草稿並檢查條件 |
 | [txtDomain](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L265) | Domain | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
 | [txtIP](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L277) | IP | 部分 | [rules](src/desktop/rules.rs) · domain、full、keyword、IP 或 CIDR，僅限三種基本出口 |
-| [txtProcess](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L289) | Process | 部分 | [rules](src/desktop/rules.rs) · 支援 sing-box 精確程序名稱 |
+| [txtProcess](../v2rayN/v2rayN.Windows/Views/RoutingRuleDetailsWindow.xaml#L289) | Process | 部分 | [rules](src/desktop/rules.rs) · 支援 Xray 與 sing-box 精確程序名稱 |
 
 ### [RoutingRuleSettingWindow.xaml](../v2rayN/v2rayN.Windows/Views/RoutingRuleSettingWindow.xaml)
 

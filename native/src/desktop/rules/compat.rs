@@ -6,18 +6,24 @@ pub(super) struct Compat {
     pub(super) bootstrap: String,
     system: bool,
     index: usize,
-    values: [Value; 3],
+    values: [Value; 4],
     direct: String,
     dial: String,
 }
 fn template(i: usize) -> Value {
-    if i == 0 {
+    if is_ray(i) {
         json!({"servers":["1.1.1.1","8.8.8.8"],"queryStrategy":"UseIP"})
     } else {
         json!({"servers":[{"tag":"remote","type":"tcp","server":"8.8.8.8","detour":"proxy"},{"tag":"local","type":"udp","server":"223.5.5.5"}],"final":"remote","strategy":"prefer_ipv4"})
     }
 }
-const KEYS: [&str; 3] = ["x_dns", "sb_dns", "sb_tun_dns"];
+const KEYS: [&str; 4] = ["x_dns", "sb_dns", "sb_tun_dns", "x_tun_dns"];
+fn is_ray(i: usize) -> bool {
+    matches!(i, 0 | 3)
+}
+fn core(i: usize) -> usize {
+    usize::from(!is_ray(i))
+}
 impl Compat {
     pub(super) fn load(v: &Value, x: bool) -> Self {
         Self {
@@ -28,6 +34,7 @@ impl Compat {
             values: std::array::from_fn(|i| match v.get(KEYS[i]) {
                 Some(data) => data.clone(),
                 None if i == 2 && !v["sb_dns"].is_null() => v["sb_dns"].clone(),
+                None if i == 3 && !v["x_dns"].is_null() => v["x_dns"].clone(),
                 _ => template(i),
             }),
             direct: v["direct_strategy"].as_str().unwrap_or("auto").into(),
@@ -45,8 +52,8 @@ impl Compat {
             v["bootstrap"] = json!(self.bootstrap.trim())
         }
         for (i, k) in KEYS.iter().enumerate() {
-            if self.enabled[i.min(1)] {
-                crate::network::check_custom_dns(&self.values[i], i == 0)?;
+            if self.enabled[core(i)] {
+                crate::network::check_custom_dns(&self.values[i], is_ray(i))?;
                 v[*k] = self.values[i].clone()
             } else {
                 v.as_object_mut().unwrap().remove(*k);
@@ -66,10 +73,11 @@ impl Compat {
         match key {
             "custom-view" => self.visible = !self.visible,
             "custom-x" => self.index = 0,
+            "custom-x-tun" => self.index = 3,
             "custom-sing" => self.index = 1,
             "custom-tun" => self.index = 2,
             "custom-toggle" => {
-                let i = self.index.min(1);
+                let i = core(self.index);
                 self.enabled[i] = !self.enabled[i]
             }
             "custom-hosts" => self.system = !self.system,
@@ -86,7 +94,7 @@ impl Compat {
                     .filter(|s| s.len() <= 262144)
                     .ok_or("需要 256 KiB 內的 DNS JSON")?;
                 let value = serde_json::from_str(&text).map_err(|_| "DNS JSON 格式錯誤")?;
-                crate::network::check_custom_dns(&value, self.index == 0)?;
+                crate::network::check_custom_dns(&value, is_ray(self.index))?;
                 self.values[self.index] = value;
             }
             _ => return Err("不支援的動作"),
@@ -97,15 +105,16 @@ impl Compat {
         let row = || div().flex().items_center().gap_2();
         let tab = row()
             .child(button(cx, "custom-x", "Xray", self.index == 0))
+            .child(button(cx, "custom-x-tun", "Xray TUN", self.index == 3))
             .child(button(cx, "custom-sing", "sing-box", self.index == 1))
             .child(button(cx, "custom-tun", "sing-box TUN", self.index == 2))
             .child(button(
                 cx,
                 "custom-toggle",
                 "此核心使用自訂 DNS",
-                self.enabled[self.index.min(1)],
+                self.enabled[core(self.index)],
             ))
-            .when(self.index == 0, |r| {
+            .when(is_ray(self.index), |r| {
                 r.child(button(cx, "custom-hosts", "系統 Hosts", self.system))
             });
         let options = row()
@@ -174,4 +183,5 @@ fn compatible_roundtrip() {
     reload.write(&mut o).unwrap();
     assert!(o["sb_tun_dns"].is_null());
     assert!(o["x_dns"].is_object());
+    assert!(o["x_tun_dns"].is_object());
 }

@@ -162,7 +162,12 @@ fn run() -> Result<(), &'static str> {
             if options["tun"] == true && args.get(2).map(String::as_str) != Some("--allow-tun") {
                 return Err("TUN 需顯式加上 --allow-tun");
             }
-            Engine::Sing.configured(&Profile::demo(6), 17808, &options)?;
+            let engine = if options["tun"] == true && options["tun_engine"] == "xray" {
+                Engine::Xray
+            } else {
+                Engine::Sing
+            };
+            engine.configured(&Profile::demo(6), 17808, &options)?;
             OPTIONS.set(options).map_err(|_| "重複設定")?;
         }
         Some("--demo") | Some("--ui-smoke") | None => {}

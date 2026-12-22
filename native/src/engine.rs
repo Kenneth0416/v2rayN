@@ -271,6 +271,11 @@ pub struct Session {
 }
 impl Session {
     #[cfg(feature = "desktop")]
+    pub(crate) fn with_companion(mut self, inner: Session) -> Self {
+        self.companion = Some(Box::new(inner));
+        self
+    }
+    #[cfg(feature = "desktop")]
     pub fn connections(&self) -> Vec<String> {
         #[cfg(windows)]
         {

@@ -57,7 +57,7 @@ foreach($item in (Get-Content compatibility.json -Raw | ConvertFrom-Json)){
   if($entries.Count -ne 1){throw 'Unexpected archive'}
   [IO.Compression.ZipFileExtensions]::ExtractToFile($entries[0],"$PSScriptRoot/$stage/$dir/$($item.exe)")
   if($item.exe -eq 'xray.exe'){
-   foreach($dat in 'geoip.dat','geosite.dat'){
+   foreach($dat in 'geoip.dat','geosite.dat','wintun.dll','LICENSE-Wintun'){
     $db=@($archive.Entries|Where-Object Name -eq $dat)
     if($db.Count -ne 1){throw "Unexpected archive contents for $dat"}
     [IO.Compression.ZipFileExtensions]::ExtractToFile($db[0],"$PSScriptRoot/$stage/$dir/$dat")

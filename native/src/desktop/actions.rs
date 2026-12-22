@@ -375,7 +375,12 @@ impl Panel {
                 self.refresh()
             }
             "engine" => {
-                self.engine = if tun() || matches!(self.engine, Engine::Xray) {
+                if tun() {
+                    self.status = "使用 TUN 時核心由啟動設定指定".into();
+                    cx.notify();
+                    return;
+                }
+                self.engine = if matches!(self.engine, Engine::Xray) {
                     Engine::Sing
                 } else {
                     Engine::Xray

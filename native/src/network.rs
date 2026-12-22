@@ -83,6 +83,9 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 | "direct"
                 | "block"
                 | "tun"
+                | "tun_engine"
+                | "happy_eyeballs"
+                | "x_tun_dns"
                 | "http_port"
         )
     }) {
@@ -98,7 +101,8 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
         })
         .transpose()?;
     let configured = match (xray, options["tun"] == true) {
-        (true, _) => obj.get("x_dns"),
+        (true, true) => obj.get("x_tun_dns").or_else(|| obj.get("x_dns")),
+        (true, false) => obj.get("x_dns"),
         (false, true) => obj.get("sb_tun_dns").or_else(|| obj.get("sb_dns")),
         _ => obj.get("sb_dns"),
     };
@@ -162,9 +166,23 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
         None => false,
         _ => return Err("tun 須為布林值"),
     };
-    if tun && (xray || !use_dns) {
-        return Err("TUN 僅支援 sing-box 且需指定 DNS");
+    let tun_xray = match obj.get("tun_engine").map(Value::as_str) {
+        None | Some(Some("sing-box")) => false,
+        Some(Some("xray")) => true,
+        _ => return Err("tun_engine 需指定 xray 或 sing-box"),
+    };
+    if tun && (!use_dns || tun_xray != xray) {
+        return Err("TUN 需要 DNS 且須使用指定核心");
     }
+    let happy = match obj.get("happy_eyeballs") {
+        Some(Value::Bool(v)) => *v && xray,
+        None => false,
+        _ => return Err("happy_eyeballs 須為布林值"),
+    };
+    if happy && !use_dns {
+        return Err("Happy Eyeballs 需要指定 DNS");
+    }
+    let race = json!({"tryDelayMs":250,"prioritizeIPv6":false,"interleave":1,"maxConcurrentTry":4});
     let domain_strategy = match obj.get("domain_strategy").map(Value::as_str) {
         None => "AsIs",
         Some(Some(v @ ("AsIs" | "IPIfNonMatch" | "IPOnDemand"))) => v,
@@ -234,7 +252,7 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
     };
     let split_dns = configured.is_none() && obj.contains_key("direct_dns");
     let needs_direct = uses("direct") || split_dns;
-    let needs_block = uses("block");
+    let needs_block = uses("block") || (tun && xray);
     let mut next = cfg.clone();
     let regional = match obj.get("region").map(Value::as_str) {
         None | Some(Some("")) => false,
@@ -262,7 +280,17 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
             json!({"type":"http","listen":"127.0.0.1","listen_port":port})
         });
     }
-    if tun {
+    if tun && xray {
+        let mut device: Value = serde_json::from_str(include_str!(
+            "../../v2rayN/ServiceLib/Sample/SampleTunInbound"
+        ))
+        .map_err(|_| "上游 Xray TUN 格式不支援")?;
+        if let Some(addr) = dns {
+            device["settings"]["dns"] = json!([addr])
+        }
+        device["sniffing"]["routeOnly"] = json!(true);
+        inbound.push(device)
+    } else if tun {
         inbound.push(json!({"type":"tun","address":["172.19.0.1/30","fdfe:dcba:9876::1/126"],"auto_route":true,"strict_route":true}));
     }
     if filter_inbound || (xray && sniff) {
@@ -309,6 +337,26 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                 next["dns"] = settings;
                 next["outbounds"][0]["streamSettings"]["sockopt"]["domainStrategy"] =
                     json!(dial_strategy);
+                if happy {
+                    next["outbounds"][0]["streamSettings"]["sockopt"]["happyEyeballs"] =
+                        race.clone();
+                }
+            }
+            if tun {
+                let extras: Vec<Value> = serde_json::from_str(include_str!(
+                    "../../v2rayN/ServiceLib/Sample/SampleTunRules"
+                ))
+                .map_err(|_| "上游 TUN 規則無效")?;
+                for rule in extras {
+                    if let Some(v) = convert(&rule, true)? {
+                        rules.push(v)
+                    }
+                }
+                rules.push(json!({"type":"field","inboundTag":["tun"],"port":"53","outboundTag":"dns-out"}));
+                next["outbounds"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!({"protocol":"dns","tag":"dns-out"}));
             }
             if split_dns {
                 rules.push(
@@ -336,7 +384,10 @@ pub fn apply(cfg: &mut Value, xray: bool, options: &Value) -> Result<()> {
                     json!({"protocol":"freedom","tag":tag})
                 };
                 if tag == "direct" && use_dns {
-                    out["streamSettings"] = json!({"sockopt":{"domainStrategy":direct_strategy}})
+                    out["streamSettings"] = json!({"sockopt":{"domainStrategy":direct_strategy}});
+                    if happy {
+                        out["streamSettings"]["sockopt"]["happyEyeballs"] = race.clone();
+                    }
                 }
                 next["outbounds"].as_array_mut().unwrap().push(out);
             }
@@ -711,7 +762,7 @@ pub fn convert(item: &Value, x: bool) -> Result<Option<Value>> {
             return Err("條件過多");
         }
         let field = match key {
-            "process" if x => return Err("目前程序規則僅支援 sing-box"),
+            "process" if x => "process",
             "process" => "process_name",
             "inboundTag" if !x => "inbound",
             _ => key,
@@ -1193,7 +1244,10 @@ fn resolve_order() {
 #[test]
 fn matcher_types() {
     let rule = json!({"domain":["full:a.test","domain:b.test","keyword:abc"],"ip":["127.0.0.1"],"process":["Browser App.exe"],"outboundTag":"block"});
-    assert!(convert(&rule, true).is_err());
+    assert_eq!(
+        convert(&rule, true).unwrap().unwrap()["process"][0],
+        "Browser App.exe"
+    );
     let got = convert(&rule, false).unwrap().unwrap();
     assert_eq!(got["mode"], "and");
     assert_eq!(got["rules"][0]["domain_keyword"][0], "abc");
@@ -1400,6 +1454,35 @@ fn local_rulesets() {
     assert!(convert(&opts["rules"][0], false).is_err());
 }
 
+#[test]
+fn xray_tun_uses_separate_dns_only_when_explicit() {
+    let mut opts = json!({"tun":true,"x_dns":{"servers":["1.1.1.1"]},"x_tun_dns":{"servers":["9.9.9.9"]},"happy_eyeballs":true,"final":"direct"});
+    let engine = crate::Engine::Xray;
+    let demo = crate::Profile::demo(6);
+    assert!(engine.configured(&demo, 17808, &opts).is_err());
+    opts["tun_engine"] = json!("xray");
+    let cfg = engine.configured(&demo, 17808, &opts).unwrap();
+    assert_eq!(cfg["dns"]["servers"][0], "9.9.9.9");
+    assert_eq!(cfg["inbounds"][1]["protocol"], "tun");
+    assert_eq!(
+        cfg["outbounds"][0]["streamSettings"]["sockopt"]["happyEyeballs"]["maxConcurrentTry"],
+        4
+    );
+    assert!(
+        cfg["routing"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["outboundTag"] == "dns-out")
+    );
+    if std::env::var_os("V2RN_CHECK_XRAY_TUN").is_some() {
+        engine.validate(&cfg).unwrap()
+    }
+    opts["tun"] = json!(false);
+    let regular = engine.configured(&demo, 17808, &opts).unwrap();
+    assert_eq!(regular["inbounds"].as_array().unwrap().len(), 1);
+    assert_eq!(regular["dns"]["servers"][0], "1.1.1.1");
+}
 #[test]
 fn direct_dns_policy() {
     let mut v = json!({"direct_dns":"9.9.9.9","dns":"8.8.8.8","serve_stale":true,"rules":[{"domain":["domain:example.org"],"outboundTag":"direct","ruleType":2},{"domain":["full:www.example.net"],"outboundTag":"proxy","ruleType":1}]});
