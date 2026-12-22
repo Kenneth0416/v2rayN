@@ -1,3 +1,4 @@
+pub(super) mod preferences;
 use super::*;
 use serde_json::Value;
 use std::{
@@ -349,21 +350,30 @@ pub(super) struct Clash {
     delays: HashMap<String, Option<u64>>,
     focus_proxy: Option<String>,
     proxy_menu: bool,
-    sort: usize,
-    stop_proxy: bool,
+    prefs: preferences::Preferences,
+    dropdown: Option<&'static str>,
+    column: Option<usize>,
+    save_error: bool,
     tab: u8,
     rows: Vec<Connection>,
-    paused: bool,
     editing: bool,
     query: String,
-    wide: bool,
-    order: Option<(usize, bool)>,
     context: Option<String>,
     confirm: bool,
     last: Option<Instant>,
     error: bool,
 }
 impl Clash {
+    fn persist(&mut self) {
+        self.save_error = !preferences::save(&self.prefs);
+    }
+    fn toggle(&mut self, id: &'static str) {
+        self.dropdown = if self.dropdown == Some(id) {
+            None
+        } else {
+            Some(id)
+        };
+    }
     fn reload_proxies(&mut self, mut proxies: Proxies) {
         let previous = self.proxies.current().map(|g| g.name.as_str());
         if let Some(i) = proxies
@@ -419,6 +429,7 @@ pub(super) fn poll(p: &mut Panel) -> bool {
     if c.ep.as_ref() != ep {
         *c = Clash {
             ep: ep.cloned(),
+            prefs: preferences::load(),
             ..Default::default()
         };
         return true;
@@ -445,6 +456,8 @@ pub(super) fn poll(p: &mut Panel) -> bool {
     if p.tab != c.tab {
         c.last = None;
         c.tab = p.tab;
+        c.dropdown = None;
+        c.column = None;
         c.context = None;
         c.proxy_menu = false;
         c.editing = false;
@@ -452,16 +465,18 @@ pub(super) fn poll(p: &mut Panel) -> bool {
     }
     if p.page == "nodes"
         && p.tab == 1
-        && !c.stop_proxy
-        && c.last.is_none_or(|t| t.elapsed() >= Duration::from_secs(3))
+        && c.last.is_none_or(|t| {
+            !c.prefs.stop_proxy && t.elapsed() >= Duration::from_secs(c.prefs.proxy_interval)
+        })
     {
         c.send(Action::Reload)
     }
     if p.page == "nodes"
         && p.tab == 2
-        && !c.paused
         && !c.confirm
-        && c.last.is_none_or(|t| t.elapsed() >= Duration::from_secs(2))
+        && c.last.is_none_or(|t| {
+            !c.prefs.paused && t.elapsed() >= Duration::from_secs(c.prefs.connection_interval)
+        })
     {
         c.send(Action::List)
     }
@@ -470,6 +485,17 @@ pub(super) fn poll(p: &mut Panel) -> bool {
 pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel>) -> bool {
     let c = &mut p.clash;
     if p.page == "nodes"
+        && p.editor.is_none()
+        && p.popup.is_empty()
+        && ev.keystroke.key == "escape"
+        && (c.dropdown.is_some() || c.column.is_some())
+    {
+        c.dropdown = None;
+        c.column = None;
+        cx.notify();
+        return true;
+    }
+    if p.page == "nodes"
         && p.tab == 1
         && p.editor.is_none()
         && !p.typing
@@ -477,6 +503,7 @@ pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel
         && c.ep.is_some()
     {
         match ev.keystroke.key.as_str() {
+            "enter" if c.dropdown.is_some() => c.dropdown = None,
             "escape" if c.proxy_menu => c.proxy_menu = false,
             "f5" => c.send(Action::Reload),
             "enter" => {
@@ -544,7 +571,11 @@ fn button(
         .child(title.into())
         .on_click(cx.listener(move |p, _, _, cx| {
             p.clash.editing = false;
+            let previous = p.clash.prefs.clone();
             f(&mut p.clash);
+            if previous != p.clash.prefs {
+                p.clash.persist();
+            }
             cx.notify()
         }))
 }
@@ -578,7 +609,7 @@ impl Clash {
             .enumerate()
             .filter_map(|(i, r)| r.host.contains(&self.query).then_some(i))
             .collect();
-        if let Some((col, reverse)) = self.order {
+        if let Some((col, reverse)) = self.prefs.order {
             ids.sort_by(|&a, &b| {
                 let (x, y) = (&self.rows[a], &self.rows[b]);
                 let cmp = match col {
@@ -595,8 +626,8 @@ impl Clash {
         ids
     }
     fn widths(&self, ids: &[usize]) -> [f32; 7] {
-        if !self.wide {
-            return [180., 145., 60., 80., 175., 80., 130.];
+        if !self.prefs.wide {
+            return self.prefs.widths;
         }
         let mut widths = [60., 100., 60., 60., 80., 80., 60.];
         for &i in ids {
@@ -652,17 +683,32 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .child(button("clash-refresh", "刷新", false, cx, |c| {
             c.send(Action::List)
         }))
-        .child(button("clash-fit", "欄寬", c.wide, cx, |c| {
-            c.wide = !c.wide
+        .child(button("clash-fit", "欄寬", c.prefs.wide, cx, |c| {
+            c.prefs.wide = !c.prefs.wide
         }))
         .child(button(
             "clash-pause",
-            if c.paused { "繼續" } else { "暫停" },
-            c.paused,
+            if c.prefs.paused {
+                "自動刷新關"
+            } else {
+                "自動刷新開"
+            },
+            !c.prefs.paused,
             cx,
             |c| {
-                c.paused = !c.paused;
-                c.last = None
+                c.prefs.paused = !c.prefs.paused;
+                if !c.prefs.paused {
+                    c.last = None
+                }
+            },
+        ))
+        .child(button(
+            "clash-rate",
+            format!("{} 秒", c.prefs.connection_interval),
+            false,
+            cx,
+            |c| {
+                c.prefs.connection_interval = preferences::cycle(c.prefs.connection_interval);
             },
         ))
         .child(button(
@@ -695,6 +741,7 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
         .px_2()
         .text_xs()
         .child(bar)
+        .when(c.save_error, |v| v.child("無法儲存顯示設定"))
         .when(c.error, |v| v.child("本機 API 請求失敗"))
         .when_some(c.context.as_ref(), |v, id| {
             let id = id.clone();
@@ -721,6 +768,34 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     })),
             )
         })
+        .when_some(c.column, |v, col| {
+            v.child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .items_center()
+                    .child(format!("{} · {} px", COLS[col], widths[col]))
+                    .child(button("col-minus", "縮窄", false, cx, move |c| {
+                        c.prefs.resize(widths, col, -20.)
+                    }))
+                    .child(button("col-plus", "加寬", false, cx, move |c| {
+                        c.prefs.resize(widths, col, 20.)
+                    }))
+                    .child(button("col-left", "左移", false, cx, move |c| {
+                        c.prefs.shift(col, false)
+                    }))
+                    .child(button("col-right", "右移", false, cx, move |c| {
+                        c.prefs.shift(col, true)
+                    }))
+                    .child(button("col-reset", "重設欄位", false, cx, |c| {
+                        c.prefs.reset_columns()
+                    }))
+                    .child(button("col-close", "關閉", false, cx, |c| {
+                        c.column = None
+                    })),
+            )
+        })
         .when(shown.is_empty(), |v| v.child("無符合的連線"))
         .child(
             div()
@@ -737,8 +812,9 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                         .w(px(total))
                         .h(px(25.))
                         .child(div().w(px(48.)).flex_none().child("操作"))
-                        .children(COLS.into_iter().enumerate().map(|(i, title)| {
-                            let arrow = match c.order {
+                        .children(c.prefs.columns.into_iter().map(|i| {
+                            let title = COLS[i];
+                            let arrow = match c.prefs.order {
                                 Some((col, true)) if i == col => " ↓",
                                 Some((col, false)) if i == col => " ↑",
                                 _ => "",
@@ -749,8 +825,17 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                                 .w(px(widths[i]))
                                 .cursor_pointer()
                                 .child(format!("{title}{arrow}"))
+                                .on_mouse_down(
+                                    gpui::MouseButton::Right,
+                                    cx.listener(move |p, _, _, cx| {
+                                        p.clash.column = Some(i);
+                                        cx.notify();
+                                    }),
+                                )
                                 .on_click(cx.listener(move |p, _, _, cx| {
-                                    p.clash.order = Some((i, p.clash.order == Some((i, false))));
+                                    p.clash.prefs.order =
+                                        Some((i, p.clash.prefs.order == Some((i, false))));
+                                    p.clash.persist();
                                     p.clash.editing = false;
                                     cx.notify()
                                 }))
@@ -801,15 +886,14 @@ pub(super) fn render(p: &Panel, cx: &Context<Panel>) -> gpui::Div {
                                                         cx.notify()
                                                     })),
                                             )
-                                            .children(r.fields().into_iter().zip(widths).map(
-                                                |(s, width)| {
-                                                    div()
-                                                        .flex_none()
-                                                        .w(px(width))
-                                                        .truncate()
-                                                        .child(s.to_owned())
-                                                },
-                                            )),
+                                            .children(p.clash.prefs.columns.into_iter().map(|i| {
+                                                let (s, width) = (r.fields()[i], widths[i]);
+                                                div()
+                                                    .flex_none()
+                                                    .w(px(width))
+                                                    .truncate()
+                                                    .child(s.to_owned())
+                                            })),
                                     )
                                 })
                                 .collect()
@@ -825,7 +909,7 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
     let empty = ProxyGroup::default();
     let g = c.proxies.current().unwrap_or(&empty);
     let mut rows = g.details.clone();
-    match c.sort {
+    match c.prefs.sort {
         0 => {
             rows.sort_by_key(|(name, _)| c.delays.get(name).copied().flatten().unwrap_or(u64::MAX))
         }
@@ -833,6 +917,7 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
         _ => {}
     }
     let busy = c.rx.is_some();
+    const SORT: [&str; 3] = ["依延遲", "依名稱", "原始順序"];
     let bar = div()
         .flex()
         .flex_wrap()
@@ -844,21 +929,45 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
         }))
         .child(button(
             "clash-refresh",
-            if c.stop_proxy { "繼續" } else { "暫停" },
-            c.stop_proxy,
+            if c.prefs.stop_proxy {
+                "自動刷新關"
+            } else {
+                "自動刷新開"
+            },
+            !c.prefs.stop_proxy,
             cx,
             |c| {
-                c.stop_proxy = !c.stop_proxy;
-                c.last = None
+                c.prefs.stop_proxy = !c.prefs.stop_proxy;
+                if !c.prefs.stop_proxy {
+                    c.last = None
+                }
+            },
+        ))
+        .child(button(
+            "proxy-rate",
+            format!("{} 秒", c.prefs.proxy_interval),
+            false,
+            cx,
+            |c| {
+                c.prefs.proxy_interval = preferences::cycle(c.prefs.proxy_interval);
             },
         ))
         .child(button(
             "clash-sort",
-            ["依延遲", "依名稱", "原始順序"][c.sort],
-            false,
+            format!("{} ▾", SORT[c.prefs.sort]),
+            c.dropdown == Some("sort"),
             cx,
-            |c| c.sort = (c.sort + 1) % 3,
+            |c| c.toggle("sort"),
         ))
+        .when(!c.proxies.modes.is_empty(), |v| {
+            v.child(button(
+                "clash-mode",
+                format!("模式 · {} ▾", c.proxies.mode),
+                c.dropdown == Some("mode"),
+                cx,
+                |c| c.toggle("mode"),
+            ))
+        })
         .when(!rows.is_empty() && !busy, |v| {
             v.child(button(
                 "clash-all-delay",
@@ -880,39 +989,7 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
                     ))
                 },
             ))
-        })
-        .children(c.proxies.modes.iter().enumerate().map(|(i, mode)| {
-            let value = mode.clone();
-            let title = match mode.to_ascii_lowercase().as_str() {
-                "direct" => "直連",
-                "global" => "全域",
-                "rule" => "規則",
-                _ => mode.as_str(),
-            };
-            div()
-                .id(("clash-mode", i))
-                .rounded_md()
-                .px_2()
-                .py_1()
-                .cursor_pointer()
-                .bg(rgb(if *mode == c.proxies.mode {
-                    0x1464ea
-                } else {
-                    0xeaf1fb
-                }))
-                .text_color(rgb(if *mode == c.proxies.mode {
-                    0xffffff
-                } else {
-                    0x153c72
-                }))
-                .child(title.to_owned())
-                .on_click(cx.listener(move |p, _, _, cx| {
-                    if p.clash.rx.is_none() {
-                        p.clash.send(Action::Mode(value.clone()));
-                        cx.notify()
-                    }
-                }))
-        }));
+        });
     div()
         .flex()
         .flex_col()
@@ -921,6 +998,55 @@ fn proxy_view(c: &Clash, cx: &Context<Panel>) -> gpui::Div {
         .px_2()
         .text_xs()
         .child(bar)
+        .when_some(c.dropdown, |v, id| {
+            let sort = id == "sort";
+            let values: Vec<&str> = if sort {
+                SORT.to_vec()
+            } else {
+                c.proxies.modes.iter().map(String::as_str).collect()
+            };
+            v.child(
+                div()
+                    .id("proxy-choices")
+                    .max_h(px(120.))
+                    .overflow_y_scroll()
+                    .flex_none()
+                    .rounded_md()
+                    .bg(rgb(0xf3f5fb))
+                    .children(values.into_iter().enumerate().map(|(i, item)| {
+                        let selected = if sort {
+                            i == c.prefs.sort
+                        } else {
+                            item == c.proxies.mode
+                        };
+                        let title = match item.to_ascii_lowercase().as_str() {
+                            "direct" => "直連",
+                            "global" => "全域",
+                            "rule" => "規則",
+                            _ => item,
+                        };
+                        let value = item.to_owned();
+                        div()
+                            .id(("proxy-choice", i))
+                            .py_1()
+                            .px_2()
+                            .cursor_pointer()
+                            .child(format!("{} {title}", if selected { "✓" } else { "  " }))
+                            .on_click(cx.listener(move |p, _, _, cx| {
+                                let c = &mut p.clash;
+                                if sort {
+                                    c.prefs.sort = i;
+                                    c.persist();
+                                } else if !selected {
+                                    c.send(Action::Mode(value.clone()));
+                                }
+                                c.dropdown = None;
+                                cx.notify();
+                            }))
+                    })),
+            )
+        })
+        .when(c.save_error, |v| v.child("無法儲存顯示設定"))
         .when(c.error, |v| v.child("本機 API 請求失敗"))
         .when(c.proxy_menu, |v| {
             v.child(
@@ -1091,13 +1217,13 @@ mod tests {
         assert!(c.rows[0].elapsed.is_some());
         assert_eq!(c.rows[0].kind, "mixed");
         assert_eq!(c.rows[0].host, "site:443 (Host0)");
-        c.order = Some((6, true));
+        c.prefs.order = Some((6, true));
         assert_eq!(c.shown()[0], 502);
         c.query = "Host502".into();
         assert_eq!(c.shown(), [502]);
         c.query = "host502".into();
         assert!(c.shown().is_empty());
-        c.wide = true;
+        c.prefs.wide = true;
         assert!(c.widths(&[502])[0] > 100.);
     }
     #[test]

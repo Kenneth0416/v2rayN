@@ -12,6 +12,7 @@ pub(super) mod feeds;
 mod manual;
 mod pac;
 mod subgroups;
+mod workflow;
 type FeedResult = Result<(String, Vec<Profile>), &'static str>;
 #[derive(Default)]
 pub(super) struct Tools {
@@ -39,9 +40,31 @@ pub(super) struct Tools {
     share_request: Option<(usize, String)>,
     flow: feeds::Flow,
     flow_open: bool,
+    workflow: workflow::Workflow,
     index: usize,
     next: Option<Instant>,
     loaded: bool,
+}
+impl Tools {
+    fn schedule_due(&self, now: Instant) -> bool {
+        self.draft.is_none()
+            && self.pending_delete.is_empty()
+            && self.share_request.is_none()
+            && !self.flow_open
+            && self.next.is_some_and(|v| now >= v)
+    }
+}
+#[test]
+fn draft_only_pauses_scheduled_refresh() {
+    let now = Instant::now();
+    let mut t = Tools {
+        next: Some(now),
+        draft: Some(Default::default()),
+        ..Default::default()
+    };
+    assert!(!t.schedule_due(now));
+    t.draft = None;
+    assert!(t.schedule_due(now));
 }
 fn command(name: &str) -> Command {
     #[cfg(windows)]
@@ -317,7 +340,7 @@ impl Panel {
         });
     }
     pub(super) fn service_poll(&mut self, cx: &mut Context<Self>) {
-        if self.tools.next.is_some_and(|v| Instant::now() >= v)
+        if self.tools.schedule_due(Instant::now())
             && self.session.is_none()
             && self.tools.feed.is_none()
         {
@@ -330,68 +353,84 @@ impl Panel {
             && self.custom.is_none()
             && !matches!(self.page, "builder" | "pick")
             && self.popup.is_empty()
-            && let Some(Ok(res)) = self.tools.feed.as_ref().map(|rx| rx.try_recv())
+            && let Some(res) = self.tools.feed.as_ref().and_then(|rx| match rx.try_recv() {
+                Ok(res) => Some(res),
+                Err(mpsc::TryRecvError::Empty) => None,
+                Err(mpsc::TryRecvError::Disconnected) => Some(Err("更新程序已中斷，保留原節點")),
+            })
         {
             self.tools.feed = None;
-            match res {
-                Ok((url, mut list)) => {
-                    let mut sources = self.tools.sources.clone();
-                    if !sources.contains(&url) {
-                        sources.push(url.clone())
-                    }
-                    let n = sources.iter().position(|x| x == &url).unwrap() + 1;
-                    let old = self
-                        .rows
-                        .iter()
-                        .filter(|p| manual::replace_on_refresh(p, n))
-                        .cloned()
-                        .collect::<Vec<_>>();
-                    let saved = backup_group(n, &old)
-                        .and_then(|_| save_sources(&sources, &self.tools.prefs));
-                    if let Err(e) = saved {
-                        self.status = format!("更新取消，原有節點保留 · {e}");
-                        cx.notify();
-                        return;
-                    }
-                    self.tools.sources = sources;
-                    self.tools.draft = None;
-                    self.tools.feed_input = None;
-                    self.tools.feed_selection.clear();
-                    self.tools.feed_anchor = None;
-                    self.tools.share_request = None;
-                    self.tools.index = n - 1;
-                    for p in &mut list {
-                        p.manual = false;
-                        p.group = n;
-                        if let Some(pref) = self.tools.prefs.get(&url) {
-                            p.group_name = pref.title.clone()
-                        }
-                    }
-                    let count = list.len();
-                    let current = self.active.and_then(|i| self.rows.get(i)).cloned();
-                    self.rows.retain(|p| !manual::replace_on_refresh(p, n));
-                    self.append(list);
-                    self.active = current.and_then(|active| {
-                        self.rows.iter().position(|p| {
-                            p.host == active.host && p.port == active.port && p.name == active.name
-                        })
-                    });
-                    self.reset_metrics();
-                    self.selected = None;
-                    self.group = n;
-                    self.refresh();
-                    self.status = if old.is_empty() {
-                        format!("訂閱 {n} 已更新，共 {count} 筆")
-                    } else {
-                        format!(
-                            "訂閱 {n} 已更新，共 {count} 筆 · 舊節點已備份至 subscription-{n}.previous.v2vault"
-                        )
-                    };
-                }
-                Err(e) => self.status = e.into(),
+            let result = self.apply_feed(res);
+            let failed = result.is_err();
+            if let Err(e) = result {
+                self.status = e;
             }
+            self.advance_workflow(failed);
             cx.notify()
         }
+    }
+    fn apply_feed(&mut self, res: FeedResult) -> Result<(), String> {
+        let (url, mut list) = res.map_err(String::from)?;
+        let mut sources = self.tools.sources.clone();
+        if !sources.contains(&url) {
+            sources.push(url.clone())
+        }
+        let n = sources.iter().position(|x| x == &url).unwrap() + 1;
+        let old = self
+            .rows
+            .iter()
+            .filter(|p| manual::replace_on_refresh(p, n))
+            .cloned()
+            .collect::<Vec<_>>();
+        let saved = backup_group(n, &old).and_then(|_| save_sources(&sources, &self.tools.prefs));
+        if let Err(e) = saved {
+            return Err(format!("更新取消，原有節點保留 · {e}"));
+        }
+        self.tools.sources = sources;
+        self.tools.draft = None;
+        self.tools.feed_input = None;
+        self.tools.feed_selection.clear();
+        self.tools.feed_anchor = None;
+        self.tools.share_request = None;
+        self.tools.index = n - 1;
+        for p in &mut list {
+            p.manual = false;
+            p.group = n;
+            if let Some(pref) = self.tools.prefs.get(&url) {
+                p.group_name = pref.title.clone()
+            }
+        }
+        let count = list.len();
+        let current = self.active.and_then(|i| self.rows.get(i)).cloned();
+        self.rows.retain(|p| !manual::replace_on_refresh(p, n));
+        if self.tools.workflow.running() {
+            self.batch = None;
+            self.rows.extend(list);
+        } else {
+            self.append(list);
+        }
+        self.active = current.and_then(|active| {
+            self.rows.iter().position(|p| {
+                p.group == active.group
+                    && p.host == active.host
+                    && p.port == active.port
+                    && p.name == active.name
+            })
+        });
+        self.reset_metrics();
+        self.selected = None;
+        if !self.tools.workflow.running() {
+            self.group = n;
+        }
+        self.refresh();
+        self.status = if old.is_empty() {
+            format!("訂閱 {n} 已更新，共 {count} 筆")
+        } else {
+            format!(
+                "訂閱 {n} 已更新，共 {count} 筆 · 舊節點已備份至 subscription-{n}.previous.v2vault"
+            )
+        };
+        Ok(())
     }
     #[cfg(windows)]
     pub(super) fn restore_hotkeys(&mut self) {
@@ -566,9 +605,11 @@ impl Panel {
                     .checked_sub(1)
                     .filter(|i| self.tools.sources.get(*i).is_some_and(|u| !u.is_empty()))
                 {
+                    let previous = self.tools.index;
                     self.tools.index = index;
                     self.page = "feeds";
-                    feeds::action(self, "subedit", cx)
+                    feeds::action(self, "subedit", cx);
+                    self.tools.index = previous;
                 } else {
                     self.page = "feeds";
                     self.status = "請選擇一個可編輯來源".into()
@@ -723,7 +764,7 @@ impl Panel {
         let row = || div().flex().gap_2().items_center();
         let body = div().flex().flex_col().flex_1().min_h_0().gap_2();
         if self.page == "feeds" {
-            if self.tools.draft.is_some() {
+            if self.tools.draft.is_some() || self.tools.flow_open {
                 return feeds::render(self, cx);
             }
             if let Some((i, url)) = &self.tools.share_request {

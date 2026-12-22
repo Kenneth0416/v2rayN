@@ -3,7 +3,7 @@ use super::*;
 use gpui::{Div, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point};
 use std::{cell::RefCell, sync::OnceLock};
 
-const STEPS: [&str; 45] = [
+const STEPS: [&str; 84] = [
     "row-zero",
     "layout",
     "nodes",
@@ -49,6 +49,45 @@ const STEPS: [&str; 45] = [
     "escape",
     "subcancel",
     "feeds-back",
+    "group-add",
+    "subcancel",
+    "feeds-back",
+    "nodes",
+    "VMess",
+    "escape",
+    "nodes",
+    "VLESS",
+    "escape",
+    "nodes",
+    "Shadowsocks",
+    "escape",
+    "nodes",
+    "Trojan",
+    "escape",
+    "nodes",
+    "Hysteria2",
+    "escape",
+    "nodes",
+    "WireGuard",
+    "escape",
+    "nodes",
+    "MASQUE",
+    "escape",
+    "nodes",
+    "SOCKS",
+    "escape",
+    "nodes",
+    "HTTP",
+    "escape",
+    "nodes",
+    "TUIC",
+    "escape",
+    "nodes",
+    "AnyTLS",
+    "escape",
+    "nodes",
+    "NaïveProxy",
+    "escape",
 ];
 
 thread_local! {
@@ -176,7 +215,16 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             } else {
                 assert!(s.marked.len() == 1 && s.marked.contains(&0));
             }
-            assert_eq!(s.editor.is_some(), id == "ctrl-d", "editor after {id}");
+            let protocol = editor::ADD.iter().find(|(name, _)| *name == id);
+            if let Some((_, kind)) = protocol {
+                assert_eq!(
+                    s.editor.as_ref().map(editor::Editor::protocol_id),
+                    Some(*kind)
+                );
+                assert!(s.editing.is_none());
+            } else {
+                assert_eq!(s.editor.is_some(), id == "ctrl-d", "editor after {id}");
+            }
             if id == "ctrl-d" {
                 assert_eq!(s.editing, Some(0));
             }
@@ -185,6 +233,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 s.popup,
                 match step {
                     2 => "servers",
+                    n if n >= 48 && id == "nodes" => "servers",
                     4 => "sysproxy",
                     6 => "quick-routes",
                     11 => "groups",
@@ -205,7 +254,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
                 s.page,
                 match step {
                     15 => "logs",
-                    16..=18 | 37..=43 => "feeds",
+                    16..=18 | 37..=43 | 45..=46 => "feeds",
                     20 => "options",
                     21..=25 => "network",
                     26..=30 => "rules",
@@ -216,7 +265,7 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             );
             assert_eq!(
                 s.editing_feed(),
-                matches!(step, 17 | 38..=42),
+                matches!(step, 17 | 38..=42 | 45),
                 "subscription draft after {id}"
             );
             assert_eq!(
@@ -260,6 +309,31 @@ pub(super) fn drive(window: &mut Window, cx: &mut Context<Panel>, step: usize) {
             cx.notify();
         });
     });
+}
+
+#[test]
+fn every_protocol_has_a_click_cycle() {
+    let original = include_str!("../../../v2rayN/v2rayN.Windows/Views/MainWindow.xaml");
+    let mut offset = 0;
+    for ((name, _), suffix) in editor::ADD.into_iter().zip([
+        "Vmess",
+        "Vless",
+        "Shadowsocks",
+        "Trojan",
+        "Hysteria2",
+        "Wireguard",
+        "Masque",
+        "Socks",
+        "Http",
+        "Tuic",
+        "Anytls",
+        "Naive",
+    ]) {
+        let index = original.find(&format!("menuAdd{suffix}Server")).unwrap();
+        assert!(index > offset);
+        offset = index;
+        assert!(STEPS.windows(3).any(|w| w == ["nodes", name, "escape"]));
+    }
 }
 
 #[test]

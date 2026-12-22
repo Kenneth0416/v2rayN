@@ -417,7 +417,8 @@ impl Panel {
             "group-add" => {
                 self.sources();
                 self.page = "feeds";
-                self.status = "從剪貼簿加入 HTTPS 訂閱來源".into();
+                self.service_action("subadd", cx);
+                self.status = "新增訂閱分組".into();
             }
             "groups" => {
                 self.sources();

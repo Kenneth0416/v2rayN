@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | 快捷鍵 | 41 | 3 | 0 | 44 |
 | 全域熱鍵 | 0 | 5 | 0 | 5 |
-| 選單 | 54 | 89 | 0 | 143 |
-| 設定與操作 | 100 | 282 | 0 | 382 |
+| 選單 | 67 | 76 | 0 | 143 |
+| 設定與操作 | 110 | 272 | 0 | 382 |
 
 ## 快捷鍵
 
@@ -152,7 +152,7 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [menuServers](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L49) | 設定檔 | 部分 | [view](src/desktop/view.rs) · 頂部選單及工具列 |
+| [menuServers](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L49) | 設定檔 | 已接上 | [view](src/desktop/view.rs) · 設定檔列出匯入、群組、自訂、12 個協定及工作區入口，協定依原版順序排列 |
 | [menuAddServerViaClipboard](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L59) | 從剪貼簿匯入分享連結 · Ctrl+V | 部分 | [actions](src/desktop/actions.rs) · 貼上可解析的分享連結或訂閱內容 |
 | [menuAddServerViaScan](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L64) | 掃描螢幕上的二維碼 · Ctrl+S | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
 | [menuAddServerViaImage](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L69) | 掃描圖片中的二維碼 | 部分 | [actions](src/desktop/actions.rs) · 螢幕或圖片 QR 匯入，限支援的連結 |
@@ -160,18 +160,18 @@
 | [menuAddPolicyGroupServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L78) | 新增策略組 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
 | [menuAddProxyChainServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L82) | 新增鏈式代理 | 部分 | [actions](src/desktop/actions.rs) · 成員快照，策略組限 sing-box，鏈式代理支援雙核心 |
 | [menuAddCustomOutboundServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L86) | 新增自訂出站 | 部分 | [custom](src/desktop/custom.rs) · 信任確認後保存 JSON 快照，限 Xray 和 sing-box |
-| [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91) | 新增 [VMess] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95) | 新增 [VLESS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddShadowsocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L99) | 新增 [Shadowsocks] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddTrojanServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L103) | 新增 [Trojan] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddHysteria2Server](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L107) | 新增 [Hysteria2] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 部分 | [editor](src/desktop/editor.rs) · WireGuard 支援 Xray 與 sing-box Endpoint |
-| [menuAddMasqueServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L115) | 新增 [MASQUE] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由編輯器建立 MASQUE，限 Xray |
-| [menuAddSocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L119) | 新增 [SOCKS] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddTuicServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L128) | 新增 [TUIC] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddAnytlsServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L132) | 新增 [Anytls] 節點 | 部分 | [editor](src/desktop/editor.rs) · 設定檔 → 指定協定直接新增，進階欄位見下表 |
-| [menuAddNaiveServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L136) | 新增 [NaïveProxy] 節點 | 部分 | [editor](src/desktop/editor.rs) · 由節點編輯器新增，使用附帶 Cronet 的 sing-box |
+| [menuAddVmessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L91) | 新增 [VMess] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddVlessServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L95) | 新增 [VLESS] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddShadowsocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L99) | 新增 [Shadowsocks] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddTrojanServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L103) | 新增 [Trojan] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddHysteria2Server](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L107) | 新增 [Hysteria2] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddWireguardServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L111) | 新增 [WireGuard] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 設定檔直接開啟新增表單並驗證類型。WireGuard 支援 Xray 與 sing-box Endpoint |
+| [menuAddMasqueServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L115) | 新增 [MASQUE] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 設定檔直接開啟新增表單並驗證類型。由編輯器建立 MASQUE，限 Xray |
+| [menuAddSocksServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L119) | 新增 [SOCKS] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddHttpServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L123) | 新增 [HTTP] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddTuicServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L128) | 新增 [TUIC] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddAnytlsServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L132) | 新增 [Anytls] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計 |
+| [menuAddNaiveServer](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L136) | 新增 [NaïveProxy] 節點 | 已接上 | [editor](src/desktop/editor.rs) · 設定檔直接開啟新增表單並驗證類型。由節點編輯器新增，使用附帶 Cronet 的 sing-box |
 | [menuSubscription](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L144) | 訂閱分組 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L154) | 訂閱分組設定 | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L159) | 更新全部訂閱 (不透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
@@ -179,7 +179,7 @@
 | [menuSubGroupUpdate](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L167) | 更新目前訂閱 (不透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubGroupUpdateViaProxy](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L171) | 更新目前訂閱 (透過代理) | 部分 | [tools](src/desktop/tools.rs) · 直接或經代理更新目前 HTTPS 來源，未實作完整群組管理 |
 | [menuSubscriptionWorkflow](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L176) | 訂閱更新工作流程 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 訂閱更新工作流程 |
-| [menuSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L184) | 設定 | 部分 | [view](src/desktop/view.rs) · 頂部選單及工具列 |
+| [menuSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L184) | 設定 | 部分 | [view](src/desktop/view.rs) · 設定直接開啟參數頁，原版另有分層選單 |
 | [menuOptionSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L194) | 參數設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
 | [menuRoutingSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L198) | 路由設定 | 部分 | [rules](src/desktop/rules.rs) · 本次原生路由、預設出口及 DNS IP |
 | [menuDNSSetting](../v2rayN/v2rayN.Windows/Views/MainWindow.xaml#L202) | DNS設定 | 部分 | [tools](src/desktop/tools.rs) · 載入 JSON 網路政策，未涵蓋全部欄位 |
@@ -480,16 +480,16 @@
 | [txtHostFilter](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L24) | 主機過濾 | 已接上 | [clash](src/desktop/clash.rs) · 依原版比對主機、連接埠與嗅探名稱，區分大小寫 |
 | [btnConnectionCloseAll](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L33) | 關閉所有連線 | 部分 | [clash](src/desktop/clash.rs) · 工具列與右鍵選單都需再次確認才會中斷全部 |
 | [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L43) | 自動調整列寬 | 已接上 | [clash](src/desktop/clash.rs) · 按可見內容估算各欄寬度，可復原預設值 |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L58) | AutoRefresh | 部分 | [clash](src/desktop/clash.rs) · 可暫停與恢復，重新整理間隔固定兩秒 |
-| [lstConnections](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L64) | SelectedSource | 部分 | [clash](src/desktop/clash.rs) · 完整虛擬列表，按欄排序，含規則、代理鏈、傳輸、類型、程序、經過時間及流量，未保存欄寬與順序 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L58) | AutoRefresh | 已接上 | [clash](src/desktop/clash.rs) · 可切換自動刷新與秒數，預設兩秒，獨立保存連線頁偏好 |
+| [lstConnections](../v2rayN/v2rayN.Windows/Views/ClashConnectionsView.xaml#L64) | SelectedSource | 部分 | [clash](src/desktop/clash.rs) · 完整虛擬列表，按欄排序，含規則、代理鏈、傳輸、類型、程序、經過時間及流量，右鍵調整欄寬與欄位順序，重新開啟會保留，未支援拖曳調整 |
 
 ### [ClashProxiesView.xaml](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml)
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [cmbRulemode](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L35) | RuleModeSelected | 部分 | [clash](src/desktop/clash.rs) · 依本機 API 模式清單切換，使用按鈕而非下拉選單 |
-| [cmbSorting](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L52) | SortingSelected | 部分 | [clash](src/desktop/clash.rs) · 依延遲、名稱或原始順序切換，未保存排序偏好 |
-| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L87) | AutoRefresh | 部分 | [clash](src/desktop/clash.rs) · 可暫停及恢復，更新間隔固定三秒 |
+| [cmbRulemode](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L35) | RuleModeSelected | 已接上 | [clash](src/desktop/clash.rs) · 依本機 API 提供的清單以模式下拉選單切換 |
+| [cmbSorting](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L52) | SortingSelected | 已接上 | [clash](src/desktop/clash.rs) · 以排序下拉選單切換延遲、名稱或原始順序，保存排序偏好 |
+| [togAutoRefresh](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L87) | AutoRefresh | 已接上 | [clash](src/desktop/clash.rs) · 可切換自動刷新與秒數，預設兩秒，獨立保存代理頁偏好 |
 | [lstProxyGroups](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L93) | SelectedGroup | 已接上 | [clash](src/desktop/clash.rs) · 支援 Selector、URLTest、LoadBalance、Fallback，GLOBAL 置後 |
 | [lstProxyDetails](../v2rayN/v2rayN.Windows/Views/ClashProxiesView.xaml#L137) | SelectedDetail | 已接上 | [clash](src/desktop/clash.rs) · 顯示群組成員、類型、最新延遲與活動出口，雙擊可選用 |
 
@@ -585,9 +585,9 @@
 
 | 原名與位置 | 原版標題或綁定 | 狀態 | Rust 入口與範圍 |
 |---|---|---|---|
-| [btnSave](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L33) | 確定 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
-| [btnCancel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L39) | 取消 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
-| [txtlocalPort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L92) | LocalPort | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
+| [btnSave](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L33) | 確定 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
+| [btnCancel](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L39) | 取消 | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
+| [txtlocalPort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L92) | LocalPort | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
 | [togSecondLocalPortEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L115) | SecondLocalPortEnabled | 部分 | [tools](src/desktop/tools.rs) · 可切換 HTTP 入口 |
 | [togudpEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L129) | UdpEnabled | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
 | [togsniffingEnabled](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L143) | SniffingEnabled | 部分 | [options](src/desktop/options.rs) · Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合 |
@@ -623,20 +623,20 @@
 | [togEnableAutoAdjustMainLvColWidth](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L721) | EnableAutoAdjustMainLvColWidth | 部分 | [options](src/desktop/options.rs) · 依篩選結果前 500 筆調整位址欄寬 |
 | [togAutoHideStartup](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L735) | AutoHideStartup | 部分 | [options](src/desktop/options.rs) · Windows 啟動時隱藏至系統匣，需系統匣可用 |
 | [togEnableDragDropSort](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L749) | EnableDragDropSort | 部分 | [options](src/desktop/options.rs) · 停止核心及測試時可拖放排序單一節點 |
-| [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
+| [togDoubleClick2Activate](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L763) | DoubleClick2Activate | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
 | [togEnableHWA](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L777) | EnableHWA | 已接上 | [options](src/desktop/options.rs) · 硬體加速或 Windows WARP，重啟後生效 |
 | [cmbRootCertificateProvider](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L791) | RootCertProvider | 部分 | [options](src/desktop/options.rs) · sing-box 支援 system、chrome、mozilla 憑證來源 |
 | [cmbcurrentFontFamily](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L815) | CurrentFontFamily | 部分 | [options](src/desktop/options.rs) · 提供 Windows 字型清單，非全部系統字型 |
 | [cmbSubConvertUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L839) | SubConvertUrl | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每個來源的 HTTPS 轉換服務 |
-| [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
+| [cmbMainGirdOrientation](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L856) | MainGirdOrientation | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
 | [txtautoUpdateInterval](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L871) | AutoUpdateInterval | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
 | [cmbGetFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L887) | GeoFileSourceUrl | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
 | [cmbSrsFilesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L911) | SrsFileSourceUrl | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
 | [cmbRoutingRulesSourceUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L935) | RoutingRulesSourceUrl | 部分 | [options/sources](src/desktop/options/sources.rs) · 手動或依時數下載到 rule-downloads，提供原版來源及目前路由的區域 SRS，僅檢查格式，需手動選用 |
-| [cmbMixedConcurrencyCount](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L980) | MixedConcurrencyCount | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
-| [cmbSpeedTestTimeout](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L995) | SpeedTestTimeout | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，下次啟動讀取 |
-| [cmbSpeedTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1010) | SpeedTestUrl | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 提供原版常用 HTTPS 測試目標，未支援自訂網址 |
-| [cmbSpeedPingTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1026) | SpeedPingTestUrl | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 提供原版常用 HTTPS 測試目標，未支援自訂網址 |
+| [cmbMixedConcurrencyCount](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L980) | MixedConcurrencyCount | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
+| [cmbSpeedTestTimeout](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L995) | SpeedTestTimeout | 已接上 | [options](src/desktop/options.rs) · 常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項 |
+| [cmbSpeedTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1010) | SpeedTestUrl | 已接上 | [options](src/desktop/options.rs) · 原版 7 個下載及 6 個延遲網址，支援下拉選擇或自訂 HTTP、HTTPS 網址 |
+| [cmbSpeedPingTestUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1026) | SpeedPingTestUrl | 已接上 | [options](src/desktop/options.rs) · 原版 7 個下載及 6 個延遲網址，支援下拉選擇或自訂 HTTP、HTTPS 網址 |
 | [cmbUdpTestTarget](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1042) | UdpTestTarget | 部分 | [options](src/desktop/options.rs) · 提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務 |
 | [cmbIPAPIUrl](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1058) | IPAPIUrl | 部分 | [options](src/desktop/options.rs) · 提供原版八種 NTP、DNS、STUN 目標與六種出口 IP 查詢服務 |
 | [tognotProxyLocalAddress](../v2rayN/v2rayN.Windows/Views/OptionSettingWindow.xaml#L1079) | NotProxyLocalAddress | 部分 | [options](src/desktop/options.rs) · Windows 系統代理支援四種協定組合、略過本機名稱及自訂例外，空白保留原例外，僅模擬驗證 |
@@ -683,7 +683,7 @@
 |---|---|---|---|
 | [lstGroup](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L25) | 訂閱分組 | 部分 | [view](src/desktop/view.rs) · 分組列與選單直接切換，顯示節點數 |
 | [btnEditSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L39) | 編輯 | 部分 | [tools](src/desktop/tools.rs) · 跳到目前訂閱組編輯 |
-| [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 部分 | [tools](src/desktop/tools.rs) · 剪貼簿加入 HTTPS 來源 |
+| [btnAddSub](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L49) | 新增 | 已接上 | [actions](src/desktop/actions.rs) · 加號直接開啟新增訂閱草稿，取消不建立來源 |
 | [txtServerFilter](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L60) | 過濾器，按 Enter 執行 | 已接上 | [actions](src/desktop/actions.rs) · 文字篩選 |
 | [btnAutofitColumnWidth](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L71) | 自動調整列寬 | 部分 | [options](src/desktop/options.rs) · 點擊位址欄標題切換自適應寬度 |
 | [btnFastRealPing](../v2rayN/v2rayN.Windows/Views/ProfilesView.xaml#L82) | 一鍵測試真連線延遲 | 部分 | [diagnostic](src/desktop/diagnostic.rs) · 針對目前可見清單執行真實延遲測試 |
@@ -794,9 +794,9 @@
 |---|---|---|---|
 | [btnRun](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L25) | 運行工作流程 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
 | [btnClose](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L31) | 關閉 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
-| [subscriptionList](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L56) | IsBusy | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每次選取一個來源 |
-| [Remarks](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L64) | ToggleButton | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每次選取一個來源 |
-| [subscriptionOptions](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L101) | IsBusy | 部分 | [tools/feeds](src/desktop/tools/feeds.rs) · 每次選取一個來源 |
+| [subscriptionList](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L56) | IsBusy | 已接上 | [tools/workflow](src/desktop/tools/workflow.rs) · 勾選多個啟用的訂閱，依列表順序逐組更新與測試，逐項顯示結果，儲存選取與流程選項 |
+| [Remarks](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L64) | ToggleButton | 已接上 | [tools/workflow](src/desktop/tools/workflow.rs) · 勾選多個啟用的訂閱，依列表順序逐組更新與測試，逐項顯示結果，儲存選取與流程選項 |
+| [subscriptionOptions](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L101) | IsBusy | 已接上 | [tools/workflow](src/desktop/tools/workflow.rs) · 勾選多個啟用的訂閱，依列表順序逐組更新與測試，逐項顯示結果，儲存選取與流程選項 |
 | [chkUseProxy](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L113) | 通过代理更新 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
 | [chkAutoTest](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L128) | 更新後測試真連線延遲 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |
 | [chkAutoRemove](../v2rayN/v2rayN.Windows/Views/SubscriptionWorkflowView.xaml#L143) | 按測試結果移除無效 | 已接上 | [tools/feeds](src/desktop/tools/feeds.rs) · 執行更新、真延遲、移除失敗與排序 |

@@ -5,15 +5,15 @@ Mark AddServerWindow 'cmbHeaderTypeXhttp txtRequestHostXhttp txtPathXhttp' edito
 Mark AddServerWindow 'cmbHeaderTypeKcp txtKcpMtu txtKcpSeed' editor 'KCP 標頭' 'Xray KCP 的 MTU、Seed 與封包標頭'
 Mark AddServerWindow 'cmbHeaderTypeGrpc txtRequestHostGrpc txtPathGrpc' editor 'gRPC 模式' 'gRPC 服務名稱、模式及 Authority，multi 與 Authority 限 Xray'
 Mark AddServerWindow 'txtRequestHostHttpupgrade txtPathHttpupgrade' editor 'HTTPUpgrade Host' '雙核心 HTTPUpgrade 設定' $true
-Mark MainWindow 'menuAddWireguardServer' editor 'WireGuard' 'WireGuard 支援 Xray 與 sing-box Endpoint'
+Mark MainWindow 'menuAddWireguardServer' editor 'WireGuard' '設定檔直接開啟新增表單並驗證類型。WireGuard 支援 Xray 與 sing-box Endpoint' $true
 Mark AddServerWindow 'txtId9 txtPublicKey9 txtPreSharedKey9 txtPath9 txtRequestHost9 txtShortId9 txtDns' editor 'WireGuard MTU' '雙核心 WireGuard 金鑰、保留位、介面與 MTU，遠端 DNS 限 Xray'
 Mark AddServerWindow 'txtPath7 txtMinGeckoPacketSize txtMaxGeckoPacketSize txtPorts7 txtHopInt7 txtUpMbps7 txtDownMbps7' editor 'Gecko 最小封包' '雙核心混淆、跳埠及頻寬，跳埠間隔至少 5 秒'
 Mark AddServerWindow 'txtSpiderX txtMldsa65Verify' editor 'SpiderX' 'Reality 路徑及 ML-DSA-65 驗證金鑰，限 Xray'
-Mark MainWindow 'menuAddMasqueServer' editor 'MASQUE' '由編輯器建立 MASQUE，限 Xray'
+Mark MainWindow 'menuAddMasqueServer' editor 'MASQUE' '設定檔直接開啟新增表單並驗證類型。由編輯器建立 MASQUE，限 Xray' $true
 Mark AddServerWindow 'txtId14 txtSecurity14 txtPath14 txtHeaders14 txtWarpPrivateKey txtWarpPublicKey txtWarpAddress' editor 'MASQUE 路徑' 'Xray MASQUE、Basic 認證、HTTP 標頭及 WARP 金鑰、CIDR'
 Mark AddServerWindow 'togUotEnabled3' editor 'UDP over TCP' 'Shadowsocks 雙核心 UDP over TCP' $true
 Mark AddServerWindow 'togmuxEnabled3' editor 'Mux · Xray' 'Shadowsocks 多工，限 Xray'
-Mark MainWindow 'menuAddNaiveServer' editor 'NaïveProxy' '由節點編輯器新增，使用附帶 Cronet 的 sing-box'
+Mark MainWindow 'menuAddNaiveServer' editor 'NaïveProxy' '設定檔直接開啟新增表單並驗證類型。由節點編輯器新增，使用附帶 Cronet 的 sing-box' $true
 Mark AddServerWindow 'txtId12 txtSecurity12 togNaiveQuic12 cmbCongestionControl12 txtInsecureConcurrency12 togUotEnabled12' editor 'Naive 並行連線數' 'sing-box Naive 帳號密碼、QUIC 擁塞控制、並行連線與 UDP over TCP'
 Mark AddServerWindow 'txtSecurity5' editor 'VLESS Encryption' 'Xray VLESS 原生 encryption'
 Mark AddServerWindow 'txtExtraXhttp' editor 'XHTTP 進階 JSON' 'Xray XHTTP extra，本機 JSON 設定'

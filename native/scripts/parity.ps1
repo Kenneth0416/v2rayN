@@ -26,8 +26,9 @@ function Mark([string]$view,[string]$names,[string]$source,[string]$needle,[stri
 }
 Mark MainWindow 'menuAddServerViaClipboard' actions '"paste"' '貼上可解析的分享連結或訂閱內容'
 Mark MainWindow 'menuAddServerViaScan menuAddServerViaImage' actions '"scan"' '螢幕或圖片 QR 匯入，限支援的連結'
-Mark MainWindow 'menuAddVmessServer menuAddVlessServer menuAddShadowsocksServer menuAddTrojanServer menuAddHysteria2Server menuAddSocksServer menuAddHttpServer menuAddTuicServer menuAddAnytlsServer' editor 'KINDS' '設定檔 → 指定協定直接新增，進階欄位見下表'
-Mark MainWindow 'menuServers menuSetting' view 'nodes' '頂部選單及工具列'
+Mark MainWindow 'menuAddVmessServer menuAddVlessServer menuAddShadowsocksServer menuAddTrojanServer menuAddHysteria2Server menuAddSocksServer menuAddHttpServer menuAddTuicServer menuAddAnytlsServer' editor 'fn direct' '依原版順序開啟指定協定新增表單，逐一驗證類型及取消。欄位與核心支援另計' $true
+Mark MainWindow 'menuServers' view 'server-actions' '設定檔列出匯入、群組、自訂、12 個協定及工作區入口，協定依原版順序排列' $true
+Mark MainWindow 'menuSetting' view 'nodes' '設定直接開啟參數頁，原版另有分層選單'
 Mark MainWindow 'menuSubscription menuSubSetting menuSubUpdate menuSubUpdateViaProxy menuSubGroupUpdate menuSubGroupUpdateViaProxy' tools 'feed_start' '直接或經代理更新目前 HTTPS 來源，未實作完整群組管理'
 Mark MainWindow 'menuRoutingSetting menuDNSSetting menuOptionSetting' tools 'load_policy' '載入 JSON 網路政策，未涵蓋全部欄位'
 Mark MainWindow 'menuBackupAndRestore' view '"dav"' '說明 → 備份與還原，WebDAV 工作區不含完整原版設定'
@@ -44,7 +45,7 @@ Mark ProfilesView 'menuEditServer menuShareServer menuExportConfig menuExport2Cl
 Mark ProfilesView 'menuTcpingServer' batch 'connect_timeout' 'TCP 測試' $true
 Mark ProfilesView 'menuMixedTestServer menuRealPingServer menuSpeedServer' diagnostic 'background' '背景核心測試，目標及排程不完全相同'
 Mark ProfilesView 'txtServerFilter' actions 'self.query' '文字篩選' $true
-Mark ProfilesView 'btnAddSub' tools 'subscribe' '剪貼簿加入 HTTPS 來源'
+Mark ProfilesView 'btnAddSub' actions 'group-add' '加號直接開啟新增訂閱草稿，取消不建立來源' $true
 Mark QrcodeView 'imgQrcode' diagnostic 'fn code' '分享 QR 碼' $true
 Mark StatusBarView 'txtInboundDisplay txtRunningServerDisplay txtRunningInfoDisplay' view 'self.status' '顯示部分執行狀態'
 Mark StatusBarView 'menuExit' tray 'quit' '托盤結束' $true

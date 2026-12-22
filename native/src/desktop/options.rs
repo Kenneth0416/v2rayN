@@ -3,6 +3,7 @@ mod fragment;
 mod import;
 mod lan;
 mod legacy;
+mod select;
 pub(super) use legacy::start_legacy;
 mod sources;
 pub(super) use sources::poll;
@@ -111,17 +112,22 @@ const FONTS: [&str; 4] = [
     "Microsoft JhengHei",
 ];
 const LAYOUTS: [&str; 3] = ["上下分割", "左右分割", "頁籤"];
-const DOWNLOAD: [&str; 4] = [
+const DOWNLOAD: [&str; 7] = [
     "https://speed.cloudflare.com/__down?bytes=10000000",
     "https://cachefly.cachefly.net/1mb.test",
     "https://cachefly.cachefly.net/10mb.test",
     "https://speed.cloudflare.com/__down?bytes=50000000",
+    "https://cachefly.cachefly.net/50mb.test",
+    "https://cachefly.cachefly.net/100mb.test",
+    "https://speed.cloudflare.com/__down?bytes=99999999",
 ];
-const PING: [&str; 4] = [
+const PING: [&str; 6] = [
     "https://www.gstatic.com/generate_204",
     "https://www.google.com/generate_204",
     "https://www.youtube.com/generate_204",
     "https://www.apple.com/library/test/success.html",
+    "https://www.googlevideo.com/generate_204",
+    "http://www.msftconnecttest.com/connecttest.txt",
 ];
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -183,6 +189,8 @@ pub(super) struct Settings {
     activate: bool,
     pub workers: usize,
     pub timeout: u64,
+    custom_ping: String,
+    custom_download: String,
     download: usize,
     ping: usize,
     udp_target: usize,
@@ -247,6 +255,8 @@ impl Default for Settings {
             activate: false,
             workers: 2,
             timeout: 15,
+            custom_ping: String::new(),
+            custom_download: String::new(),
             download: 0,
             ping: 0,
             udp_target: 0,
@@ -313,7 +323,8 @@ impl Settings {
             && self.sbmux < SBMUX.len()
             && self.font < FONTS.len()
             && (self.layout as usize) < LAYOUTS.len()
-            && (1..=12).contains(&self.workers)
+            && (1..=29).contains(&self.workers)
+            && self.targets_valid()
             && (3..=120).contains(&self.timeout)
             && self.ping < PING.len()
             && self.udp_target < diagnostic::UDP_TARGETS.len()
@@ -341,13 +352,38 @@ impl Settings {
     pub fn ip_api(&self) -> &'static str {
         diagnostic::IP_APIS[self.ip_api]
     }
-    pub fn target(&self, speed: bool) -> &'static str {
+    fn targets_valid(&self) -> bool {
+        [&self.custom_ping, &self.custom_download]
+            .into_iter()
+            .all(|s| s.is_empty() || valid_test_url(s))
+    }
+    pub fn target(&self, speed: bool) -> &str {
         if speed {
-            DOWNLOAD[self.download]
-        } else {
+            if self.custom_download.is_empty() {
+                DOWNLOAD[self.download]
+            } else {
+                &self.custom_download
+            }
+        } else if self.custom_ping.is_empty() {
             PING[self.ping]
+        } else {
+            &self.custom_ping
         }
     }
+}
+// curl interprets braces and brackets as URL glob expressions: never pass
+// expanded lists, credentials, local files or command line options to it.
+fn valid_test_url(s: &str) -> bool {
+    s.len() <= 2048
+        && s.bytes().all(|b| b.is_ascii_graphic())
+        && !s.contains(['{', '}', '[', ']', '\\', '#', '@'])
+        && (s.starts_with("https://") || s.starts_with("http://"))
+        && url::Url::parse(s).is_ok_and(|url| {
+            url.has_host()
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.port() != Some(0)
+        })
 }
 static LIVE: OnceLock<RwLock<Settings>> = OnceLock::new();
 fn active() -> &'static RwLock<Settings> {
@@ -382,6 +418,9 @@ fn persist(path: &Path, s: &Settings) -> Result<(), &'static str> {
     if !s.fragment.valid() {
         return Err("分片區間格式錯誤，請用逗號分隔整數或遞增範圍");
     }
+    if !s.targets_valid() {
+        return Err("測試網址須為 HTTP 或 HTTPS，不可使用帳密、空格或展開語法");
+    }
     if !s.valid() {
         return Err("設定超出範圍");
     }
@@ -408,6 +447,7 @@ pub(super) struct Options {
     lan: lan::Lan,
     lan_draft: lan::Lan,
     editing: &'static str,
+    dropdown: Option<select::Menu>,
     confirm_clear: bool,
     pub show_usage: bool,
     fitted: Option<f32>,
@@ -449,6 +489,7 @@ impl Default for Options {
             lan: Default::default(),
             lan_draft: Default::default(),
             editing: "",
+            dropdown: None,
             confirm_clear: false,
             show_usage: false,
             fitted: None,
@@ -515,6 +556,8 @@ impl Options {
     }
     fn edit(&mut self, key: &str, text: &str) {
         let (field, max) = match self.editing {
+            "ping" => (&mut self.draft.custom_ping, 2048),
+            "download" => (&mut self.draft.custom_download, 2048),
             "port" => (&mut self.entry, 5),
             "lan-port" => (&mut self.lan_draft.port, 5),
             "lan-ip" => (&mut self.lan_draft.address, 15),
@@ -758,21 +801,21 @@ fn change(p: &mut Panel, id: &'static str) {
         o.confirm_clear = false
     }
     o.editing = "";
+    if o.dropdown.take().is_some_and(|m| m.id == id) {
+        return;
+    }
+    if let Some(menu) = select::Menu::new(&o.draft, id) {
+        o.dropdown = Some(menu);
+        return;
+    }
     if let Some(index) = TABS.iter().position(|&(key, _)| key == id) {
         o.tab = index;
         return;
     }
     let d = &mut o.draft;
-    if let Some(&(i, _, _)) = KINDS.iter().find(|(_, key, _)| *key == id) {
-        d.cores[i] = (d.cores[i] + 1) % CORES.len();
-        return;
-    }
     match id {
         "core14" => d.masque_follow = !d.masque_follow,
         "keep_older" => d.keep_older = !d.keep_older,
-        "up" => d.up = (d.up + 1) % RATES.len(),
-        "down" => d.down = (d.down + 1) % RATES.len(),
-        "icmp" => d.icmp = (d.icmp + 1) % ICMP.len(),
         "exclude" => d.exclude_private = !d.exclude_private,
         "modes" => d.modes = !d.modes,
         "clear-history" => {
@@ -798,66 +841,32 @@ fn change(p: &mut Panel, id: &'static str) {
         "speed" => d.speed = !d.speed,
         "hwa" => d.software_rendering = !d.software_rendering,
         "logs" => d.logs = !d.logs,
-        "level" => d.level = (d.level + 1) % LOG_LEVEL.len(),
-        "cert" => d.cert = (d.cert + 1) % CERT.len(),
-        "dns_mode" => d.dns_mode = (d.dns_mode + 1) % TUN_DNS.len(),
         "cache" => d.cache = !d.cache,
         "lan" => o.lan_draft.enabled = !o.lan_draft.enabled,
         "separate" => o.lan_draft.separate = !o.lan_draft.separate,
         "fragment" => d.fragment.enabled = !d.fragment.enabled,
         "final-fragment" => d.fragment.final_enabled = !d.fragment.final_enabled,
-        "packets" => d.fragment.packets = (d.fragment.packets + 1) % fragment::PACKETS.len(),
         #[cfg(windows)]
         "autorun" => d.autorun = !d.autorun,
         #[cfg(windows)]
         "hide-startup" => d.hide_startup = !d.hide_startup,
-        "protocol" => d.protocol = (d.protocol + 1) % PROTOCOLS.len(),
         "bypass" => d.bypass = !d.bypass,
         "exceptions" | "lengths" | "delays" | "max-split" | "port" | "lan-ip" | "lan-port"
         | "lan-user" | "lan-pass" | "interface" | "send" => {
             o.editing = id;
             o.replace = true
         }
-        "ua" => d.ua = (d.ua + 1) % AGENTS.len(),
-        "mux" => d.mux = (d.mux + 1) % MUX.len(),
-        "xudp" => d.xudp = (d.xudp + 1) % MUX.len(),
-        "udp443" => d.udp443 = (d.udp443 + 1) % XUDP.len(),
-        "sbmux" => d.sbmux = (d.sbmux + 1) % SBMUX.len(),
         "udp" => d.udp = !d.udp,
         "sniff" => d.sniff = !d.sniff,
-        "dest" => d.dest = (d.dest + 1) % DEST.len(),
         "route_only" => d.route_only = !d.route_only,
-        "stack" => d.stack = (d.stack + 1) % STACKS.len(),
-        "mtu" => d.mtu = (d.mtu + 1) % MTUS.len(),
         "auto_route" => d.auto_route = !d.auto_route,
         "strict" => d.strict = !d.strict,
         "legacy" => d.legacy = !d.legacy,
-        "ipv4-address" => d.v4 = (d.v4 + 1) % V4.len(),
-        "ipv6-address" => d.v6 = (d.v6 + 1) % V6.len(),
         "ipv6" => d.ipv6 = !d.ipv6,
-        "fp" => d.fp = (d.fp + 1) % FP.len(),
-        "layout" => d.layout = (d.layout + 1) % 3,
-        "font" => d.font = (d.font + 1) % FONTS.len(),
         "drag" => d.drag = !d.drag,
         "autofit" => d.autofit = !d.autofit,
         "activation" => d.activate = !d.activate,
-        "workers" => d.workers = d.workers % 12 + 1,
-        "timeout" => {
-            d.timeout = match d.timeout {
-                3 => 5,
-                5 => 10,
-                10 => 15,
-                15 => 30,
-                30 => 60,
-                60 => 120,
-                _ => 3,
-            }
-        }
-        "geo-source" => d.sources.geo = (d.sources.geo + 1) % sources::GEO.len(),
-        "srs-source" => d.sources.srs = (d.sources.srs + 1) % sources::SRS.len(),
-        "rules-source" => d.sources.rules = (d.sources.rules + 1) % sources::TEMPLATE.len(),
         "rules-via" => d.sources.via = !d.sources.via,
-        "rules-interval" => d.sources.interval = (d.sources.interval + 1) % sources::HOURS.len(),
         "rules-update" => {
             if d.sources != o.saved.sources {
                 p.status = "請先儲存規則來源設定".into();
@@ -865,10 +874,6 @@ fn change(p: &mut Panel, id: &'static str) {
             }
             sources::start(p)
         }
-        "download" => d.download = (d.download + 1) % DOWNLOAD.len(),
-        "udp-target" => d.udp_target = (d.udp_target + 1) % diagnostic::UDP_TARGETS.len(),
-        "ip-api" => d.ip_api = (d.ip_api + 1) % diagnostic::IP_APIS.len(),
-        "ping" => d.ping = (d.ping + 1) % PING.len(),
         "defaults" => {
             o.lan_draft = Default::default();
             *d = Settings::default();
@@ -933,6 +938,11 @@ fn change(p: &mut Panel, id: &'static str) {
 }
 pub(super) fn key(p: &mut Panel, ev: &gpui::KeyDownEvent, cx: &mut Context<Panel>) {
     let k = &ev.keystroke;
+    if p.options.dropdown.is_some() && !(k.key == "tab" && k.modifiers.control) {
+        select::key(&mut p.options, k.key.as_str());
+        cx.notify();
+        return;
+    }
     match k.key.as_str() {
         "tab" if k.modifiers.control => {
             let delta = if k.modifiers.shift { TABS.len() - 1 } else { 1 };
@@ -1187,10 +1197,32 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
         ),
         ("workers", "測試併發數", d.workers.to_string()),
         ("timeout", "測速逾時", format!("{} 秒", d.timeout)),
-        ("ping", "真實延遲網址", d.target(false).into()),
+        (
+            "ping",
+            "真實延遲網址",
+            val(
+                "ping",
+                if o.editing == "ping" {
+                    &d.custom_ping
+                } else {
+                    d.target(false)
+                },
+            ),
+        ),
         ("udp-target", "UDP 測試目標", d.udp_target().into()),
         ("ip-api", "出口 IP 查詢服務", d.ip_api().into()),
-        ("download", "下載測速網址", d.target(true).into()),
+        (
+            "download",
+            "下載測速網址",
+            val(
+                "download",
+                if o.editing == "download" {
+                    &d.custom_download
+                } else {
+                    d.target(true)
+                },
+            ),
+        ),
         (
             "geo-source",
             "Xray Geo 資料來源",
@@ -1277,7 +1309,7 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                                 "stack" => Some("TUN 虛擬網路介面"),
                                 "ua" => Some("多路複用與標頭"),
                                 "geo-source" => Some("規則來源 · 僅檢查檔案格式，未驗證簽章"),
-                                "workers" => Some("連線測試"),
+                                "workers" => Some("連線測試 · 自訂網址以明文儲存，請勿填入密鑰"),
                                 "core1" => Some("按協定選擇啟動核心"),
                                 _ => None,
                             };
@@ -1301,8 +1333,21 @@ pub(super) fn render(p: &Panel, cx: &mut Context<Panel>) -> impl IntoElement + '
                                         .py_2()
                                         .gap_2()
                                         .child(div().min_w(px(98.)).child(title))
-                                        .child(button(id, value, id == o.editing, cx)),
+                                        .child(button(
+                                            id,
+                                            if select::Menu::new(d, id).is_some() {
+                                                format!("{value}  ▾")
+                                            } else {
+                                                value
+                                            },
+                                            id == o.editing
+                                                || o.dropdown.as_ref().is_some_and(|m| m.id == id),
+                                            cx,
+                                        )),
                                 )
+                                .when_some(o.dropdown.as_ref().filter(|m| m.id == id), |v, m| {
+                                    v.child(m.render(cx))
+                                })
                         }),
                 ),
         )
@@ -1750,9 +1795,8 @@ mod tests {
             );
         }
     }
-    #[test]
-    fn core_preferences() {
-        let mut o = Options {
+    fn isolated_options() -> Options {
+        Options {
             tab: 0,
             job: Default::default(),
             traffic: Traffic::default(),
@@ -1762,11 +1806,67 @@ mod tests {
             lan: Default::default(),
             lan_draft: Default::default(),
             editing: "",
+            dropdown: None,
             confirm_clear: false,
             show_usage: false,
             fitted: None,
             replace: false,
-        };
+        }
+    }
+    #[test]
+    fn dropdown_stages_choices_without_saving() {
+        let mut o = isolated_options();
+        o.dropdown = select::Menu::new(&o.draft, "workers");
+        select::key(&mut o, "end");
+        select::key(&mut o, "enter");
+        assert_eq!(o.draft.workers, 29);
+        assert_eq!(o.saved.workers, 2);
+        o.dropdown = select::Menu::new(&o.draft, "workers");
+        select::key(&mut o, "home");
+        select::key(&mut o, "escape");
+        assert_eq!(o.draft.workers, 29);
+        for id in ["ping", "download"] {
+            o.dropdown = select::Menu::new(&o.draft, id);
+            select::key(&mut o, "end");
+            select::key(&mut o, "enter");
+            assert_eq!(o.editing, id);
+            o.edit("paste", "https://example.invalid/test?bytes=1536");
+            assert_eq!(
+                o.draft.target(id == "download"),
+                "https://example.invalid/test?bytes=1536"
+            );
+            assert!(o.draft.valid());
+            o.dropdown = select::Menu::new(&o.draft, id);
+            select::key(&mut o, "home");
+            select::key(&mut o, "enter");
+            assert_eq!(
+                o.draft.target(id == "download"),
+                if id == "download" {
+                    DOWNLOAD[4]
+                } else {
+                    PING[1]
+                }
+            );
+        }
+        for url in [
+            "file:///tmp/other",
+            "--verbose",
+            "https://a:b@example.invalid",
+            "https://example.invalid/{a,b}",
+            "https://example.invalid/test[1-100]",
+        ] {
+            assert!(!valid_test_url(url));
+        }
+        assert!(
+            DOWNLOAD
+                .iter()
+                .chain(PING.iter())
+                .all(|v| valid_test_url(v))
+        );
+    }
+    #[test]
+    fn core_preferences() {
+        let mut o = isolated_options();
         assert!(o.keep_older());
         assert!(matches!(o.preferred(14, Engine::Sing), Engine::Xray));
         o.saved.masque_follow = true;

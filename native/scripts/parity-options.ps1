@@ -1,6 +1,6 @@
-Mark OptionSettingWindow 'btnSave btnCancel txtlocalPort togDoubleClick2Activate cmbMainGirdOrientation cmbMixedConcurrencyCount cmbSpeedTestTimeout' options 'fn change' '常用設定可編輯、取消及儲存，下次啟動讀取' $true
+Mark OptionSettingWindow 'btnSave btnCancel txtlocalPort togDoubleClick2Activate cmbMainGirdOrientation cmbMixedConcurrencyCount cmbSpeedTestTimeout' options 'fn change' '常用設定可編輯、取消及儲存，測試下拉包含原版 10 至 29 併發與 10 至 30 秒選項' $true
 Mark OptionSettingWindow 'cmbcurrentFontFamily' options 'FONTS' '提供 Windows 字型清單，非全部系統字型'
-Mark OptionSettingWindow 'cmbSpeedTestUrl cmbSpeedPingTestUrl' diagnostic 'prefs.target' '提供原版常用 HTTPS 測試目標，未支援自訂網址'
+Mark OptionSettingWindow 'cmbSpeedTestUrl cmbSpeedPingTestUrl' options 'fn valid_test_url' '原版 7 個下載及 6 個延遲網址，支援下拉選擇或自訂 HTTP、HTTPS 網址' $true
 Mark OptionSettingWindow 'togudpEnabled togsniffingEnabled clbdestOverride togrouteOnly togXrayRouteOnly' options 'destOverride' 'Xray SOCKS UDP、嗅探協定及僅路由，提供常用組合'
 Mark OptionSettingWindow 'cmbdefFingerprint' options 'fingerprint' '套用至未指定指紋的支援 TLS 節點'
 Mark OptionSettingWindow 'togAutoRoute togStrictRoute togEnableIPv6Address cmbStack cmbMtu' options 'auto_route' '套用至明確啟用的 sing-box TUN，僅預設值或預設組合'

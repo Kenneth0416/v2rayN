@@ -121,6 +121,9 @@ pub struct Editor {
     fetch: Option<uuid::Uuid>,
 }
 impl Editor {
+    pub(super) fn protocol_id(&self) -> i64 {
+        self.node.kind
+    }
     pub fn new(p: Option<&Profile>) -> Self {
         let mut node = p.cloned().unwrap_or_else(|| Profile {
             manual: true,

@@ -82,7 +82,7 @@ impl Prefs {
         s
     }
 }
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub(super) struct Flow {
     pub test: bool,
     pub remove: bool,
@@ -230,7 +230,6 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
             t.draft = Some(Prefs::default());
             t.draft_origin = None;
             t.draft_url.clear();
-            t.next = None;
             return;
         }
         "subsave" => {
@@ -254,7 +253,6 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
             t.draft = Some(t.prefs.get(&url).cloned().unwrap_or_default());
             t.draft_url = url.clone();
             t.draft_origin = Some((t.index, url));
-            t.next = None;
         }
         "subdelete" => {
             let ids = if t.feed_selection.contains(&t.index) {
@@ -271,7 +269,6 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
                         .map(|s| (i, s.clone()))
                 })
                 .collect();
-            t.next = None;
         }
         "subconfirm" if !t.pending_delete.is_empty() => s.service_action("forget", cx),
         "subshare" => {
@@ -292,7 +289,9 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
                 s.status = "網址過長，請改用複製私密網址".into();
             }
         }
-        "subflow" => t.flow_open = !t.flow_open,
+        "subflow" => workflow::toggle(s),
+        "suball" => workflow::select_all(t, true),
+        "subnone" => workflow::select_all(t, false),
         "subtest" => {
             t.flow.test = !t.flow.test;
             if !t.flow.test {
@@ -309,10 +308,7 @@ pub(super) fn action(s: &mut Panel, act: &str, cx: &mut Context<Panel>) {
             t.flow.test = true
         }
         "subvia" => t.flow.via = !t.flow.via,
-        "subrun" => {
-            let f = t.flow;
-            s.feed_work(url, f.via, f)
-        }
+        "subrun" => s.start_workflow(),
         _ => {
             if let Some(p) = &mut t.draft {
                 match act {
@@ -417,7 +413,9 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
             );
     }
     let ids = source_order(t);
-    let f = t.flow;
+    if t.flow_open {
+        return workflow::render(s, cx);
+    }
     div()
         .flex()
         .flex_col()
@@ -448,16 +446,6 @@ pub(super) fn render(s: &Panel, cx: &Context<Panel>) -> gpui::Div {
                     .child(btn("subedit-menu", "編輯", false, cx))
                     .child(btn("subshare-menu", "分享", false, cx))
                     .child(btn("subdismiss", "關閉", false, cx)),
-            )
-        })
-        .when(t.flow_open, |v| {
-            v.child(
-                row()
-                    .child(btn("subvia", "使用代理", f.via, cx))
-                    .child(btn("subtest", "測試真延遲", f.test, cx))
-                    .child(btn("subremove", "移除失敗", f.remove, cx))
-                    .child(btn("subsort", "按延遲排序", f.sort, cx))
-                    .child(btn("subrun", "執行選取來源", true, cx)),
             )
         })
         .child(
@@ -736,7 +724,7 @@ fn multi_delete_preserves_slots() {
     assert_eq!(t.index, 1);
 }
 
-fn source_order(t: &Tools) -> Vec<usize> {
+pub(super) fn source_order(t: &Tools) -> Vec<usize> {
     let mut ids = (0..t.sources.len())
         .filter(|i| !t.sources[*i].is_empty())
         .collect::<Vec<_>>();

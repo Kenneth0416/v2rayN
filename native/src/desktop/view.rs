@@ -912,41 +912,56 @@ impl Render for Panel {
                     .into_iter()
                     .map(|(key, title)| btn(key, title, self.proxy_action() == Some(key), cx)),
                 ),
-                "servers" => inner.child("設定檔").child(
+                "servers" => inner.w(px((width - 32.).clamp(320., 704.))).child(
                     div()
                         .id("server-actions")
-                        .max_h(px(400.))
+                        .max_h(px((height - 148.).max(120.)))
                         .overflow_y_scroll()
-                        .flex()
-                        .flex_col()
-                        .gap_2()
-                        .children(
-                            [
-                                ("paste", "從剪貼簿匯入   Ctrl+V"),
-                                ("scan", "掃描螢幕 QR 碼   Ctrl+S"),
-                                ("image", "從圖片匯入"),
-                                ("custom", "自訂完整設定"),
-                                ("urltest", "新增測速策略群組"),
-                                ("selector", "新增固定順序群組"),
-                                ("chain", "新增代理鏈"),
-                                ("outbound", "自訂出站"),
-                            ]
-                            .into_iter()
-                            .map(|(id, label)| btn(id, label, false, cx).flex_none()),
-                        )
-                        .children(editor::ADD.into_iter().map(|(id, _)| {
-                            btn(id, format!("新增 [{id}] 節點"), false, cx).flex_none()
-                        }))
-                        .children(
-                            [
-                                ("file", "匯入節點與設定檔"),
-                                ("open", "開啟資料庫或加密清單"),
-                                #[cfg(windows)]
-                                ("import-config", "匯入原版 guiConfigs 至獨立視窗"),
-                                ("save", "另存加密清單"),
-                            ]
-                            .into_iter()
-                            .map(|(id, label)| btn(id, label, false, cx).flex_none()),
+                        .child(
+                            col()
+                                .gap_2()
+                                .child(hint("匯入設定檔"))
+                                .child(
+                                    row()
+                                        .child(btn("paste", "剪貼簿   Ctrl+V", false, cx).flex_1())
+                                        .child(btn("scan", "掃描螢幕   Ctrl+S", false, cx).flex_1())
+                                        .child(btn("image", "從圖片匯入", false, cx).flex_1()),
+                                )
+                                .child(hint("自訂設定及代理群組"))
+                                .child(
+                                    row()
+                                        .child(btn("custom", "自訂完整設定", false, cx).flex_1())
+                                        .child(btn("urltest", "測速策略群組", false, cx).flex_1())
+                                        .child(btn("selector", "固定順序群組", false, cx).flex_1()),
+                                )
+                                .child(
+                                    row()
+                                        .child(btn("chain", "新增代理鏈", false, cx).flex_1())
+                                        .child(btn("outbound", "自訂出站", false, cx).flex_1()),
+                                )
+                                .child(hint("新增節點"))
+                                .children(editor::ADD.chunks(3).map(|chunk| {
+                                    row().children(
+                                        chunk
+                                            .iter()
+                                            .map(|&(id, _)| btn(id, id, false, cx).flex_1()),
+                                    )
+                                }))
+                                .child(hint("檔案與工作區"))
+                                .child(
+                                    row()
+                                        .child(btn("file", "匯入節點與設定檔", false, cx).flex_1())
+                                        .child(
+                                            btn("open", "開啟資料庫或加密清單", false, cx).flex_1(),
+                                        )
+                                        .child(btn("save", "另存加密清單", false, cx).flex_1()),
+                                )
+                                .child(btn(
+                                    "import-config",
+                                    "匯入原版 guiConfigs 至獨立視窗",
+                                    false,
+                                    cx,
+                                )),
                         ),
                 ),
                 "qr" => inner

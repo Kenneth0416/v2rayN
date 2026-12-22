@@ -229,7 +229,7 @@ impl Settings {
         let test = section("SpeedTestItem");
         if let Some(n) = field(test, "MixedConcurrencyCount")
             .as_u64()
-            .filter(|n| (1..=12).contains(n))
+            .filter(|n| (1..=29).contains(n))
         {
             s.workers = n as usize;
         }
@@ -241,6 +241,18 @@ impl Settings {
         }
         s.ping = choice(field(test, "SpeedPingTestUrl"), &PING);
         s.download = choice(field(test, "SpeedTestUrl"), &DOWNLOAD);
+        for (key, choices, custom) in [
+            ("SpeedPingTestUrl", PING.as_slice(), &mut s.custom_ping),
+            ("SpeedTestUrl", DOWNLOAD.as_slice(), &mut s.custom_download),
+        ] {
+            if let Some(raw) = field(test, key).as_str()
+                && !choices.iter().any(|v| v.eq_ignore_ascii_case(raw))
+                && valid_test_url(raw)
+                && !raw.contains('?')
+            {
+                *custom = raw.into();
+            }
+        }
         s.udp_target = choice(field(test, "UdpTestTarget"), &diagnostic::UDP_TARGETS);
         s.ip_api = choice(field(test, "IPAPIUrl"), &diagnostic::IP_APIS);
         s.sources = routing_sources(&v);
@@ -308,6 +320,17 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn imports_speed_targets_and_excludes_private_query() {
+        let s=Settings::from_v2rayn(br#"{"SpeedTestItem":{"MixedConcurrencyCount":28,"SpeedPingTestUrl":"https://example.invalid/ok","SpeedTestUrl":"https://example.invalid/file?token=test"}}"#).unwrap();
+        assert_eq!(s.workers, 28);
+        assert_eq!(s.target(false), "https://example.invalid/ok");
+        assert_eq!(s.target(true), DOWNLOAD[0]);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("options.json");
+        s.save_import(&path).unwrap();
+        assert_eq!(load(&path).unwrap(), s);
+    }
     #[test]
     fn converts_wpf_layout_inbound_and_core_types() {
         let mut bytes = b"\xef\xbb\xbf".to_vec();

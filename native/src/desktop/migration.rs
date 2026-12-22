@@ -162,6 +162,7 @@ pub(crate) fn run(src: &Path, dest: &Path, check: bool) -> Result<String> {
     settings
         .save_import(&dir.join("options.json"))
         .map_err(|_| "設定儲存失敗")?;
+    clash::preferences::import(&json, &dir).map_err(|_| "代理與連線頁設定儲存失敗")?;
     view::Split::import(&json, settings.import_layout(), &dir)?;
     let (draft_keys, skipped_keys) = hotkeys::stage_import(&json, &dir)?;
     let path = dir.join("workspace.v2vault");
